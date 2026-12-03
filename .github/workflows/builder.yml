@@ -1,1 +1,121 @@
+# Ethiogram Builder v12 — GitHub Actions runner: generate → test → deploy (only if tests pass).
+# Triggered by the Supabase Edge Function "builder" via repository_dispatch (event: builder-ship),
+# or manually via Actions > Run workflow (workflow_dispatch) for a smoke test.
+#
+# Repo secrets required (Settings > Secrets and variables > Actions):
+#   BUILDER_WEBHOOK     Edge Function base URL, e.g. https://<ref>.supabase.co/functions/v1/builder
+#   BUILDER_SECRET      (optional — must match the Edge Function secret if set)
+#   CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID / PAGES_PROJECT_ID   (deploy step; server-side only)
+#   ANTHROPIC_API_KEY   (optional — without it, deterministic template generation runs; see scripts/builder-generate.mjs)
 
+name: Builder — generate, test, deploy
+
+on:
+  repository_dispatch:
+    types: [builder-ship]
+  workflow_dispatch:
+    inputs:
+      id:
+        description: "Feature request ID"
+        required: true
+      title:
+        description: "Feature title"
+        required: true
+      description:
+        description: "Feature description"
+        required: false
+        default: ""
+      target:
+        description: "App or Platform"
+        required: false
+        default: "Platform"
+      backend_job_id:
+        description: "Backend job id (label only)"
+        required: false
+        default: ""
+      webhook:
+        description: "Builder Edge Function base URL (else uses BUILDER_WEBHOOK secret)"
+        required: false
+        default: ""
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Parse payload
+        id: payload
+        run: |
+          if [ "${{ github.event_name }}" = "repository_dispatch" ]; then
+            echo "id=${{ github.event.client_payload.id }}" >> "$GITHUB_OUTPUT"
+            echo "title=${{ github.event.client_payload.title }}" >> "$GITHUB_OUTPUT"
+            echo "description=${{ github.event.client_payload.description }}" >> "$GITHUB_OUTPUT"
+            echo "target=${{ github.event.client_payload.target }}" >> "$GITHUB_OUTPUT"
+            echo "webhook_in=${{ github.event.client_payload.webhook }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "id=${{ inputs.id }}" >> "$GITHUB_OUTPUT"
+            echo "title=${{ inputs.title }}" >> "$GITHUB_OUTPUT"
+            echo "description=${{ inputs.description }}" >> "$GITHUB_OUTPUT"
+            echo "target=${{ inputs.target }}" >> "$GITHUB_OUTPUT"
+            echo "webhook_in=${{ inputs.webhook }}" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Generate code
+        env:
+          ID: ${{ steps.payload.outputs.id }}
+          TITLE: ${{ steps.payload.outputs.title }}
+          DESC: ${{ steps.payload.outputs.description }}
+          TARGET: ${{ steps.payload.outputs.target }}
+          PLAN: ${{ toJson(github.event.client_payload.plan) }}
+          BUILDER_WEBHOOK: ${{ steps.payload.outputs.webhook_in != '' && steps.payload.outputs.webhook_in || secrets.BUILDER_WEBHOOK }}
+          BUILDER_SECRET: ${{ secrets.BUILDER_SECRET }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: node scripts/builder-generate.mjs
+
+      - name: Run tests (gate — deploy is skipped unless this passes)
+        env:
+          ID: ${{ steps.payload.outputs.id }}
+          BUILDER_WEBHOOK: ${{ steps.payload.outputs.webhook_in != '' && steps.payload.outputs.webhook_in || secrets.BUILDER_WEBHOOK }}
+          BUILDER_SECRET: ${{ secrets.BUILDER_SECRET }}
+        run: node scripts/builder-test.mjs
+
+      - name: Deploy to Cloudflare Pages
+        if: success()
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PAGES_PROJECT_ID: ${{ secrets.PAGES_PROJECT_ID }}
+        run: |
+          if [ -d www ]; then DIR=www; else DIR=.; fi
+          npm install -g wrangler@latest --silent
+          npx wrangler pages deploy "$DIR" --project-name="$PAGES_PROJECT_ID" --branch=main 2>&1 | tee deploy.log
+          echo "deploy_url=https://${PAGES_PROJECT_ID}.pages.dev" >> "$GITHUB_OUTPUT"
+
+      - name: Report deployed (back to Edge Function)
+        if: success()
+        env:
+          BUILDER_WEBHOOK: ${{ steps.payload.outputs.webhook_in != '' && steps.payload.outputs.webhook_in || secrets.BUILDER_WEBHOOK }}
+          BUILDER_SECRET: ${{ secrets.BUILDER_SECRET }}
+          ID: ${{ steps.payload.outputs.id }}
+          PAGES_PROJECT_ID: ${{ secrets.PAGES_PROJECT_ID }}
+        run: |
+          curl -s -X POST "$BUILDER_WEBHOOK/complete" \
+            -H "Content-Type: application/json" \
+            ${BUILDER_SECRET:+-H "x-builder-secret: $BUILDER_SECRET"} \
+            -d "{\"id\":\"$ID\",\"deployUrl\":\"https://${PAGES_PROJECT_ID}.pages.dev\",\"log\":\"Actions deploy ok\"}"
+
+      - name: Report failure (nothing deployed, request stays In progress)
+        if: failure()
+        env:
+          BUILDER_WEBHOOK: ${{ steps.payload.outputs.webhook_in != '' && steps.payload.outputs.webhook_in || secrets.BUILDER_WEBHOOK }}
+          BUILDER_SECRET: ${{ secrets.BUILDER_SECRET }}
+          ID: ${{ steps.payload.outputs.id }}
+        run: |
+          curl -s -X POST "$BUILDER_WEBHOOK/fail" \
+            -H "Content-Type: application/json" \
+            ${BUILDER_SECRET:+-H "x-builder-secret: $BUILDER_SECRET"} \
+            -d "{\"id\":\"$ID\",\"log\":\"Actions run failed — see test log in phone app.\"}"
