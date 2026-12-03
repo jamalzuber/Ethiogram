@@ -57,6 +57,25 @@ if (idx) {
   log('FAIL: site index.html missing — nothing to test.'); failed = true;
 }
 
+
+// 1b. External app scripts must parse too: a syntax error in app-v*.js is
+// invisible to the inline check above and leaves every user on the loader.
+const appCandidates = [];
+for (const dir of ['.', 'www']) {
+  let names = [];
+  try { names = fs.readdirSync(dir); } catch { /* absent dir is fine */ }
+  for (const n of names) if (/^app-v\d+\.js$/.test(n)) appCandidates.push(dir + '/' + n);
+}
+for (const [i, f] of appCandidates.entries()) {
+  const tmp = '.builder-test-ext-' + i + '.mjs';
+  try {
+    fs.writeFileSync(tmp, fs.readFileSync(f));
+    const r = spawnSync('node', ['--check', tmp], { encoding: 'utf8' });
+    if (r.status === 0) log('PASS: ' + f + ' parses (node --check).');
+    else { log('FAIL: ' + f + ' does not parse: ' + (r.stderr || '').slice(0, 300)); failed = true; }
+  } finally { fs.rmSync(tmp, { force: true }); }
+}
+
 // 2. Manifest check.
 const manPath = path.join('builder-manifest', `${ID}.json`);
 if (fs.existsSync(manPath)) {

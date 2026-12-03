@@ -13,13 +13,13 @@
   <link rel="preconnect" href="https://esm.sh" crossorigin>
   <link rel="dns-prefetch" href="https://esm.sh">
   <link rel="dns-prefetch" href="https://fonts.gstatic.com">
-  <link rel="preload" href="styles.css?v=ethiogram-v66" as="style">
+  <link rel="preload" href="styles.css?v=ethiogram-v67" as="style">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=ethiogram-v66">
+  <link rel="stylesheet" href="styles.css?v=ethiogram-v67">
   <title>Ethiogram — community, in your own words</title>
   <script src="config.js"></script>
-  <script type="module" src="app-v66.js?v=ethiogram-v66"></script>
+  <script type="module" src="app-v67.js?v=ethiogram-v67"></script>
 </head>
 <body>
   <div id="app-loader" class="app-loader" role="status" aria-live="polite" aria-label="Loading Ethiogram">
@@ -29,7 +29,7 @@
       <span class="app-loader-sub">Loading\u2026</span>
     </div>
   </div>
-  <script>(function(){var t1=setTimeout(function(){if(window.__ethiogramBooted)return;var l=document.getElementById('app-loader');if(!l)return;l.hidden=false;l.classList.remove('app-loader-hide');var sub=l.querySelector('.app-loader-sub');if(sub)sub.textContent='Still loading… check your connection';if(!document.getElementById('app-boot-error')){var d=document.createElement('div');d.id='app-boot-error';d.style.cssText='margin-top:14px;text-align:center';d.innerHTML='<p style="margin:0 0 10px">Ethiogram is taking too long to load.</p><button type="button" id="boot-retry">Try again</button> <button type="button" id="boot-reset">Clear cache &amp; retry</button>';l.appendChild(d);document.getElementById('boot-retry').addEventListener('click',function(){location.reload();});document.getElementById('boot-reset').addEventListener('click',function(){function done(){location.reload();}try{if('serviceWorker' in navigator&&navigator.serviceWorker.getRegistrations){navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister().catch(function(){});}));}).then(function(){if('caches' in window)return caches.keys();return [];}).then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k).catch(function(){});}));}).then(done,done);}else done();}catch(e){done();}});}},10000);var t2=setTimeout(function(){if(window.__ethiogramBooted)return;var l=document.getElementById('app-loader');if(l&&!l.dataset.appLoaded){l.classList.add('app-loader-hide');setTimeout(function(){l.hidden=true;},600);}},20000);window.addEventListener('load',function(){clearTimeout(t2);});})();</script>
+  <script>(function(){function fresh(){return location.pathname+'?v=ethiogram-v67&retry='+Date.now()+'&nosw=1'+location.hash;}function bail(){var l=document.getElementById('app-loader');if(!l)return;l.hidden=false;l.classList.remove('app-loader-hide');var sub=l.querySelector('.app-loader-sub');if(sub)sub.textContent='Still loading... check your connection';if(!document.getElementById('app-boot-error')){var d=document.createElement('div');d.id='app-boot-error';d.style.cssText='margin-top:14px;text-align:center';d.innerHTML='<p style="margin:0 0 10px">Ethiogram is taking too long to load.</p><button type="button" id="boot-retry">Try again</button> <button type="button" id="boot-reset">Clear cache &amp; retry</button>';l.appendChild(d);document.getElementById('boot-retry').addEventListener('click',function(){location.replace(fresh());});document.getElementById('boot-reset').addEventListener('click',function(){var url=fresh();function done(){location.replace(url);}try{if('serviceWorker' in navigator&&navigator.serviceWorker.getRegistrations){navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister().catch(function(){});}));}).then(function(){if('caches' in window)return caches.keys();return [];}).then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k).catch(function(){});}));}).then(done,done);}else done();}catch(e){done();}});}}setTimeout(function(){if(!window.__ethiogramBooted)bail();},10000);var iv=setInterval(function(){if(window.__ethiogramBooted){clearInterval(iv);var l=document.getElementById('app-loader');if(l&&!l.dataset.appLoaded){l.classList.add('app-loader-hide');setTimeout(function(){l.hidden=true;},600);}}},1000);})();</script>
   <div class="app-shell">
     <header class="topbar">
       <a class="brand" href="#feed" aria-label="Ethiogram home"><span class="brand-mark" aria-hidden="true"><span>E</span></span><span class="brand-copy"><span>Ethiogram</span><small>Community, in your own words</small></span></a>
