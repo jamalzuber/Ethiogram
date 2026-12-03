@@ -19,7 +19,7 @@
   <link rel="stylesheet" href="styles.css?v=ethiogram-v61">
   <title>Ethiogram — community, in your own words</title>
   <script src="config.js"></script>
-  <script type="module" src="app-v60.js?v=ethiogram-v61"></script>
+  <script type="module" src="app-v61.js?v=ethiogram-v61"></script>
 </head>
 <body>
   <div id="app-loader" class="app-loader" role="status" aria-live="polite" aria-label="Loading Ethiogram">
@@ -223,12 +223,31 @@
     <form id="report-form" class="form-card"><label>Reason<select id="report-reason"><option value="harassment">Harassment or bullying</option><option value="spam">Spam or scams</option><option value="unsafe">Unsafe or harmful content</option><option value="privacy">Privacy concern</option><option value="other">Something else</option></select></label><label>Details (optional)<textarea id="report-details" maxlength="500" rows="3" placeholder="Add context for moderators"></textarea></label><button class="button button-primary full" type="submit">Send report</button></form>
   </dialog>
 <dialog id="story-viewer" class="story-viewer" aria-label="Story viewer">
-    <div class="story-progress" aria-hidden="true"><span id="story-progress-bar"></span></div>
-    <div class="story-viewer-head"><span id="story-author" class="story-author"></span><time id="story-time" class="story-time"></time><button id="story-close" type="button" class="story-close" aria-label="Close story">×</button></div>
+    <div id="story-segments" class="story-segments" aria-hidden="true"></div>
+    <div class="story-viewer-head">
+      <span id="story-avatar" class="story-avatar"></span>
+      <span id="story-author" class="story-author"></span>
+      <time id="story-time" class="story-time"></time>
+      <button id="story-mute" type="button" class="story-icon-btn" hidden aria-label="Mute video">🔇</button>
+      <button id="story-menu-btn" type="button" class="story-icon-btn" aria-label="Story options">⋯</button>
+      <button id="story-close" type="button" class="story-close" aria-label="Close story">×</button>
+    </div>
     <div id="story-media" class="story-media"></div>
-    <button id="story-prev" type="button" class="story-nav story-prev" aria-label="Previous story">‹</button>
-    <button id="story-next" type="button" class="story-nav story-next" aria-label="Next story">›</button>
-    <button id="story-delete" type="button" class="text-button story-delete" hidden>Delete this story</button>
+    <div class="story-bottom">
+      <button id="story-views" type="button" class="story-views-btn" hidden>👁 0</button>
+      <button id="story-delete" type="button" class="text-button story-delete" hidden>Delete</button>
+      <form id="story-reply-form" class="story-reply-form">
+        <input id="story-reply" type="text" placeholder="Reply..." maxlength="500" aria-label="Reply to story" autocomplete="off">
+        <button type="submit" aria-label="Send reply">➤</button>
+      </form>
+    </div>
+    <div class="story-opt-row" hidden>
+      <button id="story-block" type="button">Block</button>
+    </div>
+  </dialog>
+  <dialog id="story-viewers-sheet" class="story-viewers-sheet" aria-label="Story viewers">
+    <div class="story-viewers-head"><strong>Viewers</strong><button id="story-viewers-close" type="button" class="story-close" aria-label="Close viewers">×</button></div>
+    <div id="story-viewers-list" class="story-viewers-list">Loading viewers...</div>
   </dialog>
 </body>
 </html>
