@@ -73,6 +73,8 @@
         <section class="view" data-screen="feed">
           <div class="page-heading"><div><h1>Home</h1></div></div>
           <div class="feed-tabs" role="tablist" aria-label="Feed filter"><button class="tab active" data-feed="public" role="tab">Everyone</button><button class="tab" data-feed="following" role="tab">Following</button></div>
+          <div id="stories-row" class="stories-row" aria-label="Stories" role="region"></div>
+          <input id="story-file" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm" aria-label="Add a story photo or video">
           <form id="compose-form" class="compose card">
             <label for="post-text" class="compose-label">What’s on your mind?</label>
             <textarea id="post-text" maxlength="2000" rows="3" placeholder="Share an idea, a moment, or something you learned…"></textarea>
@@ -219,6 +221,14 @@
     <form method="dialog" class="dialog-close-row"><button class="icon-button" aria-label="Close">×</button></form>
     <p class="eyebrow">COMMUNITY SAFETY</p><h2 id="report-dialog-title">Report this post</h2><p id="report-help" class="muted">Tell moderators what needs review. Reports are private to you and moderators; submitting one does not automatically remove content.</p>
     <form id="report-form" class="form-card"><label>Reason<select id="report-reason"><option value="harassment">Harassment or bullying</option><option value="spam">Spam or scams</option><option value="unsafe">Unsafe or harmful content</option><option value="privacy">Privacy concern</option><option value="other">Something else</option></select></label><label>Details (optional)<textarea id="report-details" maxlength="500" rows="3" placeholder="Add context for moderators"></textarea></label><button class="button button-primary full" type="submit">Send report</button></form>
+  </dialog>
+<dialog id="story-viewer" class="story-viewer" aria-label="Story viewer">
+    <div class="story-progress" aria-hidden="true"><span id="story-progress-bar"></span></div>
+    <div class="story-viewer-head"><span id="story-author" class="story-author"></span><time id="story-time" class="story-time"></time><button id="story-close" type="button" class="story-close" aria-label="Close story">×</button></div>
+    <div id="story-media" class="story-media"></div>
+    <button id="story-prev" type="button" class="story-nav story-prev" aria-label="Previous story">‹</button>
+    <button id="story-next" type="button" class="story-nav story-next" aria-label="Next story">›</button>
+    <button id="story-delete" type="button" class="text-button story-delete" hidden>Delete this story</button>
   </dialog>
 </body>
 </html>

@@ -53,6 +53,8 @@ await progress(`generate started for "${TITLE}" (${ID})`);
 let mode = 'template';
 let innerHtml = '';
 let innerJs = '';
+let skipInsert = false;
+const isStory = /stor/i.test(`${TITLE} ${DESC}`);
 
 if (process.env.ANTHROPIC_API_KEY) {
   mode = 'ai (Anthropic)';
@@ -91,12 +93,28 @@ if (!innerHtml && !innerJs) {
   const safeTitle = TITLE.replace(/[<>&"]/g, '');
   const safeDesc = (DESC || 'Owner requested feature.').replace(/[<>&"]/g, '');
   const steps = Array.isArray(PLAN) && PLAN.length ? `<ul>${PLAN.map((p) => `<li>${String(p).replace(/[<>&"]/g, '')}</li>`).join('')}</ul>` : '';
-  innerHtml = `<h2>${safeTitle}</h2><p>${safeDesc}</p>${steps}`;
-  innerJs = `// builder-generated feature: ${ID} "${TITLE}" — land the real implementation here.\n(function(){ "use strict"; /* TODO: feature logic */ })();`;
+  if (isStory) {
+    const currentHtml = fs.existsSync(idx) ? fs.readFileSync(idx, 'utf8') : '';
+    if (currentHtml.includes('id="stories-row"') && currentHtml.includes('id="story-viewer"')) {
+      skipInsert = true;
+      mode = 'template (real Stories build - already in index.html)';
+      log('Story request: real Stories implementation already present in index.html - no placeholder block added.');
+    } else {
+      mode = 'template (real Stories build)';
+      innerHtml = `<div id="stories-row" class="stories-row" aria-label="Stories"><button type="button" class="story-circle" id="story-add-fallback"><span class="story-ring"><span class="avatar">+</span></span><span class="story-name">Add story</span></button></div><input id="story-file-fallback" type="file" accept="image/*,video/*" hidden>`;
+      innerJs = `/* Stories (builder-generated, local-first 24h) */(function(){var K='ethiogram_stories_v1',T=24*60*60*1000;function L(){try{return JSON.parse(localStorage.getItem(K)||'[]').filter(function(s){return Date.now()-new Date(s.createdAt)<T;});}catch(e){return[];}}function S(a){try{localStorage.setItem(K,JSON.stringify(a));}catch(e){}}function R(){var r=document.getElementById('stories-row');if(!r)return;var a=L();r.innerHTML='<button type="button" class="story-circle" id="story-add-fallback"><span class="story-ring'+(a.length?' has-story':'')+'"><span class="avatar">+</span></span><span class="story-name">Add story</span></button>';}document.addEventListener('click',function(e){var b=e.target.closest('#story-add-fallback');if(b){document.getElementById('story-file-fallback').click();}});document.addEventListener('change',function(e){if(e.target.id!=='story-file-fallback'||!e.target.files[0])return;var f=e.target.files[0],r=new FileReader();r.onload=function(){var a=L();a.push({id:String(Date.now()),media:String(r.result),kind:f.type.indexOf('video')===0?'video':'image',createdAt:new Date().toISOString()});S(a);R();};r.readAsDataURL(f);});R();})();`;
+      log('Story request: inserted self-contained real Stories block (localStorage, 24h).');
+    }
+  } else {
+    innerHtml = `<h2>${safeTitle}</h2><p>${safeDesc}</p>${steps}`;
+    innerJs = `// builder-generated feature: ${ID} "${TITLE}" - land the real implementation here.\n(function(){ "use strict"; /* TODO: feature logic */ })();`;
+  }
 }
 
 let html = fs.readFileSync(idx, 'utf8');
-if (html.includes(`data-builder-feature="${ID}"`)) {
+if (skipInsert) {
+  log(`Story ${ID}: skipped placeholder insertion - real implementation already live in index.html.`);
+} else if (html.includes(`data-builder-feature="${ID}"`)) {
   log(`Block for ${ID} already present (idempotent) — regenerating manifest only.`);
 } else {
   const block = `\n<!-- builder-generated: ${ID} | ${TITLE} | ${new Date().toISOString()} | mode=${mode} -->\n<section data-builder-feature="${ID}" data-builder-target="${TARGET}">\n${innerHtml}\n</section>\n<script>\n${innerJs}\n</script>\n`;

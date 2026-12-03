@@ -524,7 +524,7 @@ function renderAuth(){
   if(state.profile){$('#profile-name').value=state.profile.display_name||'';$('#profile-handle').value=state.profile.username||'';$('#profile-bio').value=state.profile.bio||'';$('#profile-avatar-preview').outerHTML=avatarMarkup(state.profile,true);}
 }
 function nav(screen,{fromHistory=false}={}){showAppLoader();if(screen!=='messages'&&screen!=='calls'&&callIsActive())endVoiceCall('ended','Call ended because you left the chat.',true);if(screen!=='messages'&&(state.voiceRecorder||state.voiceBlob))discardVoiceRecording();if(screen!=='messages'&&state.dmPeerId)stopConversationLive(true);if(screen==='ownerhub'&&!currentOwner()){notice('Owner access is restricted.','error');return;}if(screen==='moderation'&&!currentModerator()){notice('Moderator access is restricted.','error');return;}const previous=history.state;const activeScreen=screen==='member-profile'?(state.profileReturnScreen||'discover'):screen==='edit-profile'?'profile':screen;state.screen=screen;if(!fromHistory&&(!previous?.ethiogramAppRoute||previous.screen!==screen||previous.profileTargetId!==state.profileTargetId||previous.dmPeerId!==state.dmPeerId))pushRouteSnapshot();$$('.view').forEach(v=>v.hidden=v.dataset.screen!==screen);if(screen==='messages')requestAnimationFrame(syncMessageLayoutHeight);else state.dmRenderToken++;$$('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.view===activeScreen));$('#sidebar').classList.remove('open');$('#menu-button').setAttribute('aria-expanded','false');if(screen==='safety')renderSafety();if(screen==='messages')renderMessages();if(screen==='calls')renderCalls();if(screen==='notifications')renderNotifications();if(screen==='moderation')renderModeration();refreshBadgeCounts();if(screen==='ownerhub')renderOwnerHub();if(screen==='profile')renderProfilePosts();if(screen==='edit-profile'&&state.profile)renderAuth();if(screen==='member-profile')renderMemberProfile();$('#main-content').focus({preventScroll:true});hideAppLoader();}
-async function renderAll(){ renderAuth(); await renderFeed(); renderPeople();renderSafety(); if(state.screen==='messages')renderMessages(); if(state.screen==='calls')renderCalls(); if(state.screen==='notifications')renderNotifications(); if(state.screen==='profile')renderProfilePosts(); if(state.screen==='member-profile')renderMemberProfile(); if(currentModerator()&&state.screen==='moderation')renderModeration(); if(currentOwner()&&state.screen==='ownerhub')renderOwnerHub(); }
+async function renderAll(){ renderAuth(); renderStories(); await renderFeed(); renderPeople();renderSafety(); if(state.screen==='messages')renderMessages(); if(state.screen==='calls')renderCalls(); if(state.screen==='notifications')renderNotifications(); if(state.screen==='profile')renderProfilePosts(); if(state.screen==='member-profile')renderMemberProfile(); if(currentModerator()&&state.screen==='moderation')renderModeration(); if(currentOwner()&&state.screen==='ownerhub')renderOwnerHub(); }
 function commentReactionControls(comment){
  const summary=comment._reactions||{};
  const labels={like:'👍',love:'❤️',laugh:'😂',wow:'😮',sad:'😢',angry:'😡',care:'🤗'};
@@ -2469,9 +2469,126 @@ async function hydrateVoicePlayers(host){
 }
 async function sendDirectMessage(e){e.preventDefault();if(!guard()||!live||!state.dmPeerId)return;const body=$('#message-text').value.trim();if(!body)return;if(state.blocked.has(state.dmPeerId)||state.blockedBy.has(state.dmPeerId)){notice('Messaging is unavailable while either account has blocked the other.','error');return;}const {error}=await supabase.from('direct_messages').insert({sender_id:state.user.id,recipient_id:state.dmPeerId,body});if(error){notice(error.message,'error');return;}$('#message-text').value='';await renderMessages();}
 
+
+/* ===== Ethiogram Stories (local-first, 24h) ===== */
+const STORY_KEY='ethiogram_stories_v1';
+const STORY_TTL=24*60*60*1000;
+const STORY_MAX_BYTES=2*1024*1024; /* localStorage limit guard */
+const STORY_VIEW_MS=5000;
+let storyQueue=[], storyIndex=0, storyTimer=null, storyProgressStart=0;
+function loadStories(){
+  let list=[];
+  try{ list=JSON.parse(localStorage.getItem(STORY_KEY)||'[]'); }catch{ list=[]; }
+  const now=Date.now();
+  list=(Array.isArray(list)?list:[]).filter(s=>s&&s.media&&s.createdAt&&(now-new Date(s.createdAt).getTime()<STORY_TTL));
+  try{ localStorage.setItem(STORY_KEY,JSON.stringify(list)); }catch{}
+  return list;
+}
+function saveStories(list){ try{ localStorage.setItem(STORY_KEY,JSON.stringify(list)); return true; }catch{ notice('Story storage is full on this device — try a smaller photo.','error'); return false; } }
+function storiesByAuthor(){
+  const map=new Map();
+  for(const s of loadStories()){
+    if(!map.has(s.authorId)) map.set(s.authorId,[]);
+    map.get(s.authorId).push(s);
+  }
+  for(const arr of map.values()) arr.sort((a,b)=>new Date(a.createdAt)-new Date(b.createdAt));
+  return map;
+}
+function renderStories(){
+  const host=$('#stories-row'); if(!host) return;
+  const byAuthor=storiesByAuthor();
+  const me=state.profile;
+  const myStories=state.user? (byAuthor.get(state.user.id)||[]) : [];
+  const people=[...state.profiles.values()].filter(p=>p.id!==state.user?.id&&!state.blocked.has(p.id)).slice(0,20);
+  const ownAvatar=me?avatarMarkup(me):'<div class="avatar">?</div>';
+  const ownLabel=myStories.length? 'Your story' : 'Add story';
+  let html=`<button type="button" class="story-circle" data-action="story-add" aria-label="Add your story"><span class="story-ring ${myStories.length?'has-story':''}">${ownAvatar}<span class="story-plus" aria-hidden="true">+</span></span><span class="story-name">${escapeHtml(ownLabel)}</span></button>`;
+  for(const p of people){
+    const has=(byAuthor.get(p.id)||[]).length>0;
+    const first=(p.display_name||p.username||'Member').trim().split(/\s+/)[0];
+    html+=`<button type="button" class="story-circle" data-action="story-open" data-id="${escapeHtml(p.id)}" aria-label="View ${escapeHtml(p.display_name||p.username||'member')}’s story"><span class="story-ring ${has?'has-story':''}">${avatarMarkup(p)}</span><span class="story-name">${escapeHtml(first)}</span></button>`;
+  }
+  if(!people.length&&!myStories.length) html+=`<span class="muted small" style="align-self:center">Stories from people you follow will appear here.</span>`;
+  host.innerHTML=html;
+}
+function openStoryViewer(authorId){
+  const byAuthor=storiesByAuthor();
+  storyQueue=(byAuthor.get(authorId)||[]).slice();
+  if(!storyQueue.length){ notice('No story yet — tap + to add your first one.'); return; }
+  storyIndex=0;
+  const dialog=$('#story-viewer'); if(!dialog) return;
+  if(!dialog.open) dialog.showModal();
+  showStoryAt(0);
+}
+function showStoryAt(i){
+  if(i<0) i=0;
+  if(i>=storyQueue.length){ closeStoryViewer(); return; }
+  storyIndex=i;
+  const s=storyQueue[i];
+  const p=profileOf(s.authorId);
+  $('#story-author').textContent=s.authorName||p.display_name||p.username||'You';
+  $('#story-time').textContent=stamp(s.createdAt);
+  const host=$('#story-media');
+  host.innerHTML=s.kind==='video'
+    ? `<video src="${s.media}" autoplay muted playsinline></video>`
+    : `<img src="${s.media}" alt="Story by ${escapeHtml(s.authorName||'member')}">`;
+  $('#story-delete').hidden=!(state.user&&s.authorId===state.user.id);
+  $('#story-delete').dataset.id=s.id;
+  $('#story-prev').disabled=i===0;
+  $('#story-next').disabled=i===storyQueue.length-1;
+  const bar=$('#story-progress-bar');
+  if(storyTimer) clearInterval(storyTimer);
+  storyProgressStart=Date.now();
+  storyTimer=setInterval(()=>{
+    const pct=Math.min(100,((Date.now()-storyProgressStart)/STORY_VIEW_MS)*100);
+    if(bar) bar.style.width=pct+'%';
+    if(pct>=100){ clearInterval(storyTimer); showStoryAt(storyIndex+1); }
+  },50);
+}
+function closeStoryViewer(){
+  if(storyTimer) clearInterval(storyTimer);
+  const dialog=$('#story-viewer');
+  const v=$('#story-media video'); if(v) v.pause();
+  if(dialog&&dialog.open) dialog.close();
+}
+function handleStoryFile(){
+  const input=$('#story-file'); if(!input||!input.files||!input.files[0]) return;
+  if(!guard()){ input.value=''; return; }
+  const file=input.files[0];
+  if(file.size>STORY_MAX_BYTES){ notice('Story file is too large for on-device storage (max 2 MB). Try a smaller photo.','error'); input.value=''; return; }
+  const isVideo=file.type.startsWith('video/');
+  const reader=new FileReader();
+  reader.onload=()=>{
+    const list=loadStories();
+    const story={id:uid(),authorId:state.user.id,authorName:state.profile?.display_name||state.profile?.username||'You',media:String(reader.result),kind:isVideo?'video':'image',createdAt:new Date().toISOString()};
+    list.push(story);
+    if(saveStories(list)){ renderStories(); notice('Story added — it lasts 24 hours on this device.','success'); openStoryViewer(state.user.id); }
+    input.value='';
+  };
+  reader.onerror=()=>{ notice('Could not read that file.','error'); input.value=''; };
+  reader.readAsDataURL(file);
+}
+
 function clearPostMedia(){const input=$('#post-media');input.value='';$('#post-media-preview').hidden=true;$('#post-preview-frame').replaceChildren();$('#post-media-label').setAttribute('aria-label','Add photo or video');$('#post-media-label').title='Add photo or video';$('#post-media-name').textContent='';if(state.postPreviewUrl){URL.revokeObjectURL(state.postPreviewUrl);state.postPreviewUrl=null;}}
 function clearAvatarMedia(){const input=$('#profile-avatar-file');input.value='';$('#avatar-file-label').textContent='Choose profile photo';const box=$('#profile-avatar-preview');box.outerHTML=avatarMarkup(state.profile,true);$('#remove-avatar-photo').hidden=true;if(state.avatarPreviewUrl){URL.revokeObjectURL(state.avatarPreviewUrl);state.avatarPreviewUrl=null;}}
 async function handleClick(e){const btn=e.target.closest('[data-action]');if(!btn)return;const {action,id}=btn.dataset;if(action==='admin-post'){openAdminPost(id);return;}if(action==='admin-profile'){openAdminUser(id);return;}if(action==='open-photo'){openPhotoViewer(btn.querySelector('img'),btn);return;}if(action==='open-profile'){if(btn.closest('#likers-dialog'))$('#likers-dialog').close();openPublicProfile(id);return;}if(action==='profile-back'){if(history.state?.ethiogramAppRoute&&history.state.screen==='member-profile')history.back();else nav(state.profileReturnScreen||'discover');return;}if(action==='edit-profile'){nav('edit-profile');return;}if(action==='profile-settings-back'){nav('profile');return;}if(action==='bottom-create'){ nav('feed');$('#post-text').focus();return;}if(action==='close-photo'){closePhotoViewer();return;}if(action==='message'){openDirectMessage(id);return;}if(action==='start-audio-call'){startVoiceCall();return;}if(action==='accept-call'){acceptVoiceCall();return;}if(action==='decline-call'){declineVoiceCall();return;}if(action==='toggle-call-mute'){toggleVoiceCallMute();return;}if(action==='toggle-call-speaker'){toggleVoiceCallSpeaker();return;}if(action==='toggle-call-video'){toggleCallVideo();return;}if(action==='switch-call-camera'){switchCallCamera();return;}if(action==='swap-call-view'){if(e.target&&e.target.tagName==='VIDEO'&&e.target.id==='voice-call-local-video'){swapCallView();return;}swapCallView();return;}if(action==='end-call'){endVoiceCall('ended','Call ended.',true,true);return;}if(action==='open-message'){await openDirectMessage(id);return;}if(action==='call-peer'){if(!id){notice('Could not start the call.','error');return;}if(callIsActive()||state.__callStarting){notice('A call is already in progress.','error');return;}startVoiceCall(id);return;}if(action==='open-notification'){openNotification(id);return;}if(action==='messages-back'){if(callIsActive())endVoiceCall('ended','Call ended because you left the chat.',true);if(state.dmPeerId)stopConversationLive(true);if(history.state?.ethiogramAppRoute&&history.state.dmPeerId)history.back();else{state.dmPeerId=null;renderMessages();}return;}if(action==='report-account'){reportPost(id,'profile');return;}if(action==='remove-post-media'){clearPostMedia();return;}if(action==='remove-avatar-photo'){clearAvatarMedia();return;}if(action==='like')return toggleLike(id);if(action==='follow')return toggleFollow(id);if(action==='block')return toggleBlock(id);if(action==='unblock')return toggleBlock(id);if(action==='delete-post')return deletePost(id);if(action==='delete-comment')return deleteComment(id);if(action==='view-likers')return showPostLikers(id);if(action==='comment-react')return toggleCommentReaction(id,btn.dataset.reaction);if(action==='reply-comment'){const box=btn.closest('.comment').querySelector('.reply-composer');if(box){box.hidden=false;box.querySelector('input')?.focus();}return;}if(action==='edit-comment'){const card=btn.closest('.comment'),area=card.querySelector('.comment-edit-area');area.hidden=false;card.querySelector('.comment-body').hidden=true;area.querySelector('textarea')?.focus();return;}if(action==='cancel-edit'){const card=btn.closest('.comment');card.querySelector('.comment-edit-area').hidden=true;card.querySelector('.comment-body').hidden=false;return;}if(action==='report')return reportPost(id);if(action==='comments'){const area=$(`#comments-${CSS.escape(id)}`);if(area)area.hidden=!area.hidden;return;}if(action==='hide-post'||action==='resolve-report')return moderate(action,id);}
+
+/* Stories wiring (standalone, runs after DOM is parsed) */
+document.addEventListener('change',(e)=>{ if(e.target&&e.target.id==='story-file') handleStoryFile(); });
+document.addEventListener('click',(e)=>{
+  const add=e.target.closest&&e.target.closest('[data-action="story-add"]');
+  if(add){ const inp=$('#story-file'); if(inp) inp.click(); return; }
+  const open=e.target.closest&&e.target.closest('[data-action="story-open"]');
+  if(open){ openStoryViewer(open.dataset.id); return; }
+  if(e.target&&e.target.id==='story-close') closeStoryViewer();
+  if(e.target&&e.target.id==='story-next') showStoryAt(storyIndex+1);
+  if(e.target&&e.target.id==='story-prev') showStoryAt(storyIndex-1);
+  if(e.target&&e.target.id==='story-delete'){
+    const sid=e.target.dataset.id;
+    const list=loadStories().filter(s=>s.id!==sid);
+    saveStories(list); renderStories(); closeStoryViewer(); notice('Story deleted.','success');
+  }
+});
 
 init().catch(async err=>{console.error(err); try{ await withTimeout(resetStuckShell(),3000,'Cache reset').catch(()=>{}); }catch(e){} hideAppLoader(); showLoaderError('Ethiogram could not finish loading. Tap Try again, or Clear cache & retry if it happens again.'); try{ notice('Ethiogram could not start: '+(err?.message||'unexpected error'),'error'); }catch(e){} });
 
