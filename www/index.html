@@ -13,13 +13,13 @@
   <link rel="preconnect" href="https://esm.sh" crossorigin>
   <link rel="dns-prefetch" href="https://esm.sh">
   <link rel="dns-prefetch" href="https://fonts.gstatic.com">
-  <link rel="preload" href="styles.css?v=ethiogram-v68" as="style">
+  <link rel="preload" href="styles.css?v=ethiogram-v69" as="style">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=ethiogram-v68">
+  <link rel="stylesheet" href="styles.css?v=ethiogram-v69">
   <title>Ethiogram — community, in your own words</title>
   <script src="config.js"></script>
-  <script type="module" src="app-v68.js?v=ethiogram-v68"></script>
+  <script type="module" src="app-v69.js?v=ethiogram-v69"></script>
 </head>
 <body>
   <div id="app-loader" class="app-loader" role="status" aria-live="polite" aria-label="Loading Ethiogram">
@@ -29,7 +29,7 @@
       <span class="app-loader-sub">Loading\u2026</span>
     </div>
   </div>
-  <script>(function(){function fresh(){return location.pathname+'?v=ethiogram-v68&retry='+Date.now()+'&nosw=1'+location.hash;}function bail(){var l=document.getElementById('app-loader');if(!l)return;l.hidden=false;l.classList.remove('app-loader-hide');var sub=l.querySelector('.app-loader-sub');if(sub)sub.textContent='Still loading... check your connection';if(!document.getElementById('app-boot-error')){var d=document.createElement('div');d.id='app-boot-error';d.style.cssText='margin-top:14px;text-align:center';d.innerHTML='<p style="margin:0 0 10px">Ethiogram is taking too long to load.</p><button type="button" id="boot-retry">Try again</button> <button type="button" id="boot-reset">Clear cache &amp; retry</button>';l.appendChild(d);document.getElementById('boot-retry').addEventListener('click',function(){location.replace(fresh());});document.getElementById('boot-reset').addEventListener('click',function(){var url=fresh();function done(){location.replace(url);}try{if('serviceWorker' in navigator&&navigator.serviceWorker.getRegistrations){navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister().catch(function(){});}));}).then(function(){if('caches' in window)return caches.keys();return [];}).then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k).catch(function(){});}));}).then(done,done);}else done();}catch(e){done();}});}}setTimeout(function(){if(!window.__ethiogramBooted)bail();},10000);var iv=setInterval(function(){if(window.__ethiogramBooted){clearInterval(iv);var l=document.getElementById('app-loader');if(l&&!l.dataset.appLoaded){l.classList.add('app-loader-hide');setTimeout(function(){l.hidden=true;},600);}}},1000);})();</script>
+  <script>(function(){function fresh(){return location.pathname+'?v=ethiogram-v69&retry='+Date.now()+'&nosw=1'+location.hash;}function bail(){var l=document.getElementById('app-loader');if(!l)return;l.hidden=false;l.classList.remove('app-loader-hide');var sub=l.querySelector('.app-loader-sub');if(sub)sub.textContent='Still loading... check your connection';if(!document.getElementById('app-boot-error')){var d=document.createElement('div');d.id='app-boot-error';d.style.cssText='margin-top:14px;text-align:center';d.innerHTML='<p style="margin:0 0 10px">Ethiogram is taking too long to load.</p><button type="button" id="boot-retry">Try again</button> <button type="button" id="boot-reset">Clear cache &amp; retry</button>';l.appendChild(d);document.getElementById('boot-retry').addEventListener('click',function(){location.replace(fresh());});document.getElementById('boot-reset').addEventListener('click',function(){var url=fresh();function done(){location.replace(url);}try{if('serviceWorker' in navigator&&navigator.serviceWorker.getRegistrations){navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister().catch(function(){});}));}).then(function(){if('caches' in window)return caches.keys();return [];}).then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k).catch(function(){});}));}).then(done,done);}else done();}catch(e){done();}});}}setTimeout(function(){if(!window.__ethiogramBooted)bail();},10000);var iv=setInterval(function(){if(window.__ethiogramBooted){clearInterval(iv);var l=document.getElementById('app-loader');if(l&&!l.dataset.appLoaded){l.classList.add('app-loader-hide');setTimeout(function(){l.hidden=true;},600);}}},1000);})();</script>
   <div class="app-shell">
     <header class="topbar">
       <a class="brand" href="#feed" aria-label="Ethiogram home"><span class="brand-mark" aria-hidden="true"><span>E</span></span><span class="brand-copy"><span>Ethiogram</span><small>Community, in your own words</small></span></a>
@@ -177,7 +177,7 @@
         </section>
       </main>
     </div>
-    <nav class="mobile-bottom-nav" aria-label="Primary navigation">
+    <nav class="mobile-bottom-nav v69-light-blue-nav" aria-label="Primary navigation">
       <button class="bottom-nav-item nav-item" type="button" data-view="messages" aria-label="Messages" title="Messages"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-9l-5 3v-3H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/></svg><span class="message-badge" aria-hidden="true" hidden></span></button>
       <button class="bottom-nav-item nav-item" type="button" data-view="calls" aria-label="Calls" title="Calls"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6.6 3.5 9 3c.6-.1 1.2.2 1.4.8l1.2 3c.2.5 0 1.1-.4 1.5l-1.5 1.2a14.6 14.6 0 0 0 5.8 5.8l1.2-1.5c.4-.4 1-.6 1.5-.4l3 1.2c.6.2.9.8.8 1.4l-.5 2.4c-.1.7-.8 1.2-1.5 1.2C10.6 19.6 4.4 13.4 4.4 5c0-.7.5-1.4 1.2-1.5Z"/></svg></button>
       <button class="bottom-nav-item nav-item active" type="button" data-view="feed" aria-label="Home" title="Home"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></button>
