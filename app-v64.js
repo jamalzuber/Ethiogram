@@ -15,7 +15,16 @@ const savedEmailKey='ethiogram-saved-email-v1';
 const authStorageKey=(()=>{try{return `sb-${new URL(cfg.SUPABASE_URL).hostname.split('.')[0]}-auth-token`;}catch{return 'ethiogram-auth-token';}})();
 function rememberSignIn(){try{return localStorage.getItem(rememberSignInKey)==='true';}catch{return false;}}
 function getSavedEmail(){try{return localStorage.getItem(savedEmailKey)||'';}catch{return '';}}
-function setSavedEmail(email){try{if(rememberSignIn()&&email)localStorage.setItem(savedEmailKey,email);else if(email)localStorage.setItem(savedEmailKey,email);}catch{}}
+function setSavedEmail(email){try{if(rememberSignIn()){if(email)localStorage.setItem(savedEmailKey,email);}else{localStorage.removeItem(savedEmailKey);}}catch{}}
+// v64 Remember-me: device-local ONLY. Saved only on successful sign-in when
+// "Remember me" is checked; never logged, never in URL/analytics. Panel still
+// opens first on cold start (v53) — saved creds only prefill, never auto-login.
+const savedPasswordKey='ethiogram-saved-password-v1';
+function getSavedPassword(){try{return rememberSignIn()?(localStorage.getItem(savedPasswordKey)||''):'';}catch{return '';}}
+function saveRememberedCredentials(email,password){try{if(email)localStorage.setItem(savedEmailKey,email);if(password)localStorage.setItem(savedPasswordKey,password);}catch{}}
+function clearSavedCredentials(){try{localStorage.removeItem(savedEmailKey);localStorage.removeItem(savedPasswordKey);}catch{}}
+function clearSavedPassword(){try{localStorage.removeItem(savedPasswordKey);}catch{}}
+function prefillRememberedCredentials(){try{const em=document.getElementById('auth-email'),pw=document.getElementById('auth-password'),rm=document.getElementById('remember-signin');if(rm)rm.checked=rememberSignIn();if(em&&!em.value){const se=getSavedEmail();if(se)em.value=se;}if(pw&&!pw.value&&rememberSignIn()){const sp=getSavedPassword();if(sp)pw.value=sp;}}catch(e){}}
 // v53 COLD START: every fully-closed/reopened launch starts at the sign-in panel,
 // even if a session was saved. Clear any persisted Supabase session token on every
 // fresh page load (WebView process start), but KEEP the saved email for prefill.
@@ -536,8 +545,7 @@ async function loadData(){
 async function refresh(){ await loadData(); await renderAll(); }
 function renderAuth(){
   $('#account-label').textContent=state.profile?`@${state.profile.username} \u00b7 ${roleLabel(state.profile.role)}`:(signed()?'Signed in':'Not signed in');
-  const remember=$('#remember-signin'); if(remember) remember.checked=rememberSignIn();
-  const emailInput=$('#auth-email'); if(emailInput&&!emailInput.value){ const se=getSavedEmail(); if(se) emailInput.value=se; }
+  prefillRememberedCredentials();
   const rememberRow=$('#remember-signin-row'); if(rememberRow) rememberRow.hidden=state.authMode!=='signin';
   $('#auth-open').hidden=signed();$('#signout-button').hidden=!signed();try{syncComposeAvatar();}catch(e){}
   const moderationNav=$('#moderation-nav');if(moderationNav)moderationNav.hidden=!currentModerator();
@@ -1033,10 +1041,12 @@ function bind(){
  on('#auth-open','click',()=>$('#auth-dialog').showModal());
  on('#auth-forgot','click',requestPasswordReset);
  on('#password-reset-form','submit',submitPasswordReset);
- on('#signout-button','click',async()=>{if(live)await supabase.auth.signOut();else{state.demo.profile=null;state.user=null;state.profile=null;saveDemo();await refresh();renderAuth();}});
+ on('#signout-button','click',async()=>{ try{ if(live){ await Promise.race([supabase.auth.signOut(),new Promise(r=>setTimeout(r,8000))]).catch(()=>{}); } else { state.demo.profile=null; state.user=null; state.profile=null; saveDemo(); await refresh(); } }catch(e){} try{ clearSavedPassword(); sessionStorage.removeItem(authStorageKey); }catch(e){} state.user=null; state.profile=null; renderAuth(); try{ const d=document.getElementById('auth-dialog'); if(d&&!d.open) d.showModal(); }catch(e){} try{ const pw=document.getElementById('auth-password'); if(pw) pw.value=''; prefillRememberedCredentials(); }catch(e){} notice('Signed out. Saved password cleared.','success'); });
  on('#auth-toggle','click',()=>{state.authMode=state.authMode==='signin'?'signup':'signin';$('#signup-fields').hidden=state.authMode!=='signup';$('#remember-signin-row').hidden=state.authMode!=='signin';$('#auth-title').textContent=state.authMode==='signup'?'Create your account':'Welcome back';$('#auth-submit').textContent=state.authMode==='signup'?'Create account':'Sign in';$('#auth-toggle').textContent=state.authMode==='signup'?'I already have an account':'Create an account instead';$('#auth-password').autocomplete=state.authMode==='signup'?'new-password':'current-password';$('#auth-forgot').hidden=state.authMode!=='signin';clearAuthFeedback();});
  on('#auth-form','submit',authSubmit);
- on('#remember-signin','change',e=>{try{if(e.target.checked){localStorage.setItem(rememberSignInKey,'true');const em=$('#auth-email')?.value?.trim(); if(em)localStorage.setItem(savedEmailKey,em);}else{localStorage.removeItem(rememberSignInKey);localStorage.removeItem(savedEmailKey);}}catch{} });
+ on('#auth-retry','click',()=>{ clearAuthFeedback(); try{ const pw=document.getElementById('auth-password'); if(pw) pw.focus(); }catch(e){} });
+ document.addEventListener('focusin',e=>{ try{ const d=document.getElementById('auth-dialog'); if(d&&d.open&&(e.target.id==='auth-email'||e.target.id==='auth-password')){ setTimeout(()=>{ try{ const b=document.getElementById('auth-submit'); if(b) b.scrollIntoView({block:'nearest',behavior:'smooth'}); }catch(err){} },350); } }catch(err){} });
+ on('#remember-signin','change',e=>{try{if(e.target.checked){localStorage.setItem(rememberSignInKey,'true');const em=$('#auth-email')?.value?.trim(); if(em)localStorage.setItem(savedEmailKey,em);}else{localStorage.removeItem(rememberSignInKey);clearSavedCredentials();}}catch{} });
  on('#post-media','change',()=>{const f=$('#post-media').files[0],box=$('#post-media-preview');if(!f){box.hidden=true;$('#post-media-name').textContent='';$('#post-media-label').setAttribute('aria-label','Add photo or video');$('#post-media-label').title='Add photo or video';return;}$('#post-media-name').textContent=f.name;$('#post-media-label').setAttribute('aria-label','Change photo or video');$('#post-media-label').title='Change photo or video';previewFile(f,$('#post-preview-frame'),'post');});
  on('#profile-avatar-file','change',()=>{const f=$('#profile-avatar-file').files[0];if(!f)return;previewFile(f,$('#profile-avatar-preview'),'avatar');$('#avatar-file-label').textContent='Change profile photo';$('#remove-avatar-photo').hidden=false;});
  on('#compose-form','submit',createPost);
@@ -1080,8 +1090,9 @@ function authFeedback(message, kind='error'){
  feedback.textContent=message;
  feedback.className=`auth-feedback ${kind}`;
  feedback.hidden=false;
+ const retryBtn=document.getElementById('auth-retry'); if(retryBtn) retryBtn.hidden=(kind!=='error');
 }
-function clearAuthFeedback(){const feedback=$('#auth-feedback');if(feedback){feedback.textContent='';feedback.hidden=true;feedback.className='auth-feedback';}}
+function clearAuthFeedback(){const feedback=$('#auth-feedback');if(feedback){feedback.textContent='';feedback.hidden=true;feedback.className='auth-feedback';}const retryBtn=document.getElementById('auth-retry');if(retryBtn)retryBtn.hidden=true;}
 async function requestPasswordReset(){
  const email=$('#auth-email').value.trim();
  if(!email){authFeedback('Enter your account email first.');$('#auth-email').focus();return;}
@@ -1130,6 +1141,7 @@ async function submitPasswordReset(e){
  }finally{button.disabled=false;form.removeAttribute('aria-busy');button.textContent='Save new password';}
 }
 
+let authSubmitBusy=false;
 async function authSubmit(e){
  if(publicFlags.pause_signups && state.authMode==='signup'){notice('Sign-ups are paused by the owner.','error');return;}
  e.preventDefault();
@@ -1139,21 +1151,26 @@ async function authSubmit(e){
   if(!name||handle.length<3){authFeedback('Enter a display name and a username with at least 3 letters or numbers.');return;}
  }
  const form=$('#auth-form'),submit=$('#auth-submit'),toggle=$('#auth-toggle');
- if(submit.disabled)return;
+ if(submit.disabled||authSubmitBusy)return;
+ authSubmitBusy=true;
  clearAuthFeedback();
  submit.disabled=true;toggle.disabled=true;form.setAttribute('aria-busy','true');
+ try{ form.querySelectorAll('input').forEach(i=>i.disabled=true); }catch(e){}
  submit.textContent=state.authMode==='signup'?'Creating account…':'Signing in…';
  try{
   if(live){
    let data,error;
    if(state.authMode==='signup'){
     const name=$('#signup-name').value.trim(),handle=safeHandle($('#signup-handle').value);
-    ({data,error}=await supabase.auth.signUp({email,password,options:{data:{display_name:name,username:handle}}}));
+    ({data,error}=await withTimeout(supabase.auth.signUp({email,password,options:{data:{display_name:name,username:handle}}}),15000,'Sign-up'));
    }else{
-    ({data,error}=await supabase.auth.signInWithPassword({email,password}));
+    ({data,error}=await withTimeout(supabase.auth.signInWithPassword({email,password}),15000,'Sign-in'));
    }
    if(error){authFeedback(error.message||'Could not complete your request. Please try again.');return;}
-   setSavedEmail(email);
+   if(state.authMode==='signin'){
+    const wantRemember=Boolean(document.getElementById('remember-signin')?.checked);
+    try{ if(wantRemember){ localStorage.setItem(rememberSignInKey,'true'); saveRememberedCredentials(email,password); } else { localStorage.removeItem(rememberSignInKey); clearSavedCredentials(); } }catch(e){}
+   } else setSavedEmail(email);
    $('#auth-dialog').close();
    if(state.authMode==='signup'){
     if(data.session)await setSession(data.session);else notice('Check your email to confirm your account, then sign in.','success');
@@ -1168,10 +1185,13 @@ async function authSubmit(e){
   }
  }catch(err){
   console.error('Ethiogram authentication request failed:',err);
-  const message=err?.message&&typeof err.message==='string'?'Sign-in could not reach the service: '+err.message:'Could not complete sign-in. Check your connection and try again.';
+  const raw=err?.message&&typeof err.message==='string'?err.message:'';
+  const message=/timed out/i.test(raw)?'Sign-in is taking too long. Check your connection, then tap Try again.':(raw?'Sign-in could not reach the service: '+raw:'Could not complete sign-in. Check your connection and try again.');
   authFeedback(message);
  }finally{
+  authSubmitBusy=false;
   submit.disabled=false;toggle.disabled=false;form.removeAttribute('aria-busy');
+  try{ form.querySelectorAll('input').forEach(i=>i.disabled=false); }catch(e){}
   submit.textContent=state.authMode==='signup'?'Create account':'Sign in';
  }
 }

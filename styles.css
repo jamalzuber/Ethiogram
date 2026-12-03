@@ -973,3 +973,10 @@ body.comments-panel-open{overflow:hidden}
 .story-burst-emoji{position:absolute;bottom:18%;font-size:44px;animation:storyBurstUp 1.3s ease-out forwards;filter:drop-shadow(0 2px 6px #0008)}
 @keyframes storyBurstUp{from{transform:translateY(0) scale(.6);opacity:0}25%{opacity:1}to{transform:translateY(-180px) scale(1.25);opacity:0}}
 @media(prefers-reduced-motion:reduce){.comments-sheet,.comment-list .comment,.reply-composer,.media-preview{animation:none!important}.story-burst-emoji{animation:none!important}}
+
+/* v64 sign-in stability: panel paints first, keyboard never hides Sign in, no layout jump */
+#auth-dialog{width:min(440px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-bottom:max(25px,env(safe-area-inset-bottom))}
+#auth-dialog .auth-form{margin-top:14px}
+.auth-feedback{min-height:0;line-height:1.45}
+#auth-retry{margin:-6px 0 0}
+.remember-row{min-height:24px}
