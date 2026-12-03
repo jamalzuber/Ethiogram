@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#25264f">
+  <meta name="description" content="Ethiogram — a community feed for sharing ideas and connecting with people.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Ethiopic:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://cpsfuapyvxmapqsonjrm.supabase.co" crossorigin>
+  <link rel="dns-prefetch" href="https://cpsfuapyvxmapqsonjrm.supabase.co">
+  <link rel="preconnect" href="https://esm.sh" crossorigin>
+  <link rel="dns-prefetch" href="https://esm.sh">
+  <link rel="dns-prefetch" href="https://fonts.gstatic.com">
+  <link rel="preload" href="styles.css?v=ethiogram-v60" as="style">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css?v=ethiogram-v60">
+  <title>Ethiogram — community, in your own words</title>
+  <script src="config.js"></script>
+  <script type="module" src="app-v60.js"></script>
+</head>
+<body>
+  <div id="app-loader" class="app-loader" role="status" aria-live="polite" aria-label="Loading Ethiogram">
+    <div class="app-loader-inner" aria-hidden="true">
+      <span class="app-loader-ring"><span class="app-loader-mark">E</span></span>
+      <span class="app-loader-name">Ethiogram</span>
+      <span class="app-loader-sub">Loading\u2026</span>
+    </div>
+  </div>
+  <script>(function(){var t1=setTimeout(function(){if(window.__ethiogramBooted)return;var l=document.getElementById('app-loader');if(!l)return;l.hidden=false;l.classList.remove('app-loader-hide');var sub=l.querySelector('.app-loader-sub');if(sub)sub.textContent='Still loading… check your connection';if(!document.getElementById('app-boot-error')){var d=document.createElement('div');d.id='app-boot-error';d.style.cssText='margin-top:14px;text-align:center';d.innerHTML='<p style="margin:0 0 10px">Ethiogram is taking too long to load.</p><button type="button" id="boot-retry">Try again</button> <button type="button" id="boot-reset">Clear cache &amp; retry</button>';l.appendChild(d);document.getElementById('boot-retry').addEventListener('click',function(){location.reload();});document.getElementById('boot-reset').addEventListener('click',function(){function done(){location.reload();}try{if('serviceWorker' in navigator&&navigator.serviceWorker.getRegistrations){navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister().catch(function(){});}));}).then(function(){if('caches' in window)return caches.keys();return [];}).then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k).catch(function(){});}));}).then(done,done);}catch(e){done();}}else done();});}},10000);var t2=setTimeout(function(){if(window.__ethiogramBooted)return;var l=document.getElementById('app-loader');if(l&&!l.dataset.appLoaded){l.classList.add('app-loader-hide');setTimeout(function(){l.hidden=true;},600);}},20000);window.addEventListener('load',function(){clearTimeout(t2);});})();</script>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#feed" aria-label="Ethiogram home"><span class="brand-mark" aria-hidden="true"><span>E</span></span><span class="brand-copy"><span>Ethiogram</span><small>Community, in your own words</small></span></a>
+      <nav class="header-shortcuts" aria-label="Top navigation">
+        <button class="header-shortcut nav-item active" data-view="feed" type="button" aria-label="Home" title="Home"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></button>
+        <button class="header-shortcut nav-item" data-view="messages" type="button" aria-label="Messages" title="Messages"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-9l-5 3v-3H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm2 5h12M6 13h8"/></svg><span class="message-badge" aria-hidden="true" hidden></span></button>
+        <button class="header-shortcut nav-item" data-view="notifications" type="button" aria-label="Notifications" title="Notifications"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span class="notification-badge" aria-hidden="true" hidden></span></button>
+      </nav>
+      <form id="header-search-form" class="header-search" role="search">
+        <label class="visually-hidden" for="header-search-input">Search people on Ethiogram</label>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.5"></circle><path d="m16 16 4.5 4.5"></path></svg>
+        <input id="header-search-input" type="search" placeholder="Search people" autocomplete="off">
+        <button type="submit" aria-label="Search"><span aria-hidden="true">↵</span></button>
+      </form>
+      <span id="connection-pill" class="pill">Checking connection…</span>
+      <button id="menu-button" class="icon-button mobile-menu" aria-label="Open more navigation" aria-expanded="false">☰</button>
+    </header>
+    <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+    <div id="voice-call-panel" class="voice-call-panel" role="dialog" aria-modal="true" aria-live="polite" aria-atomic="true" hidden><video id="voice-call-remote-video" class="voice-call-video voice-call-video-remote" autoplay playsinline hidden></video><video id="voice-call-local-video" class="voice-call-video voice-call-video-local" autoplay playsinline muted hidden data-action="swap-call-view" role="button" tabindex="0" title="Tap to swap views" aria-label="Swap video view"></video><div class="voice-call-avatar" aria-hidden="true"><span id="voice-call-initials">☎</span><img id="voice-call-avatar-img" alt="" hidden></div><div class="voice-call-copy"><strong id="voice-call-person">Private audio call</strong><span id="voice-call-state">Call status</span><span id="voice-call-detail"></span><span id="voice-call-timer" class="voice-call-timer" hidden></span><span id="voice-call-quality" class="voice-call-quality" hidden></span></div><div class="voice-call-zoom" id="voice-call-zoom" hidden><span id="voice-call-zoom-val" class="voice-call-zoom-val" role="status" aria-label="Zoom level">1.0×</span></div><div class="voice-call-actions"><button type="button" class="call-control call-control-accept call-icon" data-action="accept-call" hidden aria-label="Accept call"><span class="call-ic" aria-hidden="true"></span><span class="call-lbl">Accept</span></button><button type="button" class="call-control call-control-decline call-icon" data-action="decline-call" hidden aria-label="Decline call"><span class="call-ic" aria-hidden="true"></span><span class="call-lbl">Decline</span></button><button type="button" class="call-control call-icon" data-action="toggle-call-mute" hidden aria-pressed="false" aria-label="Mute microphone"><span class="call-ic" aria-hidden="true"></span><span class="call-lbl">Mute</span></button><button type="button" class="call-control call-icon" data-action="toggle-call-speaker" hidden aria-pressed="false" aria-label="Toggle speaker"><span class="call-ic" aria-hidden="true"></span><span class="call-lbl">Speaker</span></button><button type="button" class="call-control call-icon" data-action="toggle-call-video" hidden aria-pressed="false" aria-label="Toggle video"><span class="call-ic" aria-hidden="true"></span><span class="call-lbl">Video</span></button><button type="button" class="call-control call-icon" data-action="switch-call-camera" hidden aria-pressed="false" aria-label="Switch camera"><span class="call-ic" aria-hidden="true"></span><span class="call-lbl">Switch</span></button><button type="button" class="call-control call-icon" data-action="swap-call-view" hidden aria-pressed="false" aria-label="Swap video view"><span class="call-ic" aria-hidden="true"></span><span class="call-lbl">Swap</span></button><button type="button" class="call-control call-control-end call-icon" data-action="end-call" hidden aria-label="End call"><span class="call-ic" aria-hidden="true"></span><span class="call-lbl">End call</span></button></div><span id="voice-call-prox" class="voice-call-prox" hidden>Screen will turn off at your ear</span><audio id="voice-call-remote" autoplay playsinline></audio></div>
+    <div class="layout">
+      <aside id="sidebar" class="sidebar" aria-label="Main navigation">
+        <nav class="nav-list">
+          <button class="nav-item active" data-view="feed"><span>⌂</span> Home feed</button>
+          <button class="nav-item" data-view="discover"><span>◎</span> Discover</button>
+          <button class="nav-item" data-view="profile"><span>◉</span> My profile</button>
+          <button class="nav-item" data-view="notifications" aria-label="Notifications"><svg class="nav-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span>Notifications</span><span class="notification-badge" aria-hidden="true" hidden></span></button>
+          <button class="nav-item" data-view="messages" aria-label="Messages"><svg class="nav-icon message-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M4 4h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-9l-5 3v-3H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm1.2 4 6.8 5 6.8-5H5.2Zm13.8 2-7 5.1L5 10v7h14v-7Z"/></svg><span>Messages</span><span class="message-badge" aria-hidden="true" hidden></span></button>
+          <button class="nav-item" data-view="safety"><span>♧</span> Safety & reports</button>
+          <button id="moderation-nav" class="nav-item" data-view="moderation" hidden><span>⚑</span> Moderation</button>
+          <button id="owner-hub-nav" class="nav-item" data-view="ownerhub" hidden><span>◈</span> Owner Hub</button>
+        </nav>
+        <div class="account-box">
+          <div id="account-label" class="muted small">Not signed in</div>
+          <div class="muted small app-build">Ethiogram v53</div>
+          <button id="auth-open" class="button button-secondary full">Sign in / Create account</button>
+          <button id="signout-button" class="text-button full" hidden>Sign out</button>
+        </div>
+      </aside>
+
+      <main id="main-content" class="main-content" tabindex="-1">
+        <section class="view" data-screen="feed">
+          <div class="page-heading"><div><h1>Home</h1></div></div>
+          <div class="feed-tabs" role="tablist" aria-label="Feed filter"><button class="tab active" data-feed="public" role="tab">Everyone</button><button class="tab" data-feed="following" role="tab">Following</button></div>
+          <form id="compose-form" class="compose card">
+            <label for="post-text" class="compose-label">What’s on your mind?</label>
+            <textarea id="post-text" maxlength="2000" rows="3" placeholder="Share an idea, a moment, or something you learned…"></textarea>
+            <div class="media-picker-row"><label id="post-media-label" class="button button-secondary file-button icon-only-upload" for="post-media" aria-label="Add photo or video" title="Add photo or video"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Zm8 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm0-1.7a2.3 2.3 0 1 1 0-4.6 2.3 2.3 0 0 1 0 4.6Z"/></svg></label><input id="post-media" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm"><span id="post-media-name" class="muted small" aria-live="polite"></span><button class="button button-primary compose-submit" type="submit">Post</button></div>
+            <div id="post-media-preview" class="media-preview" hidden><div id="post-preview-frame" class="preview-frame"></div><button type="button" class="text-button preview-remove" data-action="remove-post-media">Remove selected media</button></div>
+            <p class="field-hint">Posts and uploaded media are public.</p>
+            
+          </form>
+          <div id="feed-list" class="post-list" aria-live="polite"></div>
+        </section>
+
+        <section class="view" data-screen="discover" hidden>
+          <div class="page-heading"><div><p class="eyebrow">PEOPLE & IDEAS</p><h1>Discover</h1><p class="muted">Find people in the community and choose who to follow.</p></div></div>
+          <label class="search-box"><span>⌕</span><input id="people-search" type="search" placeholder="Search names or handles" autocomplete="off"></label>
+          <div id="people-list" class="people-grid"></div>
+        </section>
+
+        <section class="view" data-screen="profile" hidden>
+          <div id="my-profile-content"><div class="empty-state">Your community profile will appear here.</div></div>
+<div class="card lang-settings"><h2>Language / ቋንቋ</h2><p class="muted small">Choose the app language. ቋንቋ ይምረጡ።</p><div class="push-row"><button id="lang-en" type="button" class="button button-secondary" aria-pressed="true">English</button><button id="lang-am" type="button" class="button button-secondary" aria-pressed="false">አማርኛ</button><span id="lang-status" class="muted small" role="status" aria-live="polite">English</span></div></div>
+        </section>
+
+        <section class="view" data-screen="edit-profile" hidden>
+          <button type="button" class="text-button profile-back" data-action="profile-settings-back">‹ Back to My profile</button>
+          <div class="page-heading"><div><p class="eyebrow">YOUR CORNER</p><h1>Edit my profile</h1><p class="muted">Your profile is public to visitors of Ethiogram.</p></div></div>
+          <form id="profile-form" class="card form-card">
+            <div class="avatar-editor"><div class="avatar-preview-wrap"><div id="profile-avatar-preview" class="avatar lg">?</div><button id="remove-avatar-photo" type="button" class="text-button preview-remove" data-action="remove-avatar-photo" hidden>Remove photo</button></div><div><label id="avatar-file-label" class="button button-secondary file-button" for="profile-avatar-file">Choose profile photo</label><input id="profile-avatar-file" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp,image/gif"><p class="field-hint">Optional · JPG, PNG, WebP or GIF, up to 20 MB. Your photo is public.</p></div></div>
+            <label>Display name<input id="profile-name" maxlength="60" required placeholder="Your name"></label>
+            <label>Username<input id="profile-handle" maxlength="24" required pattern="[A-Za-z0-9_]{3,24}" placeholder="your_handle"><span class="field-hint">3–24 letters, numbers, or underscores.</span></label>
+            <label>Short bio<textarea id="profile-bio" maxlength="180" rows="3" placeholder="A little about you (optional)"></textarea><span class="field-hint">Keep it general; don’t post private contact or medical details.</span></label>
+            <button class="button button-primary" type="submit">Save profile</button>
+          </form>
+        </section>
+
+        <section class="view" data-screen="member-profile" hidden>
+          <div id="member-profile-content"><div class="empty-state">Choose a community member to view their profile.</div></div>
+        </section>
+
+        <section class="view" data-screen="notifications" hidden>
+          <div class="page-heading"><div><p class="eyebrow">YOUR ACTIVITY</p><h1>Notifications</h1><p class="muted">Likes, comments, new followers and messages.</p></div><button id="refresh-notifications" class="button button-secondary" type="button">Refresh</button></div>
+          <div class="card push-settings"><h2>Push notifications</h2><p class="muted small">Get owner broadcasts on this device. You can turn this off anytime.</p><div class="push-row"><button id="push-toggle" type="button" class="button button-secondary">Enable push</button><button id="push-test" type="button" class="button button-secondary" hidden>Send test</button><span id="push-status" class="muted small" role="status" aria-live="polite"></span></div></div><div id="notification-list-wrap"><div id="notification-list" class="notification-list" aria-live="polite"><div class="empty-state"><strong>Your updates will appear here</strong>Sign in to see activity on your account.</div></div></div>
+        </section>
+
+        <section class="view calls-view" data-screen="calls" hidden>
+          <div class="page-heading calls-page-heading"><h1>Calls</h1></div>
+          <p class="calls-note">Calls aren't recorded.</p>
+          <div class="card new-call-card"><h2>New call</h2><div id="new-call-list" class="new-call-list"></div></div>
+          <div class="card call-history-card"><h2>Recent calls</h2><div id="call-history-list" class="call-history-list"><div class="empty-state"><strong>No calls yet</strong></div></div></div>
+        </section>
+        <section class="view messages-view" data-screen="messages" hidden>
+          <div class="page-heading messages-page-heading">
+            <div><p class="eyebrow">MESSAGES</p><h1>Messages</h1><details class="message-privacy"><summary>Privacy and safety</summary><p>Only conversation participants have app access. Messages are not end-to-end encrypted, so don’t send passwords or sensitive information. Blocking either way stops messaging.</p></details></div>
+            <button id="refresh-messages" class="message-refresh" type="button" aria-label="Refresh conversations" title="Refresh conversations"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.8-3L3 11m0-5v5h5M4 13a8 8 0 0 0 14.8 3L21 13m0 5v-5h-5"/></svg></button>
+          </div>
+          <div class="messages-layout card">
+            <aside class="message-inbox" aria-label="Your conversations">
+              <div class="inbox-heading"><h2>Chats</h2><span class="muted small">Recent</span></div>
+              <label class="message-search-box"><span aria-hidden="true">⌕</span><span class="visually-hidden">Search chats</span><input id="message-search" type="search" autocomplete="off" placeholder="Search chats"></label>
+              <div id="message-inbox-list" class="inbox-list"></div>
+            </aside>
+            <section class="message-thread" aria-label="Conversation">
+              <div id="message-thread-heading" class="thread-heading" aria-live="polite"><div class="thread-empty"><strong>Your messages</strong></div></div>
+              <p class="voice-call-disclosure">Audio isn’t recorded. Direct calls may reveal your network address to the other person.</p>
+              <div id="message-list" class="message-list" role="log" aria-live="polite" aria-relevant="additions text"><div class="empty-state"><strong>Your chats, all in one place</strong>Select a conversation or message someone from Discover.</div></div>
+              <form id="message-form" class="message-form" hidden>
+                <label class="visually-hidden" for="message-text">Write a private message</label>
+                <textarea id="message-text" maxlength="2000" rows="1" placeholder="Message…" required></textarea>
+                <button id="record-voice" class="voice-record" type="button" aria-label="Record voice message" title="Record voice message"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg></button>
+                <button class="send-message" type="submit" aria-label="Send message" title="Send message"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12 20 4l-5 16-3-7-8-1Zm8 1 8-9"/></svg></button>
+                <span id="voice-status" class="voice-status" role="status" aria-live="polite"></span>
+                <div id="voice-preview" class="voice-preview" hidden><audio id="voice-preview-audio" controls></audio><button id="send-voice" class="button button-primary" type="button" disabled>Send voice message</button><button id="discard-voice" class="text-button" type="button">Discard</button></div>
+              </form>
+            </section>
+          </div>
+        </section>
+
+        <section class="view" data-screen="safety" hidden>
+          <div class="page-heading"><div><p class="eyebrow">YOUR CONTROL</p><h1>Safety & reports</h1><p class="muted">Block accounts you don’t want to interact with, or report a post or account for moderator review.</p></div></div>
+          <div class="card safety-card"><h2>Blocked accounts</h2><p class="muted">Blocked accounts are hidden from your authenticated views and can’t follow or interact with you here.</p><div id="blocked-list" class="stack-list"></div></div>
+          <div class="card safety-card"><h2>Your reports</h2><p class="muted">Reports are visible only to you and moderators. Reporting does not guarantee removal.</p><div id="my-reports" class="stack-list"></div></div>
+          <div class="card safety-card"><h2>Before going public</h2><p class="muted">Set a minimum age, publish community rules and a privacy notice, and decide how reports are handled. See the included MODERATION.md.</p></div>
+        </section>
+
+        <section class="view" data-screen="moderation" hidden>
+          <div class="page-heading"><div><p class="eyebrow">TRUST & SAFETY</p><h1>Moderation queue</h1><p class="muted">Review reports carefully. Hiding content is reversible in the database.</p></div><button id="refresh-reports" class="button button-secondary">Refresh</button></div>
+          <div id="moderation-list" class="stack-list"></div>
+        </section>
+        <section class="view" data-screen="ownerhub" hidden>
+          <div class="page-heading"><div><p class="eyebrow">SITE MANAGEMENT</p><h1>Owner Hub</h1><p class="muted">A private overview of Ethiogram and its community-safety queue.</p></div></div>
+          <div id="owner-hub-content" class="owner-hub-content"><div class="empty-state">Your site overview will appear here.</div></div>
+        </section>
+      </main>
+    </div>
+    <nav class="mobile-bottom-nav" aria-label="Primary navigation">
+      <button class="bottom-nav-item nav-item active" type="button" data-view="feed" aria-label="Home" title="Home"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></button>
+      <button class="bottom-nav-item nav-item" type="button" data-view="calls" aria-label="Calls" title="Calls"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6.6 3.5 9 3c.6-.1 1.2.2 1.4.8l1.2 3c.2.5 0 1.1-.4 1.5l-1.5 1.2a14.6 14.6 0 0 0 5.8 5.8l1.2-1.5c.4-.4 1-.6 1.5-.4l3 1.2c.6.2.9.8.8 1.4l-.5 2.4c-.1.7-.8 1.2-1.5 1.2C10.6 19.6 4.4 13.4 4.4 5c0-.7.5-1.4 1.2-1.5Z"/></svg></button>
+      <button class="bottom-nav-item nav-item" type="button" data-view="notifications" aria-label="Notifications" title="Notifications"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span class="notification-badge" aria-hidden="true" hidden></span></button>
+      <button class="bottom-nav-item nav-item" type="button" data-view="messages" aria-label="Messages" title="Messages"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-9l-5 3v-3H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/></svg><span class="message-badge" aria-hidden="true" hidden></span></button>
+      <button class="bottom-nav-item nav-item" type="button" data-view="profile" aria-label="My profile" title="My profile"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M4 21c.8-4.1 3.4-6.2 8-6.2s7.2 2.1 8 6.2"/></svg></button>
+    </nav>
+  </div>
+
+  <div id="maintenance-screen" hidden></div>
+  <dialog id="auth-dialog" class="dialog">
+    <form method="dialog" class="dialog-close-row"><button class="icon-button" aria-label="Close">×</button></form>
+    <p class="eyebrow">JOIN ETHIOGRAM</p><h2 id="auth-title">Welcome back</h2><p id="auth-help" class="muted">Sign in to continue.</p>
+    <form id="auth-form" class="form-card auth-form">
+      <div id="signup-fields" hidden>
+        <label>Display name<input id="signup-name" maxlength="60" autocomplete="name" placeholder="Your name"></label>
+        <label>Username<input id="signup-handle" maxlength="24" pattern="[A-Za-z0-9_]{3,24}" autocomplete="username" placeholder="your_handle"></label>
+      </div>
+      <label>Email<input id="auth-email" type="email" autocomplete="email" required placeholder="you@example.com"></label>
+      <label>Password<input id="auth-password" type="password" autocomplete="current-password" minlength="8" required placeholder="At least 8 characters"></label>
+      <label id="remember-signin-row" class="remember-row"><input id="remember-signin" type="checkbox"> <span>Remember my email on this device</span></label>
+      <p id="auth-feedback" class="auth-feedback" role="status" aria-live="polite" hidden></p>
+      <button id="auth-submit" class="button button-primary full" type="submit">Sign in</button>
+      <button id="auth-forgot" class="text-button full" type="button">Forgot password?</button>
+      <button id="auth-toggle" class="text-button full" type="button">Create an account instead</button>
+    </form>
+  </dialog>
+  <dialog id="likers-dialog" class="dialog likers-dialog" aria-labelledby="likers-title">
+    <form method="dialog" class="dialog-close-row"><button class="icon-button" aria-label="Close">×</button></form>
+    <p class="eyebrow">POST ACTIVITY</p><h2 id="likers-title">Likes</h2><div id="likers-list" class="likers-list"></div>
+  </dialog>
+  <dialog id="password-reset-dialog" class="dialog" aria-labelledby="password-reset-title">
+    <form method="dialog" class="dialog-close-row"><button class="icon-button" aria-label="Close">×</button></form>
+    <p class="eyebrow">ACCOUNT SECURITY</p><h2 id="password-reset-title">Choose a new password</h2>
+    <p class="muted">Enter a new password for your Ethiogram account.</p>
+    <form id="password-reset-form" class="form-card auth-form">
+      <label>New password<input id="reset-password" type="password" autocomplete="new-password" minlength="8" required placeholder="At least 8 characters"></label>
+      <label>Confirm new password<input id="reset-password-confirm" type="password" autocomplete="new-password" minlength="8" required placeholder="Enter it again"></label>
+      <p id="password-reset-feedback" class="auth-feedback" role="status" aria-live="polite" hidden></p>
+      <button id="password-reset-submit" class="button button-primary full" type="submit">Save new password</button>
+    </form>
+  </dialog>
+  <dialog id="voice-call-incoming" class="dialog voice-call-dialog" aria-labelledby="voice-call-incoming-title"><h2 id="voice-call-incoming-title">Incoming call</h2><p id="voice-call-incoming-from" class="muted"></p><div class="voice-call-dialog-actions"><button type="button" class="button button-primary" data-action="accept-call">Accept</button><button type="button" class="button button-secondary" data-action="decline-call">Decline</button></div></dialog>
+  <dialog id="photo-viewer" class="photo-viewer" aria-label="Photo viewer" aria-modal="true">
+    <button id="photo-viewer-close" class="photo-viewer-close" type="button" aria-label="Close photo viewer" data-action="close-photo">×</button>
+    <div id="photo-stage" class="photo-stage" aria-label="Pinch to zoom and drag to move the photo">
+      <img id="photo-viewer-image" alt="Expanded post photo">
+    </div>
+  </dialog>
+  <dialog id="report-dialog" class="dialog">
+    <form method="dialog" class="dialog-close-row"><button class="icon-button" aria-label="Close">×</button></form>
+    <p class="eyebrow">COMMUNITY SAFETY</p><h2 id="report-dialog-title">Report this post</h2><p id="report-help" class="muted">Tell moderators what needs review. Reports are private to you and moderators; submitting one does not automatically remove content.</p>
+    <form id="report-form" class="form-card"><label>Reason<select id="report-reason"><option value="harassment">Harassment or bullying</option><option value="spam">Spam or scams</option><option value="unsafe">Unsafe or harmful content</option><option value="privacy">Privacy concern</option><option value="other">Something else</option></select></label><label>Details (optional)<textarea id="report-details" maxlength="500" rows="3" placeholder="Add context for moderators"></textarea></label><button class="button button-primary full" type="submit">Send report</button></form>
+  </dialog>
+</body>
+</html>

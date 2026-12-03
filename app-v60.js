@@ -1,0 +1,2551 @@
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+const cfg = window.ETHIOGRAM_CONFIG || {};
+const live = Boolean(cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY);
+const recoveryQuery = new URLSearchParams(location.search);
+const recoveryHash = new URLSearchParams(location.hash.slice(1));
+const recoveryRoute = recoveryQuery.get('reset-password') === '1' || recoveryHash.get('type') === 'recovery';
+const recoveryCallbackPresent = recoveryHash.get('type') === 'recovery' || (recoveryQuery.get('reset-password') === '1' && recoveryQuery.has('code'));
+const recoveryMarker = 'ethiogram-password-recovery-v1';
+function hasRecoveryMarker(){ try { return sessionStorage.getItem(recoveryMarker) === '1'; } catch { return false; } }
+function setRecoveryMarker(enabled){ try { if(enabled) sessionStorage.setItem(recoveryMarker,'1'); else sessionStorage.removeItem(recoveryMarker); } catch {} }
+const rememberSignInKey='ethiogram-remember-signin-v1';
+// v53: "remember" now means remember my EMAIL only, never auto-login.
+const savedEmailKey='ethiogram-saved-email-v1';
+const authStorageKey=(()=>{try{return `sb-${new URL(cfg.SUPABASE_URL).hostname.split('.')[0]}-auth-token`;}catch{return 'ethiogram-auth-token';}})();
+function rememberSignIn(){try{return localStorage.getItem(rememberSignInKey)==='true';}catch{return false;}}
+function getSavedEmail(){try{return localStorage.getItem(savedEmailKey)||'';}catch{return '';}}
+function setSavedEmail(email){try{if(rememberSignIn()&&email)localStorage.setItem(savedEmailKey,email);else if(email)localStorage.setItem(savedEmailKey,email);}catch{}}
+// v53 COLD START: every fully-closed/reopened launch starts at the sign-in panel,
+// even if a session was saved. Clear any persisted Supabase session token on every
+// fresh page load (WebView process start), but KEEP the saved email for prefill.
+// Password-reset recovery links are exempt: they carry a short-lived session.
+const isRecoveryBoot = recoveryRoute || recoveryCallbackPresent;
+if(live&&!isRecoveryBoot){try{localStorage.removeItem(authStorageKey);sessionStorage.removeItem(authStorageKey);}catch{}}
+// v53: session lives in sessionStorage ONLY, so an in-session sign-in survives
+// navigation but is gone on the next cold start.
+const authStorage={
+ getItem(key){try{return sessionStorage.getItem(key);}catch{return null;}},
+ setItem(key,value){try{sessionStorage.setItem(key,value);try{localStorage.removeItem(key);}catch{}}catch(error){console.warn('Could not save sign-in session:',error);}},
+ removeItem(key){try{localStorage.removeItem(key);sessionStorage.removeItem(key);}catch{}}
+};
+function withTimeout(promise,ms,label){return Promise.race([promise,new Promise((_,rej)=>setTimeout(()=>rej(new Error((label||'Request')+' timed out after '+(ms/1000)+'s')),ms))]);}
+const supabase = live ? createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, { auth: { storage:authStorage, storageKey:authStorageKey, persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }) : null;
+const $ = (s, root=document) => root.querySelector(s);
+
+// v31: centered loading overlay (shown during init + route changes; never blocks input),
+// debounce helper for search inputs, and a feed skeleton flag. Additive only.
+let appLoaderShownAt = 0, feedRenderedOnce = false;
+function showAppLoader(){ const l = $('#app-loader'); if (!l) return; l.hidden = false; l.classList.remove('app-loader-hide'); appLoaderShownAt = Date.now(); }
+function hideAppLoader(){ const l = $('#app-loader'); if (!l || l.hidden) return; l.dataset.appLoaded = '1'; const wait = Math.max(0, 350 - (Date.now() - appLoaderShownAt)); setTimeout(() => { l.classList.add('app-loader-hide'); setTimeout(() => { l.hidden = true; }, 480); }, wait); }
+function showLoaderError(msg){ const l=$('#app-loader'); if(!l)return; l.hidden=false; l.classList.remove('app-loader-hide'); l.dataset.appLoaded='1'; let box=$('#app-loader-error'); if(!box){ box=document.createElement('div'); box.id='app-loader-error'; box.className='app-loader-error'; box.innerHTML='<p></p><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px"><button type="button" id="app-loader-retry">Try again</button><button type="button" id="app-loader-reset">Clear cache & retry</button></div>'; l.appendChild(box); box.querySelector('#app-loader-retry').addEventListener('click',()=>location.reload()); box.querySelector('#app-loader-reset').addEventListener('click',async()=>{ try{ if('serviceWorker' in navigator){ const rs=await navigator.serviceWorker.getRegistrations().catch(()=>[]); await Promise.all(rs.map(r=>r.unregister().catch(()=>{}))); } if('caches' in window){ const ks=await caches.keys().catch(()=>[]); await Promise.all(ks.map(k=>caches.delete(k).catch(()=>{}))); } }catch(e){} location.reload(); }); } box.querySelector('p').textContent=msg||'Ethiogram is taking too long to load. Check your connection, then try again.'; }
+async function resetStuckShell(){ try{ if('serviceWorker' in navigator){ const rs=await navigator.serviceWorker.getRegistrations().catch(()=>[]); await Promise.all(rs.map(r=>r.unregister().catch(()=>false))); } if('caches' in window){ const ks=await caches.keys().catch(()=>[]); await Promise.all(ks.filter(k=>k.indexOf('ethiogram')===0).map(k=>caches.delete(k).catch(()=>false))); } }catch(e){} }
+setTimeout(() => { hideAppLoader(); }, 8000);
+function debounce(fn, ms){ let t; return function(){ const a = arguments, c = this; clearTimeout(t); t = setTimeout(() => fn.apply(c, a), ms); }; }
+const SKELETON_HTML = '<div class="skeleton-card card" aria-hidden="true"><div class="skel-head"><div class="skel skel-avatar"></div><div class="skel-lines"><div class="skel skel-line"></div><div class="skel skel-line short"></div></div></div><div class="skel skel-media"></div></div><div class="skeleton-card card" aria-hidden="true"><div class="skel-head"><div class="skel skel-avatar"></div><div class="skel-lines"><div class="skel skel-line"></div><div class="skel skel-line short"></div></div></div><div class="skel skel-media"></div></div>';
+const I18N_AM = {
+ "Community, in your own words": "ማህበረሰብ፣ በራስዎ ቃል",
+ "Search people on Ethiogram": "ሰዎችን በኢትዮግራም ፈልግ",
+ "Checking connection…": "ግንኙነት በመፈተሽ ላይ…",
+ "Private audio call": "የግል የድምጽ ጥሪ",
+ "Call status": "የጥሪ ሁኔታ",
+ "Mute": "ድምጁን ዝጋ",
+ "End call": "ጥሪውን አቁጥ",
+ "Home feed": "ዋና መገናኛ",
+ "Discover": "አግኝ",
+ "My profile": "ፕሮፋይሌ",
+ "Notifications": "ማሳወቂያዎች",
+ "Messages": "መልእክቶች",
+ "Safety & reports": "ደህንነት እና ሪፖርቶች",
+ "Moderation": "ሞዴሬሽን",
+ "Owner Hub": "የባለቤት ማእከል",
+ "Not signed in": "አልገባም",
+ "Sign in / Create account": "ግባ / መለያ ፍጠር",
+ "Sign out": "ውጣ",
+ "Home": "ቤት",
+ "Everyone": "ሁሉም",
+ "Following": "የሚከተሉት",
+ "Post": "ለጥፍ",
+ "Remove selected media": "የተመረጠውን ሚዲያ አስወግድ",
+ "Posts and uploaded media are public.": "ለጥፎች እና የተሰቀሉ ሚዲያዎች የህዝብ ናቸው።",
+ "What’s on your mind?": "ምን አስተሳሰብ አለዎት?",
+ "Who’s on your mind?": "ምን አስተሳሰብ አለዎት?",
+ "PEOPLE & IDEAS": "ሰዎች እና ሃሳቦች",
+ "Find people in the community and choose who to follow.": "በማህበረሰቡ ሰዎችን ፈልግ እና ማን እንደሚከተሉ ይምረጡ።",
+ "Your community profile will appear here.": "የማህበረሰብ ፕሮፋይልዎ እዚህ ይታያል።",
+ "Be the first to share a thought with the community.": "በማህበረሰቡ ሃሳብ የሚጋሩ የመጀመሪያ ሰው ይሁኑ።",
+ "Your feed is ready to grow": "መገናኛዎ ለማደግ ዝግጁ ነው",
+ "Follow people in Discover and their public posts will show here.": "በDiscover ሰዎችን ይከተሉ እና የህዝብ ለጥፎቻቸው እዚህ ይታያሉ።",
+ "It's quiet here—for now": "እዚህ ዝምታ ነው—ለአሁን",
+ "＋ Follow": "ተከተል",
+ "Follow": "ተከተል",
+ "Hide post": "ለጥፉን ደብቅ",
+ "Pin to top": "ወደ ላይ አጣብቅ",
+ "Restore post": "ለጥፉን መልሰው",
+ "Your post is live.": "ለጥፍዎ ቀጥታ ላይ ነው።",
+ "Post hidden.": "ለጥፉ ተደብቋል።",
+ "Post restored.": "ለጥፉ ተመልሷል።",
+ "Post pinned.": "ለጥፉ ተጣብቋል።",
+ "Post unpinned.": "ለጥፉ ተፈታቷል።",
+ "Report this post": "ይህን ለጥፍ ክእይ",
+ "Report this account": "ይህን መለያ ክእይ",
+ "Report this comment": "ይህን አስተያየት ክእይ",
+ "Report this content": "ይህን ይዘት ክእይ",
+ "Add photo or video": "ፎቶ ወይም ቪዲዮ ጨምር",
+ "Change photo or video": "ፎቶ ወይም ቪዲዮ ቀይር",
+ "Sign in or create an account to do that.": "እንደዚያ કરવા ለመግባት ወይም መለያ ለመፍጠር ይግቡ።",
+ "Sign-in could not reach the service:": "ግባቱ አገልግሎቱን መድረስ አልቻለም፦",
+ "Signing in…": "በመግባት ላይ…",
+ "Creating account…": "መለያ በመፍጠር ላይ…",
+ "Create account": "መለያ ፍጠር",
+ "Create your account": "መለያዎን ይፍጠሩ",
+ "Create an account instead": "በምትኩ መለያ ይፍጠሩ",
+ "I already have an account": "መለያ አለኝ",
+ "Check your email to confirm your account, then sign in.": "መለያዎን ለማረጋገጥ ኢሜይልዎን ይመልከቱ፣ ከዚያ ይግቡ።",
+ "If an account matches that email, a password-reset link has been sent.": "እርስዎ ኢሜይል ጋር የሚዛመጥ መለያ ካለ፣ የይለፍ ቃል ዳግም ማስቀመጫ አገናኝ ተልኳል።",
+ "Sign in": "ግባ",
+ "Forgot password?": "የይለፍ ቃል ረሳህ?",
+ "Remember me on this device": "በዚህ መሣሪያ ገጽ አስታውሰኝ",
+ "Welcome back": "እንደገና ወደቀዎት",
+ "JOIN ETHIOGRAM": "ኢትዮግራምን ተቀላቀል",
+ "Sign in to continue.": "ለመቀጠል ይግቡ።",
+ "Email": "ኢሜይል",
+ "Password": "የይለፍ ቃል",
+ "New password": "አዲስ የይለፍ ቃል",
+ "Confirm new password": "አዲስ የይለፍ ቃሉን አረጋግጥ",
+ "Choose a new password": "አዲስ የይለፍ ቃል ይምረጡ",
+ "Enter a new password for your Ethiogram account.": "ለኢትዮግራም መለያዎ አዲስ የይለፍ ቃል ያስገቡ።",
+ "Save new password": "አዲሱን የይለፍ ቃል አስቀምጥ",
+ "Saving password…": "የይለፍ ቃል በመቀመጥ ላይ…",
+ "Save profile": "ፕሮፋይሉን አስቀምጥ",
+ "Profile saved.": "ፕሮፋይሉ ተቀምጧል።",
+ "Profile photo": "የፕሮፋይል ፎቶ",
+ "Change profile photo": "የፕሮፋይል ፎቶ ቀይር",
+ "Saved.": "ተቀምጧል።",
+ "Signed in": "ገብተሃል",
+ "‹ Back to My profile": "‹ ወደ ፕሮፋይሌ ተመለስ",
+ "YOUR CORNER": "የእርስዎ ማዕዘን",
+ "Edit my profile": "ፕሮፋይሌን አርምጃ",
+ "Your profile is public to visitors of Ethiogram.": "ፕሮፋይልዎ ለኢትዮግራም ጎብኚዎች የህዝብ ነው።",
+ "Remove photo": "ፎቶውን አስወግድ",
+ "Choose profile photo": "የፕሮፋይል ፎቶ ይምረጡ",
+ "Optional · JPG, PNG, WebP or GIF, up to 20 MB. Your photo is public.": "አማራጭ · JPG፣ PNG፣ WebP ወይም GIF፣ እስከ 20 MB። ፎቶዎ የህዝብ ነው።",
+ "Display name": "የሚታይ ስም",
+ "Username": "የተጠቃሚ ስም",
+ "3–24 letters, numbers, or underscores.": "3–24 ፊደሎች፣ ቁጥሮች ወይም የታች መስመሮች።",
+ "Short bio": "አጭር መግለጫ",
+ "Keep it general; don’t post private contact or medical details.": "አጠቃላይ አድርገው፤ የግል ዕውቂያ ወይም የህክምና ዝርዝር አትለጥፍም።",
+ "A little about you (optional)": "ስለ እርስዎ አጭር (አማራጭ)",
+ "Your name": "ስምዎ",
+ "Your posts": "ለጥፎችዎ",
+ "No bio yet.": "እስካሁን መግለጫ የለም።",
+ "Community member": "የማህበረሰብ አባል",
+ "Choose a community member to view their profile.": "ፕሮፋይላቸውን ለመመልከት የማህበረሰብ አባል ይምረጡ።",
+ "YOUR ACTIVITY": "የእርስዎ እንቅስቃሴ",
+ "Likes, comments, new followers and messages.": "ወደህታዎች፣ አስተያየቶች፣ አዳዲስ ተከታዮች እና መልእክቶች።",
+ "Refresh": "አድስ",
+ "Push notifications": "የፑሽ ማሳወቂያዎች",
+ "Get owner broadcasts on this device. You can turn this off anytime.": "የባለቤት ብሮድካስቶችን በዚህ መሣሪያ ገጽ ያግኙ። በማንኛውም ጊዜ ማጥፋት ይችላሉ።",
+ "Enable push": "ፑሽን አግኝ",
+ "Disable push": "ፑሽን አጥፋ",
+ "Send test": "ሙከራ ላክ",
+ "Push enabled on this device": "ፑሽን በዚህ መሣሪያ ገጽ ተነቅቷል",
+ "Push disabled on this device": "ፑሽን በዚህ መሣሪያ ገጽ ተጠፍቷል",
+ "Push display works on this device": "የፑሽ ማሳያ በዚህ መሣሪያ ገጽ ይሰራል",
+ "Push permission was not granted": "የፑሽ ፍቃድ አልተሰጠም",
+ "Your updates will appear here": "ዝመናዎችዎ እዚህ ይታያሉ",
+ "Sign in to see activity on your account.": "በመለያዎ ላይ እንቅስቃሴን ለማየት ይግቡ።",
+ "POST ACTIVITY": "የለጥፍ እንቅስቃሴ",
+ "Likes": "ወደህታዎች",
+ "liked your post": "ለጥፍዎን ወደውታል",
+ "commented on your post": "በለጥፍዎ አስተያየት ሰጥቷል",
+ "started following you": "እርስዎን መከተል ጀምሯል",
+ "sent you a message": "መልእክት ላክልዎታል",
+ "sent you an update": "ዝመና ላክልዎታል",
+ "missed your audio call": "የድምጽ ጥሪዎን አልተነሳም",
+ "just now": "አሁን",
+ "Could not mark this notification as read.": "ይህን ማሳወቂያ እንደተነባበ አልተያዘም።",
+ "PRIVATE AUDIO": "የግል ድምጽ",
+ "Calls": "ጥሪዎች",
+ "Audio calls with people who mutually follow you.": "እርስ በርስ የሚከተላለጡ ሰዎች ጋር የድምጽ ጥሪዎች።",
+ "Create post": "ለጥፍ ፍጠር",
+ "Calls are not recorded. Direct peer-to-peer connections may reveal your network address to the other participant and can fail on restrictive networks.": "ጥሪዎች አይቀረጡም። በቀጥታ ወደ ሰማት ግንኙነቶች የአውታረ መረብ አድራሻዎን ለሌላው ተሳታፊ ሊያሳዩ ይችላሉ እና በተወሰኑ አውታረ መረቦች ላይ ሊሳኩ ይችላሉ።",
+ "Recent calls": "የቅርብ ጊዜ ጥሪዎች",
+ "New call": "አዲስ ጥሪ",
+ "Calls aren't recorded.": "ጥሪዎች አይቀረጡም።",
+ "No calls yet": "ገና ጥሪ የለም",
+ "No one to call yet": "ለመጥራት የሚችል ሰው የለም",
+ "No calls yet": "እስካሁን ጥሪ የለም",
+ "Your recent and missed calls will appear here.": "የቅርብ ጊዜ እና ያልተነሱ ጥሪዎችዎ እዚህ ይታያሉ።",
+ "PRIVATE AUDIO CALL": "የግል የድምጽ ጥሪ",
+ "Incoming call": "ገብቷል ጥሪ",
+ "Incoming audio call": "ገብቷል የድምጽ ጥሪ",
+ "Calls are not recorded. Direct calling may reveal your network address to the other participant.": "ጥሪዎች አይቀረጡም። ቀጥታዊ ጥሪ የአውታረ መረብ አድራሻዎን ለሌላው ተሳታፊ ሊያሳይ ይችላል።",
+ "Accept": "ተቀበል",
+ "Decline": "አትቀበልም",
+ "Waiting for the other person to answer.": "ሌላው ሰው እንዲመልስ በመጠባበቅ ላይ።",
+ "You can cancel before the other person answers.": "ሌላው ሰው ከመመለሱ በፊት መሰረዝ ይችላሉ።",
+ "Call ended": "ጥሪው አልቋል",
+ "Call declined.": "ጥሪው አልተቀበለም።",
+ "Missed call": "ያልተነሳ ጥሪ",
+ "Missed call.": "ያልተነሳ ጥሪ።",
+ "The other person ended the call.": "ሌላው ሰው ጥሪውን አቋርጧል።",
+ "Audio call": "የድምጽ ጥሪ",
+ "Open an online private chat to start a call.": "ጥሪ ለመጀመር የመስመር ላይ የግል ውይይት ይክፈቱ።",
+ "Audio isn’t recorded. Direct calls may reveal your network address to the other person.": "ድምጽ አይቀረጽም። ቀጥታዊ ጥሪዎች የአውታረ መረብ አድራሻዎን ለሌላው ሰው ሊያሳዩ ይችላሉ።",
+ "MESSAGES": "መልእክቶች",
+ "Privacy and safety": "ግላዊነት እና ደህንነት",
+ "Only conversation participants have app access. Messages are not end-to-end encrypted, so don’t send passwords or sensitive information. Blocking either way stops messaging.": "የውይይት ተሳታፊዎች ብቻ መሣሪያ ገጹን መግባት ይችላሉ። መልእክቶች ሙሉ በሙሉ የተመሰጠሩ አይደሉም፣ ስለዚህ የይለፍ ቃሎችን ወይም ሚስጥራዊ መረጃዎችን አትላኩ። ማገድ በሁለቱም አቅጣጫዎች መልእክቶችን ያቆማል።",
+ "Chats": "ውይይቶች",
+ "Recent": "የቅርብ ጊዜ",
+ "Search chats": "ውይይቶችን ፈልግ",
+ "Your messages": "መልእክቶችዎ",
+ "Your chats, all in one place": "ውይይቶችዎ፣ ሁሉም በአንድ ቦታ",
+ "Select a conversation or message someone from Discover.": "ውይይት ይምረጡ ወይም ከDiscover ሰውን መልእክት ይላኩ።",
+ "Write a private message": "የግል መልእክት ይጻፉ",
+ "Send voice message": "የድምጽ መልእክት ላክ",
+ "Discard": "አስወግድ",
+ "Record voice message": "የድምጽ መልእክት ቀረጽ",
+ "Record another voice message": "ሌላ የድምጽ መልእክት ቀረጽ",
+ "Stop recording": "መቅረጽ አቁጥ",
+ "Message…": "መልእክት…",
+ "Send message": "መልእክት ላክ",
+ "Connection lost. Try again.": "ግንኙነት ተቋርጧል። እንደገና ይሞክሩ።",
+ "No answer": "ምላሽ የለም",
+ "No answer.": "ምላሽ የለም።",
+ "YOUR CONTROL": "የእርስዎ ቁጥጥር",
+ "Block accounts you don’t want to interact with, or report a post or account for moderator review.": "መገናኘት የማይፈልጉ መለያዎችን ያግዱ ወይም ለሞዴሬተር ግምገማ ለጥፍ ወይም መለያ ይቀይጡ።",
+ "Blocked accounts": "የታገደ መለያዎች",
+ "Blocked accounts are hidden from your authenticated views and can’t follow or interact with you here.": "የታገደ መለያዎች ከእርስዎ እይታዎች ይደበቃሉ እና እዚህ መከተል ወይም መገናኘት አይችሉም።",
+ "Your reports": "ሪፖርቶችዎ",
+ "Reports are visible only to you and moderators. Reporting does not guarantee removal.": "ሪፖርቶች ለእርስዎ እና ለሞዴሬተሮች ብቻ ይታያሉ። ሪፖርት ማድረግ መወገድን አያረጋግጥም።",
+ "Before going public": "ለህዝብ ከመሂድዎ በፊት",
+ "Set a minimum age, publish community rules and a privacy notice, and decide how reports are handled. See the included MODERATION.md.": "ዝቅተኛ ዕድሜ ያስቀምጡ፣ የማህበረሰብ ህጎችን እና የግላዊነት ማሳወቂያ ያትምጡ፣ ሪፖርቶች እንዴት እንደሚታከሉ ይወስናሉ። MODERATION.md ይመልከቱ።",
+ "COMMUNITY SAFETY": "የማህበረሰብ ደህንነት",
+ "Tell moderators what needs review. Reports are private to you and moderators; submitting one does not automatically remove content.": "ሞዴሬተሮች ምን መፈተሽ እንዳለባቸው ይንገሩዋቸው። ሪፖርቶች ለእርስዎ እና ለሞዴሬተሮች የግል ናቸው፤ ማቅረብ ይዘትን በራስ-ሰር አያስወግድም።",
+ "Reason": "ምክንያት",
+ "Harassment or bullying": "ስደት ወይም ድብደባ",
+ "Spam or scams": "ስፓም ወይም ማታለያ",
+ "Unsafe or harmful content": "አደገዝ ወይም ጎጂ ይዘት",
+ "Privacy concern": "የግላዊነት ስጋብ",
+ "Something else": "ሌላ ነገር",
+ "Details (optional)": "ዝርዝሮች (አማራጭ)",
+ "Send report": "ሪፖርት ላክ",
+ "Report sent for moderator review.": "ሪፖርቱ ለሞዴሬተር ግምገማ ተልኳል።",
+ "Report resolved.": "ሪፖርቱ ተፈትቷል።",
+ "Report dismissed.": "ሪፖርቱ ተሰናብቷል።",
+ "TRUST & SAFETY": "እምነት እና ደህንነት",
+ "Moderation queue": "የሞዴሬሽን ሰልፍ",
+ "Review reports carefully. Hiding content is reversible in the database.": "ሪፖርቶችን በጥንቃቄ ይገምግሙ። ይዘትን መደበቅ በዳታባዙ ውስጥ ሊገለበጥ ይችላል።",
+ "SITE MANAGEMENT": "የጣቢያ አስተዳደር",
+ "A private overview of Ethiogram and its community-safety queue.": "የኢትዮግራም እና የማህበረሰብ ደህንነት ሰልፉ የግል አጠቃላይ እይታ።",
+ "Your site overview will appear here.": "የጣቢያ አጠቃላይ እይታዎ እዚህ ይታያል።",
+ "Overview": "አጠቃላይ እይታ",
+ "Queue": "ሰልፍ",
+ "Users": "ተጠቃሚዎች",
+ "Content": "ይዘት",
+ "More": "ተጨማሪ",
+ "Open more navigation": "ተጨማሪ አሰስላ",
+ "Feature Flags": "የባህሪ ማስወገጃዎች",
+ "Staff Roles": "የሰራዊ ሚናዎች",
+ "Mass Broadcasts": "የጅምላ ብሮድካስቶች",
+ "Audit Logs": "የኦዲት መዝገባዎች",
+ "API Keys": "API ቁልፎች",
+ "Legal Policies": "ህጋዊ ፖሊሲዎች",
+ "Open reports": "ሪፖርቶችን ክፈት",
+ "Needs review": "ግምገማ ይፈልጋል",
+ "Mark this report as resolved?": "ይህን ሪፖርት እንደተፈታ አድርገው?",
+ "Moderation update saved.": "የሞዴሬሽን ዝመና ተቀምጧል።",
+ "Block account": "መለያ አግድ",
+ "Unblock account": "መለያ አግድ ፍታ",
+ "Account blocked.": "መለያው ታግዷል።",
+ "Account unblocked.": "መለያው ተልቋል።",
+ "Account suspended.": "መለያው ተዘግይቷል።",
+ "Suspend this account?": "ይህን መለያ አቁጥ?",
+ "Restore this account?": "ይህን መለያ መልሰው?",
+ "Ban this user?": "ይህን ተጠቃሚ እግደው?",
+ "Ban the author?": "ጸሐፊውን እግደው?",
+ "Revoke all sessions?": "ሁሉንም ክፍለ ጊዜያት (sessions) ሰርዝ?",
+ "Sessions revoked.": "ክፍለ ጊዜያት ተሰርዘዋል።",
+ "Revoke this key?": "ይህን ቁልፍ ሰርዝ?",
+ "Key revoked.": "ቁልፉ ተሰርዟል።",
+ "Role updated.": "ሚናው ተዘምንቷል።",
+ "Flag updated.": "ማስወገጃው ተዘምንቷል።",
+ "Policy saved.": "ፖሊሲ ተቀምጧል።",
+ "Verification updated.": "ማረጋገጫ ተዘምንቷል።",
+ "Password reset.": "የይለፍ ቃል ተዘምንቷል።",
+ "Reset this password?": "ይህን የይለፍ ቃል ዳግም አስቀምጥ?",
+ "Sign-ups are paused": "ምዝገባዎች ተቋርጧል",
+ "Maintenance mode is ON": "የጥገና ሁነታ በርቷል",
+ "In-app broadcast sent; push fan-out pending.": "በአፕ ውስጥ ብሮድካስት ተልኳል፤ የፑሽ አቅርቦት በመጠባበቅ ላይ።",
+ "Send this broadcast?": "ይህን ብሮድካስት ላክ?",
+ "Create this API key?": "ይህን API ቁልፍ ፍጠር?",
+ "The full key will be shown once.": "ሙሉ ቁልፉ አንድ ጊዜ ይታያል።",
+ "Owner access is restricted.": "የባለቤት መግባት የተገደበ ነው።",
+ "Moderator access is required.": "የሞዴሬተር መግባት ያስፈልጋል።",
+ "ACCOUNT SECURITY": "የመለያ ደህንነት",
+ "Cancel": "ሰርዝ",
+ "Close": "ዝጋ",
+ "Save": "አስቀምጥ",
+ "Send": "ላክ",
+ "Delete": "ሰርዝ",
+ "Remove": "አስወግድ",
+ "Edit": "አርምጃ",
+ "Search": "ፈልግ",
+ "Search people": "ሰዎችን ፈልግ",
+ "Search names or handles": "ስሞችን ወይም መያዞችን ፈልግ",
+ "Try another search.": "ሌላ ፍለጋ ይሞክሩ።",
+ "Your feed is ready": "መገናኛዎ ዝግጁ ነው",
+ "Media removed.": "ሚዲያ ተወግዷል።",
+ "Your download": "ወርድዎ",
+ "Expired": "አልቋል"
+};
+const I18N_ATTRS = ['placeholder','aria-label','title','alt'];
+let appLang = 'en';
+try { appLang = localStorage.getItem('ethiogram_lang') || 'en'; } catch { appLang = 'en'; }
+const origTitle = document.title;
+function i18nSwapText(node){
+  const raw = node.nodeValue; if (!raw) return;
+  const trimmed = raw.trim(); if (!trimmed) return;
+  if (node._i18nAm === trimmed) return;
+  const am = I18N_AM[trimmed]; if (am === undefined) return;
+  if (node._i18nOrig === undefined) node._i18nOrig = raw;
+  node._i18nAm = am;
+  const idx = raw.indexOf(trimmed);
+  node.nodeValue = raw.slice(0, idx) + am + raw.slice(idx + trimmed.length);
+}
+function i18nRestoreText(node){
+  if (node._i18nOrig !== undefined) { node.nodeValue = node._i18nOrig; node._i18nOrig = undefined; node._i18nAm = undefined; }
+}
+function i18nSwapAttrs(el){
+  for (const a of I18N_ATTRS){
+    const v = el.getAttribute(a); if (!v) continue;
+    if (el._i18nAttrs && el._i18nAttrs[a] === v) continue;
+    const am = I18N_AM[v]; if (am === undefined) continue;
+    (el._i18nAttrs = el._i18nAttrs || {})[a] = v;
+    el.setAttribute(a, am);
+  }
+}
+function i18nRestoreAttrs(el){
+  if (!el._i18nAttrs) return;
+  for (const a of I18N_ATTRS){ const o = el._i18nAttrs[a]; if (o !== undefined) { el.setAttribute(a, o); delete el._i18nAttrs[a]; } }
+}
+function i18nWalk(toAm){
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  let node;
+  while ((node = walker.nextNode())){
+    const p = node.parentElement;
+    if (!p) continue;
+    const tag = p.tagName;
+    if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'TEXTAREA') continue;
+    if (toAm) i18nSwapText(node); else i18nRestoreText(node);
+  }
+  document.querySelectorAll('[placeholder],[aria-label],[title],[alt]').forEach(el => { if (toAm) i18nSwapAttrs(el); else i18nRestoreAttrs(el); });
+}
+let i18nApplying = false;
+let i18nObserver = null;
+function applyLang(){
+  // v29 freeze fix: never let applyLang's own DOM writes retrigger the observer,
+  // and only write when the value actually changed.
+  if (i18nApplying) return;
+  i18nApplying = true;
+  if (i18nObserver) i18nObserver.disconnect();
+  try {
+    const newLang = appLang === 'am' ? 'am' : 'en';
+    if (document.documentElement.lang !== newLang) document.documentElement.lang = newLang;
+    const newTitle = appLang === 'am' ? (I18N_AM[origTitle] || origTitle) : origTitle;
+    if (document.title !== newTitle) document.title = newTitle;
+    i18nWalk(appLang === 'am');
+    const status = $('#lang-status');
+    const statusText = appLang === 'am' ? 'አማርኛ' : 'English';
+    if (status && status.textContent !== statusText) status.textContent = statusText;
+    const en = $('#lang-en'), am = $('#lang-am');
+    if (en) { const v = appLang === 'am' ? 'false' : 'true'; if (en.getAttribute('aria-pressed') !== v) en.setAttribute('aria-pressed', v); }
+    if (am) { const v = appLang === 'am' ? 'true' : 'false'; if (am.getAttribute('aria-pressed') !== v) am.setAttribute('aria-pressed', v); }
+  } finally {
+    i18nApplying = false;
+    if (i18nObserver) i18nObserver.observe(document.body, { childList: true, subtree: true });
+  }
+}
+function setAppLang(l){
+  appLang = l === 'am' ? 'am' : 'en';
+  try { localStorage.setItem('ethiogram_lang', appLang); } catch {}
+  applyLang();
+}
+on('#lang-en', 'click', () => setAppLang('en'));
+on('#lang-am', 'click', () => setAppLang('am'));
+if (appLang === 'am') applyLang();
+let i18nTimer = null;
+// v29 freeze fix: observe childList only (not characterData), so typing in inputs
+// and applyLang's own text writes never retrigger a full re-walk.
+i18nObserver = new MutationObserver(() => {
+  if (appLang !== 'am' || i18nApplying) return;
+  clearTimeout(i18nTimer);
+  i18nTimer = setTimeout(applyLang, 300);
+});
+i18nObserver.observe(document.body, { childList: true, subtree: true });
+
+const $$ = (s, root=document) => [...root.querySelectorAll(s)];
+function on(selector,event,handler){const el=$(selector);if(el)el.addEventListener(event,handler);else console.warn('Skipped missing Ethiogram control:',selector);return el;}
+const MEDIA_BUCKET='ethiogram-media';
+const VOICE_BUCKET='ethiogram-voice';
+const VOICE_MAX=10*1024*1024, VOICE_MAX_SECONDS=180;
+const VOICE_MIME_EXT={'audio/webm':'webm','audio/ogg':'ogg','audio/mp4':'m4a'};
+const IMAGE_MAX=20*1024*1024, VIDEO_MAX=50*1024*1024;
+const MEDIA_EXT={ 'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif','video/mp4':'mp4','video/webm':'webm' };
+const state = { user:null, profile:null, feedMode:'public', screen:'feed', profiles:new Map(), following:new Set(), blocked:new Set(), posts:[], demo:loadDemo(), reportPost:null, reportType:'post', authMode:'signin', avatarPreviewUrl:null, postPreviewUrl:null, dmPeerId:null, dmQuery:'', dmRows:[], blockedBy:new Set(), recoverySessionReady:false, photoZoom:1, photoPanX:0, photoPanY:0, photoReturnFocus:null, profileTargetId:null, profileReturnScreen:'discover', voiceRecorder:null, voiceStream:null, voiceChunks:[], voiceBlob:null, voicePreviewUrl:null, voiceTimer:null, voicePeerId:null, voiceUserId:null, voiceDiscarding:false, voiceObjectUrls:new Map(), notifications:[], notificationCount:null, unreadDmCount:null, dmReadAt:new Map(), badgeTimer:null, badgeRefreshBusy:false, observedMediaViews:new Set(), viewObserver:null, dmChannel:null, dmChannelKey:null, dmStatusTimer:null, dmRefreshTimer:null, dmInboxRefreshTimer:null, dmPresenceOnline:false, dmTyping:false, peerReadAt:null, peerLastSeen:null, dmScrollByPeer:new Map(), dmRenderBusy:false, dmRenderQueued:false, dmRenderToken:0, dmLastTypingSent:0, dmTypingTimer:null, callState:"idle", callId:null, callPeerId:null, callRole:null, callPc:null, callLocalStream:null, callRemoteStream:null, callMuted:false, callCandidates:[], callChannels:new Map(), callChannelReady:new Set(), callRows:[], callInviteTimer:null, callDurationTimer:null, callDisconnectTimer:null, callRingTimer:null, callRingCtx:null, callRingMode:null, callRingOsc:null, callRingMaster:null, callWakeLock:null, callProxNative:false, callVideoTrack:null, callVideoOn:false, callVideoSender:null, callCamFacing:"user", callVideoSwapped:false,callZoomUser:1,callZoomEnv:1,callZoomCur:1,callZoomMin:1,callZoomMax:4,callZoomStep:0.5,callZoomCaps:null,__zoomBusy:false,pinchDist:0,callVideoRawTrack:null,callZoomCanvas:null,callZoomCanvasTrack:null,callZoomVidEl:null,callZoomRAF:0,callZoomEffective:1,callQualityAuto:true,callQualityTier:"720p",callQualityTimerAuto:null,callAudioEnhancer:null,callAudioCtx:null,callAudioEnhancedTrack:null,callAudioEnhanced:false, callRemoteVideoOn:false, callQualityTimer:null, callRenegBusy:false, callRenegTimer:null };
+let adminView='overview', adminDrawerOpen=false, adminSearch='', adminUserFilter='all', adminRange=7, adminProfiles=[], adminPosts=[], adminReports=[], adminCounts={members:null,posts:null,reports:null,newToday:null}, adminLoading=false, adminBound=false;
+let adminSnap=null, adminAudit=[], adminBroadcasts=[], adminApiKeys=[], adminLegal=[], adminHashtags=[], adminFlags=[], adminAlerts=[], adminGlobalQuery='', adminSheetContext=null, publicFlags={pause_signups:false,maintenance_mode:false}, activityTimer=null;
+
+function loadDemo(){ try { return JSON.parse(localStorage.getItem('ethiogram-demo-v1')) || {profile:null,posts:[],comments:[],likes:[],commentReactions:[],follows:[],blocks:[],reports:[]}; } catch { return {profile:null,posts:[],comments:[],likes:[],commentReactions:[],follows:[],blocks:[],reports:[]}; } }
+function saveDemo(){ localStorage.setItem('ethiogram-demo-v1', JSON.stringify(state.demo)); }
+function uid(){ return crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`; }
+function escapeHtml(s=''){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function safeHandle(s=''){ return String(s).toLowerCase().replace(/[^a-z0-9_]/g,'').slice(0,24); }
+function stamp(iso){ const d=new Date(iso); if(Number.isNaN(d.getTime())) return ''; return new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}).format(d); }
+function notice(msg, kind=''){ const n=$('#notice'); n.textContent=msg; n.className=`notice ${kind}`; n.hidden=false; clearTimeout(notice.timer); notice.timer=setTimeout(()=>n.hidden=true,6500); }
+function initials(p){ return (p?.display_name||p?.username||'?').trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase(); }
+function publicMediaUrl(path){ return live && path ? supabase.storage.from(MEDIA_BUCKET).getPublicUrl(path).data.publicUrl : ''; }
+function avatarMarkup(p,large=false){ const cls=large?'avatar lg':'avatar'; const id=large?' id="profile-avatar-preview"':''; if(p?.avatar_path&&live){const url=publicMediaUrl(p.avatar_path);return `<div${id} class="${cls} avatar-image"><img src="${escapeHtml(url)}" alt="${escapeHtml(p.display_name||'Profile photo')}" loading="lazy" decoding="async"></div>`;} return `<div${id} class="${cls}">${escapeHtml(initials(p))}</div>`; }
+function mediaMarkup(post){ if(!post?.media_path||!live)return ''; const url=publicMediaUrl(post.media_path); if(post.media_type==='video'){const mime=post.media_path.toLowerCase().endsWith('.webm')?'video/webm':'video/mp4';return `<video class="post-media" controls preload="metadata" playsinline aria-label="Video post"><source src="${escapeHtml(url)}" type="${mime}"></video>`;} return `<button class="photo-open" type="button" data-action="open-photo" aria-label="Open photo in full-screen viewer"><img class="post-media" src="${escapeHtml(url)}" alt="Photo shared in post" loading="lazy" decoding="async"></button>`; }
+function clampPhotoPan(){const stage=$('#photo-stage'),img=$('#photo-viewer-image');if(!stage||!img)return;const maxX=Math.max(0,(img.offsetWidth*state.photoZoom-stage.clientWidth)/2),maxY=Math.max(0,(img.offsetHeight*state.photoZoom-stage.clientHeight)/2);state.photoPanX=Math.max(-maxX,Math.min(maxX,state.photoPanX));state.photoPanY=Math.max(-maxY,Math.min(maxY,state.photoPanY));if(state.photoZoom<=1){state.photoPanX=0;state.photoPanY=0;}}
+function applyPhotoTransform(){const img=$('#photo-viewer-image');if(!img)return;clampPhotoPan();img.style.transform=`translate3d(${state.photoPanX}px,${state.photoPanY}px,0) scale(${state.photoZoom})`;}
+function setPhotoZoom(value){state.photoZoom=Math.max(1,Math.min(4,Math.round(value*100)/100));applyPhotoTransform();}
+function routeSnapshot(extra={}){return {ethiogramAppRoute:true,screen:state.screen,profileTargetId:state.profileTargetId,profileReturnScreen:state.profileReturnScreen,dmPeerId:state.dmPeerId,...extra};}
+function pushRouteSnapshot(extra={}){try{history.pushState(routeSnapshot(extra),'',location.href);}catch(error){console.warn('Could not save in-app navigation state:',error);}}
+function closePhotoViewer(){const dialog=$('#photo-viewer');if(!dialog?.open)return;if(history.state?.ethiogramPhotoViewer){history.back();return;}dialog.close();}
+function syncRouteFromHistory(event){const route=event.state;if(route?.ethiogramAppRoute){const nextPeer=route.dmPeerId||null;if(state.dmPeerId&&state.dmPeerId!==nextPeer)stopConversationLive(true);state.screen=route.screen||'feed';state.profileTargetId=route.profileTargetId||null;state.profileReturnScreen=route.profileReturnScreen||'discover';state.dmPeerId=nextPeer;nav(state.screen,{fromHistory:true});const dialog=$('#photo-viewer');if(route.ethiogramPhotoViewer){if(!dialog.open)dialog.showModal();}else if(dialog.open)dialog.close();return;}state.profileTargetId=null;state.dmPeerId=null;stopConversationLive(true);if($('#photo-viewer')?.open)$('#photo-viewer').close();nav('feed',{fromHistory:true});}
+function openPhotoViewer(img,trigger){ const dialog=$('#photo-viewer'),viewer=$('#photo-viewer-image');if(!dialog||!img)return;state.photoReturnFocus=trigger;viewer.onload=applyPhotoTransform;viewer.src=img.currentSrc||img.src;viewer.alt=img.alt||'Expanded post photo';state.photoZoom=1;state.photoPanX=0;state.photoPanY=0;applyPhotoTransform();pushRouteSnapshot({ethiogramPhotoViewer:true});dialog.showModal();$('#photo-viewer-close').focus(); }
+async function uploadPublicMedia(file,kind){ if(!live||!state.user)throw new Error('Sign in to upload media.'); const type=file.type; const isImage=type.startsWith('image/'), isVideo=type.startsWith('video/'); if(kind==='avatar'&&(!isImage||!MEDIA_EXT[type]))throw new Error('Choose a JPG, PNG, WebP or GIF image.'); if(kind==='post'&&(!MEDIA_EXT[type]||(!isImage&&!isVideo)))throw new Error('Choose a supported image or video file.'); const limit=isVideo?VIDEO_MAX:IMAGE_MAX;if(file.size>limit)throw new Error(`That file is too large. Maximum is ${isVideo?'50 MB':'20 MB'}.`); const path=`${state.user.id}/${uid()}.${MEDIA_EXT[type]}`; const {error}=await supabase.storage.from(MEDIA_BUCKET).upload(path,file,{contentType:type,upsert:false,cacheControl:'3600'});if(error)throw error;return path; }
+function previewFile(file,host,kind){ if(kind==='avatar'&&state.avatarPreviewUrl)URL.revokeObjectURL(state.avatarPreviewUrl);if(kind==='post'&&state.postPreviewUrl)URL.revokeObjectURL(state.postPreviewUrl);const url=URL.createObjectURL(file);if(kind==='avatar')state.avatarPreviewUrl=url;else state.postPreviewUrl=url;host.innerHTML=file.type.startsWith('video/')?`<video controls muted playsinline src="${url}"></video>`:`<img src="${url}" alt="Selected media preview">`;if(kind==='post')$('#post-media-preview').hidden=false; }
+async function removeOwnedMedia(path){ if(live&&path&&path.startsWith(`${state.user?.id}/`)){const {error}=await supabase.storage.from(MEDIA_BUCKET).remove([path]);if(error)console.warn('Media cleanup failed',error.message);} }
+function profileOf(id){ return state.profiles.get(id) || (state.demo.profile?.id===id ? state.demo.profile : {id,display_name:'Community member',username:'member'}); }
+function signed(){ return Boolean(state.user); }
+function guard(){ if(!signed()){ notice('Sign in or create an account to do that.'); $('#auth-dialog').showModal(); return false; } return true; }
+function currentRole(){ return String(state.profile?.role||state.user?.app_metadata?.role||'').toLowerCase(); }
+function currentModerator(){ return ['moderator','admin','owner'].includes(currentRole()); }
+function currentOwner(){ return ['admin','owner'].includes(currentRole()); }
+function roleLabel(role){ const r=String(role||currentRole()||'user').toLowerCase(); return r==='owner'?'Owner':r==='admin'?'Admin':r==='moderator'?'Moderator':'Member'; }
+function staffLabel(){ return currentRole()==='owner' ? 'Owner' : 'Admin'; }
+function setConnection(){ const p=$('#connection-pill'); p.textContent=live ? (navigator.onLine?'Backend connected':'Offline') : 'Local demo only'; p.classList.toggle('offline', !navigator.onLine || !live); }
+
+async function init(){
+  showAppLoader();
+  setConnection(); window.addEventListener('online',setConnection); window.addEventListener('offline',setConnection);
+  window.__ethiogramBooted=true;
+  // v53 STUCK FIX: paint the shell and the sign-in panel FIRST so a slow/hung
+  // Supabase restore can never leave the app on a blank loader. Session restore
+  // below runs in the background with hard timeouts.
+  try{ bind(); renderAuth(); renderAll(); startBadgeRefresh(); hideAppLoader(); }catch(e){ console.error('Ethiogram early paint failed:',e); }
+  if(!recoveryRoute){ try{ const d=$('#auth-dialog'); if(d&&!state.user&&!d.open) d.showModal(); }catch(e){} }
+  if(live){
+    // Subscribe before awaiting getSession(): Supabase can emit PASSWORD_RECOVERY while it
+    // consumes the email callback URL. Missing that event can leave updateUser without the
+    // short-lived recovery session even though the reset page itself loaded.
+    supabase.auth.onAuthStateChange((event,session)=>{
+      if(event==='PASSWORD_RECOVERY'){
+        state.recoverySessionReady=true;
+        setRecoveryMarker(true);
+      }else if(event==='SIGNED_OUT'){
+        state.recoverySessionReady=false;
+        setRecoveryMarker(false);
+      }else if(event==='INITIAL_SESSION' && recoveryRoute && hasRecoveryMarker() && session?.user){
+        state.recoverySessionReady=true;
+      }
+      queueMicrotask(()=>setSession(session).catch(err=>{
+        console.error('Ethiogram session restore failed:',err);
+        notice('Could not restore your sign-in session. Check your connection and try signing in again.','error');
+      }));
+    });
+    try{
+      const {data:{session},error}=await withTimeout(supabase.auth.getSession(),8000,'Sign-in restore');
+      if(error)throw error;
+      if(recoveryRoute && session?.user && (hasRecoveryMarker() || recoveryCallbackPresent)) {
+        state.recoverySessionReady=true;
+        setRecoveryMarker(true);
+      }
+      await withTimeout(setSession(session),12000,'Sign-in restore');
+    }catch(err){
+      console.error('Ethiogram session initialization failed:',err);
+      await setSession(null);
+      notice('Could not restore your sign-in session. Check your connection and try signing in again.','error');
+    }
+  }else { state.user=state.demo.profile?{id:state.demo.profile.id,email:'demo@local.invalid',app_metadata:{}}:null; state.profile=state.demo.profile; await loadData(); }
+  try{history.replaceState(routeSnapshot(),' ',location.href);}catch{}
+  window.addEventListener('popstate',syncRouteFromHistory);
+  renderAuth(); renderAll(); refreshBadgeCounts(); hideAppLoader();
+  if(recoveryRoute){
+    if(state.user && state.recoverySessionReady) $('#password-reset-dialog').showModal();
+    else {
+      $('#auth-dialog').showModal();
+      authFeedback('This reset link did not open an active recovery session. Open the newest link from your email in this browser, then keep the page open while choosing a new password.');
+    }
+  }
+  if(!recoveryRoute&&!state.user) $('#auth-dialog').showModal();
+  if('serviceWorker' in navigator && location.protocol!=='file:'){ navigator.serviceWorker.register('./sw.js?v=54',{updateViaCache:'none'}).then(function(reg){ try{ reg.update(); }catch(e){} if(reg.waiting){ reg.waiting.postMessage({type:'SKIP_WAITING'}); } reg.addEventListener('updatefound',function(){ var w=reg.installing; if(w){ w.addEventListener('statechange',function(){ if(w.state==='installed'&&navigator.serviceWorker.controller&&!sessionStorage.getItem('ethiogram-v54-reloaded')){ sessionStorage.setItem('ethiogram-v54-reloaded','1'); location.reload(); } }); } }); }).catch(function(err){ console.warn('Service worker register failed (non-blocking):',err); }); /* v53: no reload on controllerchange — the old unconditional reload could loop on first run after Clear data */ }
+}
+async function setSession(session){ const nextUser=session?.user||null; if(state.user?.id!==nextUser?.id){if(callIsActive())await endVoiceCall('ended','Call ended because the sign-in changed.',true);stopConversationLive(false);discardVoiceRecording();for(const url of state.voiceObjectUrls.values())URL.revokeObjectURL(url);state.voiceObjectUrls.clear();state.notifications=[];state.dmReadAt.clear();state.notificationCount=null;state.unreadDmCount=null;} state.user=nextUser; state.profile=null; if(state.user){ await withTimeout(loadProfile(),8000,'Profile load').catch(e=>console.warn('Profile load timed out:',e&&e.message?e.message:e)); } else { state.profiles.clear();state.following.clear();state.blocked.clear();state.blockedBy.clear();state.dmRows=[]; } await withTimeout(loadData(),12000,'Data load').catch(e=>console.warn('Data load timed out:',e&&e.message?e.message:e)); renderAuth(); renderAll(); await withTimeout(refreshBadgeCounts(),6000,'Badge refresh').catch(()=>{}); fetchPublicFlags(); pollIncomingCall(); touchActivity(); if(activityTimer)clearInterval(activityTimer); activityTimer=setInterval(touchActivity,300000); }
+async function loadProfile(){ if(!live||!state.user)return; const {data,error}=await supabase.from('profiles').select('id,display_name,username,bio,avatar_path,created_at,is_verified,role,last_seen_at').eq('id',state.user.id).maybeSingle(); if(error){notice('Could not load your profile: '+error.message,'error');return;} state.profile=data; if(data)state.profiles.set(data.id,data); try{ var meta=(state.user&&state.user.app_metadata)||{}; if(data&&data.role&&meta.role&&String(meta.role).toLowerCase()!==String(data.role).toLowerCase()){ var cur=(await supabase.auth.getSession()).data.session; if(cur){ state.user=cur.user; } } }catch(e){} }
+async function loadData(){
+  if(live){
+    const [profilesRes, postsRes]=await withTimeout(Promise.all([
+      supabase.from('profiles').select('id,display_name,username,bio,avatar_path,created_at,is_verified,role,last_seen_at').order('created_at',{ascending:false}).limit(100),
+      supabase.from('posts').select('id,author_id,body,media_path,media_type,created_at,moderation_hidden,is_pinned').eq('moderation_hidden',false).order('is_pinned',{ascending:false}).order('created_at',{ascending:false}).limit(60)
+    ]),10000,'Community load').catch(e=>{ console.warn('Ethiogram community load timed out/failed:',e&&e.message?e.message:e); return [{data:[],error:null},{data:[],error:null}]; });
+    if(profilesRes.error) notice('Could not load community: '+profilesRes.error.message,'error');
+    if(postsRes.error) notice('Could not load feed: '+postsRes.error.message,'error');
+    state.profiles=new Map((profilesRes.data||[]).map(p=>[p.id,p])); if(state.profile)state.profiles.set(state.profile.id,state.profile);
+    state.posts=postsRes.data||[];
+    if(state.user){
+      const [followRes,blockRes,blockedByRes]=await Promise.all([
+        supabase.from('follows').select('followed_id').eq('follower_id',state.user.id),
+        supabase.from('blocks').select('blocked_id').eq('blocker_id',state.user.id),
+        supabase.from('blocks').select('blocker_id').eq('blocked_id',state.user.id)
+      ]);
+      state.following=new Set((followRes.data||[]).map(x=>x.followed_id));state.blocked=new Set((blockRes.data||[]).map(x=>x.blocked_id));state.blockedBy=new Set((blockedByRes.data||[]).map(x=>x.blocker_id));
+    }
+  } else {
+    state.profiles=new Map(state.demo.profile?[[state.demo.profile.id,state.demo.profile]]:[]);
+    state.posts=state.demo.posts;
+    state.following=new Set(state.demo.follows.filter(x=>x.follower_id===state.user?.id).map(x=>x.followed_id));
+    state.blocked=new Set(state.demo.blocks.filter(x=>x.blocker_id===state.user?.id).map(x=>x.blocked_id));
+    state.blockedBy=new Set(state.demo.blocks.filter(x=>x.blocked_id===state.user?.id).map(x=>x.blocker_id));
+  }
+}
+async function refresh(){ await loadData(); await renderAll(); }
+function renderAuth(){
+  $('#account-label').textContent=state.profile?`@${state.profile.username} \u00b7 ${roleLabel(state.profile.role)}`:(signed()?'Signed in':'Not signed in');
+  const remember=$('#remember-signin'); if(remember) remember.checked=rememberSignIn();
+  const emailInput=$('#auth-email'); if(emailInput&&!emailInput.value){ const se=getSavedEmail(); if(se) emailInput.value=se; }
+  const rememberRow=$('#remember-signin-row'); if(rememberRow) rememberRow.hidden=state.authMode!=='signin';
+  $('#auth-open').hidden=signed();$('#signout-button').hidden=!signed();
+  const moderationNav=$('#moderation-nav');if(moderationNav)moderationNav.hidden=!currentModerator();
+  const ownerNav=$('#owner-hub-nav');if(ownerNav)ownerNav.hidden=!currentOwner();
+  if(state.profile){$('#profile-name').value=state.profile.display_name||'';$('#profile-handle').value=state.profile.username||'';$('#profile-bio').value=state.profile.bio||'';$('#profile-avatar-preview').outerHTML=avatarMarkup(state.profile,true);}
+}
+function nav(screen,{fromHistory=false}={}){showAppLoader();if(screen!=='messages'&&screen!=='calls'&&callIsActive())endVoiceCall('ended','Call ended because you left the chat.',true);if(screen!=='messages'&&(state.voiceRecorder||state.voiceBlob))discardVoiceRecording();if(screen!=='messages'&&state.dmPeerId)stopConversationLive(true);if(screen==='ownerhub'&&!currentOwner()){notice('Owner access is restricted.','error');return;}if(screen==='moderation'&&!currentModerator()){notice('Moderator access is restricted.','error');return;}const previous=history.state;const activeScreen=screen==='member-profile'?(state.profileReturnScreen||'discover'):screen==='edit-profile'?'profile':screen;state.screen=screen;if(!fromHistory&&(!previous?.ethiogramAppRoute||previous.screen!==screen||previous.profileTargetId!==state.profileTargetId||previous.dmPeerId!==state.dmPeerId))pushRouteSnapshot();$$('.view').forEach(v=>v.hidden=v.dataset.screen!==screen);if(screen==='messages')requestAnimationFrame(syncMessageLayoutHeight);else state.dmRenderToken++;$$('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.view===activeScreen));$('#sidebar').classList.remove('open');$('#menu-button').setAttribute('aria-expanded','false');if(screen==='safety')renderSafety();if(screen==='messages')renderMessages();if(screen==='calls')renderCalls();if(screen==='notifications')renderNotifications();if(screen==='moderation')renderModeration();refreshBadgeCounts();if(screen==='ownerhub')renderOwnerHub();if(screen==='profile')renderProfilePosts();if(screen==='edit-profile'&&state.profile)renderAuth();if(screen==='member-profile')renderMemberProfile();$('#main-content').focus({preventScroll:true});hideAppLoader();}
+async function renderAll(){ renderAuth(); await renderFeed(); renderPeople();renderSafety(); if(state.screen==='messages')renderMessages(); if(state.screen==='calls')renderCalls(); if(state.screen==='notifications')renderNotifications(); if(state.screen==='profile')renderProfilePosts(); if(state.screen==='member-profile')renderMemberProfile(); if(currentModerator()&&state.screen==='moderation')renderModeration(); if(currentOwner()&&state.screen==='ownerhub')renderOwnerHub(); }
+function commentReactionControls(comment){
+ const summary=comment._reactions||{};
+ const labels={like:'👍',love:'❤️',laugh:'😂',wow:'😮',sad:'😢',angry:'😡',care:'🤗'};
+ return `<div class="comment-reactions">${Object.entries(labels).map(([key,emoji])=>{const entry=summary[key]||{count:0,selected:false};return `<button type="button" class="comment-reaction ${entry.selected?'selected':''}" data-action="comment-react" data-id="${escapeHtml(comment.id)}" data-reaction="${key}" aria-label="${emoji} ${entry.count} reactions" aria-pressed="${Boolean(entry.selected)}">${emoji}${entry.count?` ${entry.count}`:''}</button>`;}).join('')}</div>`;
+}
+function renderCommentTree(comments,postId,parentId=null,depth=0){
+ const children=comments.filter(c=>(c.parent_comment_id||null)===parentId);
+ return children.map(c=>{
+  const cp=profileOf(c.author_id),own=c.author_id===state.user?.id,edited=c.edited_at?'<span class="comment-edited">edited</span>':'';
+  const nested=renderCommentTree(comments,postId,c.id,Math.min(depth+1,5));
+  return `<div class="comment-thread" style="--comment-depth:${Math.min(depth,5)}"><article class="comment" data-comment="${escapeHtml(c.id)}"><div class="comment-byline"><button type="button" class="profile-name-link comment-profile-link" data-action="open-profile" data-id="${escapeHtml(cp.id)}">${escapeHtml(cp.display_name||cp.username||'Member')}</button><span class="author-handle">@${escapeHtml(cp.username||'member')}</span>${edited}</div><div class="comment-body">${escapeHtml(c.body)}</div>${commentReactionControls(c)}<div class="comment-tools">${signed()?`<button class="text-button" type="button" data-action="reply-comment" data-id="${escapeHtml(c.id)}">Reply</button>`:''}${own?`<button class="text-button" type="button" data-action="edit-comment" data-id="${escapeHtml(c.id)}">Edit</button><button class="text-button warn" type="button" data-action="delete-comment" data-id="${escapeHtml(c.id)}">Delete</button>`:''}</div><div class="comment-edit-area" hidden><form class="edit-comment-form" data-id="${escapeHtml(c.id)}"><textarea name="comment" maxlength="500" required aria-label="Edit comment">${escapeHtml(c.body)}</textarea><div class="comment-form-actions"><button type="submit">Save</button><button type="button" class="text-button" data-action="cancel-edit">Cancel</button></div></form></div><div class="reply-composer" hidden><form class="comment-form" data-post="${escapeHtml(postId)}" data-parent="${escapeHtml(c.id)}"><input name="comment" maxlength="500" aria-label="Reply to comment" placeholder="Write a reply…" required><button type="submit">Reply</button></form></div></article>${nested}</div>`;
+ }).join('');
+}
+function postCard(post){
+ const p=profileOf(post.author_id); const liked=live?Boolean(post._liked):state.demo.likes.some(x=>x.post_id===post.id&&x.user_id===state.user?.id); const comments=live?(post._comments||[]):state.demo.comments.filter(c=>c.post_id===post.id); const likeCount=live?(post._likeCount||0):state.demo.likes.filter(x=>x.post_id===post.id).length;
+ const own=state.user?.id===post.author_id; const blocked=state.blocked.has(post.author_id); const media=Boolean(post.media_path&&['image','video'].includes(post.media_type));
+ const viewCount=Number(post._viewCount||0);
+ return `<article class="post-card card" data-post="${escapeHtml(post.id)}"><header class="post-head"><button type="button" class="profile-avatar-link" data-action="open-profile" data-id="${escapeHtml(p.id)}" aria-label="Open ${escapeHtml(p.display_name||'Community member')}’s profile">${avatarMarkup(p)}</button><div class="author-meta"><button class="author-name profile-name-link" data-action="open-profile" data-id="${escapeHtml(p.id)}">${escapeHtml(p.display_name||'Community member')}</button><div class="author-handle">@${escapeHtml(p.username||'member')}</div></div><time class="post-time">${escapeHtml(stamp(post.created_at))}</time></header>${post.body?`<p class="post-body">${escapeHtml(post.body)}</p>`:''}${mediaMarkup(post)}${media?`<div class="post-insights"><span class="post-view-count" data-post-views="${escapeHtml(post.id)}" title="Unique signed-in viewers; counted once per account">${viewCount} ${viewCount===1?'view':'views'}</span></div>`:''}<div class="post-actions"><button class="action-button ${liked?'liked':''}" data-action="like" data-id="${escapeHtml(post.id)}" ${!signed()?'title="Sign in to like"':''}><svg class="action-icon like-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M20.8 8.7c0 5.1-8.8 10.3-8.8 10.3S3.2 13.8 3.2 8.7A4.7 4.7 0 0 1 12 6.1a4.7 4.7 0 0 1 8.8 2.6Z"/></svg><span>${likeCount?`${likeCount} `:''}Like</span></button>${likeCount?`<button class="action-button view-likers" data-action="view-likers" data-id="${escapeHtml(post.id)}">View likes</button>`:''}<button class="action-button" data-action="comments" data-id="${escapeHtml(post.id)}"><svg class="action-icon comment-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-9.5A7.5 7.5 0 0 1 10.5 4h2A7.5 7.5 0 0 1 20 11.5Z"/><path d="M8 10h8M8 14h5"/></svg><span>${comments.length?`${comments.length} `:''}Comment</span></button>${!own&&signed()&&!blocked?`<button class="action-button" data-action="message" data-id="${escapeHtml(post.author_id)}">✉ Message</button><button class="action-button" data-action="follow" data-id="${escapeHtml(post.author_id)}">${state.following.has(post.author_id)?'Following':'＋ Follow'}</button><button class="action-button" data-action="block" data-id="${escapeHtml(post.author_id)}">Block</button><button class="action-button warn" data-action="report" data-id="${escapeHtml(post.id)}">Report</button>`:''}${own?`<button class="action-button warn" data-action="delete-post" data-id="${escapeHtml(post.id)}">Delete</button>`:''}${currentOwner()?`<button class="action-button admin-context-button" data-action="admin-post" data-id="${escapeHtml(post.id)}" aria-label="Review post in owner dashboard">🛡 ${staffLabel()}</button>`:''}</div><div class="comment-area" id="comments-${escapeHtml(post.id)}" hidden><div class="comment-list">${renderCommentTree(comments,post.id)}</div>${signed()?`<form class="comment-form" data-post="${escapeHtml(post.id)}" data-parent=""><input name="comment" maxlength="500" aria-label="Write a comment" placeholder="Add a comment…" required><button type="submit">Send</button></form>`:''}</div></article>`;
+}
+async function hydratePosts(posts){
+ if(!live||!posts.length)return posts.map(p=>{const comments=state.demo.comments.filter(c=>c.post_id===p.id).map(c=>{const reactions=(state.demo.commentReactions||[]).filter(r=>r.comment_id===c.id);const summary={};for(const r of reactions){summary[r.reaction]??={count:0,selected:false};summary[r.reaction].count++;if(r.user_id===state.user?.id)summary[r.reaction].selected=true;}return {...c,_reactions:summary};});return {...p,_liked:false,_likeCount:0,_comments:comments,_viewCount:0};});
+ const ids=posts.map(p=>p.id); const [likes,comments]=await Promise.all([supabase.from('likes').select('post_id,user_id').in('post_id',ids),supabase.from('comments').select('id,post_id,author_id,body,created_at,parent_comment_id,edited_at').in('post_id',ids).eq('moderation_hidden',false).order('created_at')]);
+ if(likes.error)console.warn(likes.error);if(comments.error)console.warn(comments.error);
+ const allLikes=likes.data||[],allComments=comments.data||[]; const userId=state.user?.id;
+ const missing=[...new Set(allComments.map(c=>c.author_id))].filter(id=>!state.profiles.has(id));
+ if(missing.length){const res=await supabase.from('profiles').select('id,display_name,username,bio,avatar_path').in('id',missing);(res.data||[]).forEach(p=>state.profiles.set(p.id,p));}
+ let reactionMap=new Map();
+ if(userId&&allComments.length){const {data,error}=await supabase.rpc('get_comment_reaction_summary',{p_comment_ids:allComments.map(c=>c.id)});if(error)console.warn('Comment reactions unavailable:',error.message);else for(const row of data||[]){if(!reactionMap.has(row.comment_id))reactionMap.set(row.comment_id,{});reactionMap.get(row.comment_id)[row.reaction]={count:Number(row.reaction_count)||0,selected:Boolean(row.viewer_reacted)};}}
+ const commentRows=allComments.map(c=>({...c,_reactions:reactionMap.get(c.id)||{}}));
+ const mediaPosts=posts.filter(p=>p.media_path&&['image','video'].includes(p.media_type));
+ const viewEntries=await Promise.all(mediaPosts.map(async p=>{const {data,error}=await supabase.rpc('get_post_view_count',{p_post_id:p.id});return [p.id,error?0:Number(data)||0];}));
+ const viewMap=new Map(viewEntries);
+ return posts.map(p=>({...p,_liked:allLikes.some(x=>x.post_id===p.id&&x.user_id===userId),_likeCount:allLikes.filter(x=>x.post_id===p.id).length,_comments:commentRows.filter(c=>c.post_id===p.id),_viewCount:viewMap.get(p.id)||0}));
+}
+function observeMediaViews(host){
+ if(state.viewObserver){state.viewObserver.disconnect();state.viewObserver=null;}
+ if(!live||!signed()||!('IntersectionObserver' in window))return;
+ state.viewObserver=new IntersectionObserver(entries=>{for(const entry of entries){if(!entry.isIntersecting||entry.intersectionRatio<0.55)continue;const media=entry.target,card=media.closest('.post-card'),postId=card?.dataset.post;if(!postId||state.observedMediaViews.has(postId))continue;state.observedMediaViews.add(postId);state.viewObserver.unobserve(card);supabase.rpc('record_post_view',{p_post_id:postId}).then(({data,error})=>{if(error){console.warn('Media view could not be counted:',error.message);return;}const count=Number(data)||0;$$(`[data-post-views="${CSS.escape(postId)}"]`).forEach(el=>{el.textContent=`${count} ${count===1?'view':'views'}`;});}).catch(error=>console.warn('Media view could not be counted:',error));}}, {threshold:[0.55]});
+ host.querySelectorAll('.post-media').forEach(media=>state.viewObserver.observe(media));
+}
+async function renderFeed(){
+ const host=$('#feed-list'); if(!host)return;
+ let posts=[...state.posts].filter(p=>!state.blocked.has(p.author_id)); if(state.feedMode==='following')posts=posts.filter(p=>state.following.has(p.author_id));
+ if(!posts.length){feedRenderedOnce=true;host.innerHTML=`<div class="empty-state"><strong>${state.feedMode==='following'?'Your feed is ready to grow':'It’s quiet here—for now'}</strong>${state.feedMode==='following'?'Follow people in Discover and their public posts will show here.':'Be the first to share a thought with the community.'}</div>`;return;}
+ if(!feedRenderedOnce)host.innerHTML=SKELETON_HTML;
+ const hydrated=await hydratePosts(posts);feedRenderedOnce=true;host.innerHTML=hydrated.map(postCard).join('');observeMediaViews(host);
+}
+function renderPeople(){
+ const host=$('#people-list'); if(!host)return;
+ const q=$('#people-search')?.value.trim().toLowerCase()||'';
+ const people=[...state.profiles.values()].filter(p=>p.id!==state.user?.id&&!state.blocked.has(p.id)&&(!q||`${p.display_name} ${p.username} ${p.bio}`.toLowerCase().includes(q)));
+ if(!people.length){host.innerHTML=`<div class="empty-state"><strong>No profiles to show yet</strong>${q?'Try another search.':'When people join Ethiogram, you can find them here.'}</div>`;return;}
+ host.innerHTML=people.map(p=>{const following=state.following.has(p.id),name=p.display_name||'Community member',id=escapeHtml(p.id);return `<article class="person-card">${avatarMarkup(p)}<div class="person-content"><button type="button" class="person-name profile-name-link" title="${escapeHtml(name)}" data-action="open-profile" data-id="${id}">${escapeHtml(name)}</button><div class="author-handle">@${escapeHtml(p.username||'member')}</div><div class="person-actions"><button type="button" class="person-action ${following?'is-following':'is-follow'}" data-action="follow" data-id="${id}" aria-label="${following?'Unfollow':'Follow'} ${escapeHtml(name)}" title="${following?'Unfollow':'Follow'}"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${following?'<path d="m5 12 4.2 4.2L19 6.5"/>':'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-3.4 2.6-5.2 6.5-5.2 2 0 3.5.6 4.6 1.7M19 9v7M15.5 12.5h7"/>'}</svg><span class="visually-hidden">${following?'Unfollow':'Follow'}</span></button><button type="button" class="person-action is-message" data-action="message" data-id="${id}" aria-label="Message ${escapeHtml(name)}" title="Message"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-9.5A7.5 7.5 0 0 1 10.5 4h2A7.5 7.5 0 0 1 20 11.5Z"/><path d="M8 10h8M8 14h5"/></svg><span class="visually-hidden">Message</span></button><button type="button" class="person-action is-block" data-action="block" data-id="${id}" aria-label="Block ${escapeHtml(name)}" title="Block"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m5.7 5.7 12.6 12.6"/></svg><span class="visually-hidden">Block</span></button>${currentOwner()?`<button type="button" class="person-action is-admin admin-context-button" data-action="admin-profile" data-id="${id}" aria-label="Owner actions for ${escapeHtml(name)}" title="🛡 ${staffLabel()}"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 2.8v5.2c0 4.6-3 8.2-7 10-4-1.8-7-5.4-7-10V5.8L12 3Z"/></svg><span class="visually-hidden">Admin</span></button>`:''}</div><p class="person-bio">${escapeHtml(p.bio||'No bio yet.')}</p></div></article>`;}).join('');
+}
+async function renderProfilePosts(){return renderMemberProfile(true);}
+async function openPublicProfile(id){
+ if(!id)return;
+ state.profileReturnScreen=state.screen==='member-profile'?(state.profileReturnScreen||'discover'):state.screen;
+ state.profileTargetId=id;nav('member-profile');
+}
+async function renderMemberProfile(ownProfileView=false){
+ const host=$(ownProfileView?'#my-profile-content':'#member-profile-content');if(!host)return;
+ const id=ownProfileView?state.user?.id:state.profileTargetId;if(!id){host.innerHTML='<div class="empty-state"><strong>Sign in to view your profile</strong>Your profile and posts will appear here.</div>';return;}
+ if(state.user&&(state.blocked.has(id)||state.blockedBy.has(id))){host.innerHTML='<div class="empty-state"><strong>Profile unavailable</strong>This profile can’t be viewed while a block is in effect.</div>';return;}
+ host.innerHTML='<div class="empty-state">Loading profile…</div>';
+ let profile=state.profiles.get(id)||(state.profile?.id===id?state.profile:null);
+ if(live){const {data,error}=await supabase.from('profiles').select('id,display_name,username,bio,avatar_path,created_at,is_verified,role,last_seen_at').eq('id',id).maybeSingle();if(error){host.innerHTML=`<div class="empty-state"><strong>Couldn’t load this profile</strong>${escapeHtml(error.message)}</div>`;return;}if(!data){host.innerHTML='<div class="empty-state"><strong>Profile unavailable</strong>This profile may no longer be public.</div>';return;}profile=data;state.profiles.set(id,data);}
+ if(!profile){host.innerHTML='<div class="empty-state"><strong>Profile unavailable</strong>This member isn’t available in the current preview.</div>';return;}
+ let posts=[];
+ if(live){const {data,error}=await supabase.from('posts').select('id,author_id,body,media_path,media_type,created_at,moderation_hidden,is_pinned').eq('author_id',id).eq('moderation_hidden',false).order('is_pinned',{ascending:false}).order('created_at',{ascending:false}).limit(60);if(error){host.innerHTML=`<div class="empty-state"><strong>Couldn’t load this member’s posts</strong>${escapeHtml(error.message)}</div>`;return;}posts=data||[];}
+ else posts=state.posts.filter(post=>post.author_id===id&&!post.moderation_hidden);
+ const own=state.user?.id===id, name=profile.display_name||profile.username||'Community member';
+ const actions=own?'<button class="button button-secondary" type="button" data-action="edit-profile">Edit my profile</button>':`<button type="button" class="button button-secondary" data-action="follow" data-id="${escapeHtml(id)}">${state.following.has(id)?'Following':'Follow'}</button><button type="button" class="button button-secondary" data-action="message" data-id="${escapeHtml(id)}" ${!signed()?'title="Sign in to message"':''}>Message</button>${signed()?`<button type="button" class="text-button" data-action="block" data-id="${escapeHtml(id)}">${state.blocked.has(id)?'Unblock':'Block'}</button><button type="button" class="text-button warn" data-action="report-account" data-id="${escapeHtml(id)}">Report</button>`:''}`;
+ const backLabel=({feed:'Home feed',discover:'Discover',messages:'Messages',profile:'My profile'})[state.profileReturnScreen]||'previous page';
+ host.innerHTML=`${ownProfileView?'':`<button type="button" class="text-button profile-back" data-action="profile-back" aria-label="Back to ${escapeHtml(backLabel)}">‹ Back to ${escapeHtml(backLabel)}</button>`}<section class="member-profile-card card"><div class="member-profile-top">${avatarMarkup(profile,true)}<div class="member-profile-meta"><p class="eyebrow">COMMUNITY PROFILE</p><h1>${escapeHtml(name)}</h1><div class="author-handle">@${escapeHtml(profile.username||'member')} · ${roleLabel(profile.role)}</div></div></div>${profile.bio?`<p class="member-profile-bio">${escapeHtml(profile.bio)}</p>`:''}<div class="member-profile-actions">${actions}${!own&&currentOwner()?`<button type="button" class="text-button admin-context-button" data-action="admin-profile" data-id="${escapeHtml(id)}">🛡 ${staffLabel()}</button>`:''}</div></section><div class="member-wall-heading"><div><p class="eyebrow">THE WALL</p><h2>${own?'Your posts':`${escapeHtml(name)}’s posts`}</h2></div></div><div id="member-profile-posts" class="post-list">${posts.length?(await hydratePosts(posts)).map(postCard).join(''):'<div class="empty-state"><strong>No posts yet</strong></div>'}</div>`;observeMediaViews(host.querySelector('#member-profile-posts'));
+}
+async function renderSafety(){
+ const blocks=$('#blocked-list'), reports=$('#my-reports'); if(!signed()){blocks.innerHTML='<div class="empty-state">Sign in to manage blocks and reports.</div>';reports.innerHTML='';return;}
+ let blockedProfiles=[];let ownReports=[];
+ if(live){const ids=[...state.blocked]; if(ids.length){const r=await supabase.from('profiles').select('id,display_name,username').in('id',ids);blockedProfiles=r.data||[];}const r=await supabase.from('reports').select('id,target_type,reason,status,created_at').eq('reporter_id',state.user.id).order('created_at',{ascending:false}).limit(30);ownReports=r.data||[];}
+ else {blockedProfiles=[...state.blocked].map(id=>profileOf(id));ownReports=state.demo.reports.filter(r=>r.reporter_id===state.user.id);}
+ blocks.innerHTML=blockedProfiles.length?blockedProfiles.map(p=>`<div class="stack-row"><div class="row-main"><strong>${escapeHtml(p.display_name||'Member')}</strong><div class="author-handle">@${escapeHtml(p.username||'member')}</div></div><button class="button button-secondary" data-action="unblock" data-id="${escapeHtml(p.id)}">Unblock</button></div>`).join(''):'<p class="muted small">No blocked accounts.</p>';
+ reports.innerHTML=ownReports.length?ownReports.map(r=>`<div class="stack-row"><div class="row-main"><strong>${escapeHtml(r.reason)}</strong><p>${escapeHtml(r.target_type)} · ${escapeHtml(r.status||'received')} · ${escapeHtml(stamp(r.created_at))}</p></div></div>`).join(''):'<p class="muted small">No reports submitted.</p>';
+}
+async function renderModeration(){
+ const host=$('#moderation-list'); if(!currentModerator()){host.innerHTML='<div class="empty-state">Moderator access is restricted.</div>';return;}
+ let reports=[];if(live){const r=await supabase.from('reports').select('*').order('created_at',{ascending:true}).limit(100);if(r.error){host.innerHTML=`<div class="empty-state">Could not load reports: ${escapeHtml(r.error.message)}</div>`;return;}reports=r.data||[];}else reports=state.demo.reports;
+ if(!reports.length){host.innerHTML='<div class="empty-state"><strong>Queue is clear</strong>New community reports will appear here.</div>';return;}
+ host.innerHTML=reports.map(r=>`<article class="stack-row"><div class="row-main"><strong>${escapeHtml(r.reason)} · ${escapeHtml(r.status||'new')}</strong><p>${escapeHtml(r.details||'No additional details')}<br>Target: ${escapeHtml(r.target_type)} ${escapeHtml(r.target_id)} · ${escapeHtml(stamp(r.created_at))}</p></div>${r.target_type==='post'?`<button class="button button-secondary" data-action="hide-post" data-id="${escapeHtml(r.target_id)}">Hide post</button>`:''}<button class="button button-primary" data-action="resolve-report" data-id="${escapeHtml(r.id)}">Resolve</button></article>`).join('');
+}
+
+let adminChartData=[];
+let adminDataErrors={profiles:null,posts:null,reports:null};
+function adminLocalDayKey(date){const parts=new Intl.DateTimeFormat('en-US',{timeZone:'Africa/Addis_Ababa',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(date);return `${parts.find(x=>x.type==='year').value}-${parts.find(x=>x.type==='month').value}-${parts.find(x=>x.type==='day').value}`;}
+function fmtBytes(v){if(v===null||v===undefined||Number.isNaN(Number(v)))return 'Unavailable';const n=Number(v);if(n<1024)return n+' B';const u=['KB','MB','GB','TB'];let i=-1;let x=n;do{x/=1024;i++;}while(x>=1024&&i<u.length-1);return `${x.toFixed(x<10?1:0)} ${u[i]}`;}
+function pctDelta(cur,prior){if(prior===null||prior===undefined||prior===0)return null;const d=((cur-prior)/prior)*100;return `${d>0?'+':''}${d.toFixed(0)}% vs prior period`;}
+function flagEnabled(id){return Boolean(adminFlags.find(f=>f.id===id)?.enabled);}
+async function fetchPublicFlags(){try{const {data}=await supabase.rpc('ethiogram_public_flags');if(data){publicFlags={pause_signups:Boolean(data.pause_signups),maintenance_mode:Boolean(data.maintenance_mode)};if(publicFlags.maintenance_mode&&!currentOwner()){document.body.classList.add('maintenance-on');const m=$('#maintenance-screen');if(m)m.hidden=false;renderMaintenanceScreen();}}}catch(e){console.warn(e);}}
+function renderMaintenanceScreen(){const m=$('#maintenance-screen');if(!m)return;m.hidden=false;m.innerHTML='<div class="maintenance-card"><strong>Ethiogram is in maintenance mode</strong><p>The owner is working on the site. Please check back soon.</p></div>';}
+async function touchActivity(){if(!live||!state.user)return;try{await supabase.rpc('ethiogram_touch_activity');}catch(e){}}
+function computeAdminAlerts(){const a=[];if((adminSnap?.highSeverityReports||0)>0)a.push({text:`${adminSnap.highSeverityReports} high-severity report${adminSnap.highSeverityReports===1?'':'s'} waiting`,view:'queue'});if(adminSnap?.storagePct!==null&&adminSnap?.storagePct!==undefined&&adminSnap.storagePct>=85)a.push({text:`Storage at ${adminSnap.storagePct}%`,view:'overview'});if(flagEnabled('maintenance_mode'))a.push({text:'Maintenance mode is ON',view:'flags'});if(flagEnabled('pause_signups'))a.push({text:'Sign-ups are paused',view:'flags'});return a;}
+function adminRangeBounds(){const now=new Date();const ds=new Date(now.getTime()+3*60*60*1000);ds.setUTCHours(0,0,0,0);ds.setTime(ds.getTime()-3*60*60*1000);let start,end;if(adminRange===1){start=new Date(now.getTime()-24*60*60*1000);end=now;}else{start=new Date(ds.getTime()-(adminRange-1)*24*60*60*1000);end=now;}return {start,end};}
+async function fetchAdminData(){
+ if(!live||!currentOwner())return;
+ adminLoading=true;
+ const {start,end}=adminRangeBounds();
+ const {data,error}=await supabase.rpc('ethiogram_admin_v26_snapshot',{p_from:start.toISOString(),p_to:end.toISOString()});
+ if(error){adminDataErrors={profiles:error.message,posts:error.message,reports:error.message};adminLoading=false;return;}
+ adminSnap=data||{};
+ adminProfiles=adminSnap.profiles||[];adminPosts=adminSnap.posts||[];adminReports=adminSnap.reports||[];
+ adminAudit=adminSnap.audit||[];adminBroadcasts=adminSnap.broadcasts||[];adminApiKeys=adminSnap.apiKeys||[];adminLegal=adminSnap.legal||[];adminHashtags=adminSnap.trendingHashtags||[];adminFlags=adminSnap.flags||[];
+ adminCounts={members:adminSnap.members,posts:adminSnap.posts,reports:adminSnap.pendingReports,newToday:new Date().toISOString().slice(0,10)===adminLocalDayKey(new Date())?adminSnap.newSignups:null};
+ adminDataErrors={profiles:null,posts:null,reports:null};
+ adminAlerts=computeAdminAlerts();
+ const trend=adminSnap.trend||[];const activeDaily=adminSnap.activeDaily||[];
+ adminChartData=trend.map(t=>{const a=activeDaily.find(x=>x.day===t.day);return {label:new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',timeZone:'Africa/Addis_Ababa'}).format(new Date(String(t.day).slice(0,10)+'T00:00:00Z')),signups:Number(t.signups||0),posts:Number(t.posts||0),active:Number(a?.active||0)};});
+ adminLoading=false;
+}
+function adminBarChart(){
+ const max=Math.max(1,...adminChartData.flatMap(x=>[x.signups,x.posts,x.active]));
+ const period=adminRange===1?'last 24 hours':`last ${adminRange} days`;
+ return `<section class="admin-card admin-chart-card"><div class="admin-card-head"><div><h2>Community activity</h2><p>Sign-ups, posts and active users in ${period}; Addis Ababa time.</p></div></div><div class="admin-range-pills" role="group" aria-label="Chart period">${[1,7,30].map(n=>`<button type="button" data-admin-range="${n}" class="${adminRange===n?'active':''}">${n===1?'24h':`${n}d`}</button>`).join('')}</div><div class="admin-chart-legend"><span><i class="profile-dot"></i> Sign-ups</span><span><i class="post-dot"></i> Posts</span><span><i class="active-dot"></i> Active</span></div><div class="admin-chart ${adminRange===30?'month':''}" role="img" aria-label="Community activity, ${period}">${adminChartData.map(x=>`<div class="admin-chart-day"><div class="admin-bars"><i class="profile-bar" style="height:${x.signups?Math.max(5,x.signups/max*100):0}%"></i><i class="post-bar" style="height:${x.posts?Math.max(5,x.posts/max*100):0}%"></i><i class="active-bar" style="height:${x.active?Math.max(5,x.active/max*100):0}%"></i></div><small>${escapeHtml(x.label)}</small></div>`).join('')}</div><p class="admin-data-note">Real aggregated counts from profiles, posts and activity tables.</p></section>`;
+}
+function adminOverview(){
+ const s=adminSnap||{};
+ const activeDelta=pctDelta(s.active??0,s.activePrior);
+ const newDelta=pctDelta(s.newSignups??0,s.newSignupsPrior);
+ const storageTxt=fmtBytes(s.storageBytes);
+ const storageSub=s.storagePct!==null&&s.storagePct!==undefined?`${s.storagePct}% of quota`:(s.storageBytes!==null?`${storageTxt} used · no quota configured`:'No storage data');
+ const alerts=(adminAlerts||[]).map(a=>`<div class="admin-alert danger"><strong>${escapeHtml(a.text)}</strong><button type="button" class="button button-primary" data-admin-view="${escapeHtml(a.view)}">Review</button></div>`).join('');
+ return `<div class="admin-alerts">${alerts}</div><div class="admin-kpis"><article class="admin-kpi"><span>Active Users</span><strong>${s.active??'—'}</strong><small>${activeDelta||'No prior period data'}</small></article><article class="admin-kpi"><span>New Sign-Ups</span><strong>${s.newSignups??'—'}</strong><small>${newDelta||'No prior period data'}</small></article><article class="admin-kpi"><span>Pending Reports</span><strong>${s.pendingReports??adminCounts.reports??'—'}</strong><small>${s.highSeverityReports?`${s.highSeverityReports} high severity`:pctDelta(s.pendingReports??0,0)||'Open reports'}</small></article><article class="admin-kpi"><span>Server / Storage</span><strong>${storageTxt}</strong><small>${storageSub}</small></article></div>${adminBarChart()}<section class="admin-card"><div class="admin-card-head"><div><h2>Quick actions</h2><p>${s.members??adminCounts.members??'—'} members · ${s.posts??adminCounts.posts??'—'} posts</p></div></div><div class="admin-quick-actions"><button type="button" data-admin-view="queue">Review queue <span>${s.pendingReports??'—'}</span></button><button type="button" data-admin-view="users">Manage users</button><button type="button" data-admin-view="content">Review content</button></div></section>`;
+}
+function adminQueue(){
+ if(adminDataErrors.reports)return `<div class="empty-state"><strong>Queue unavailable</strong>${escapeHtml(adminDataErrors.reports)}</div>`;
+ if(adminReports===null)return '<div class="empty-state"><strong>Queue unavailable</strong>Reports could not be read.</div>';
+ if(adminReports.length>=100)return '<div class="admin-data-note">Showing the first 100 open reports.</div>'+adminQueueCards();
+ return adminQueueCards();
+}
+function adminQueueCards(){
+ if(!adminReports.length)return '<div class="admin-empty"><strong>Queue is clear</strong><span>No new community reports.</span></div>';
+ const q=adminSearch.trim().toLowerCase();const rows=adminReports.filter(r=>!q||`${r.id||''} ${r.target_id||''} ${r.reason||''} ${r.details||''} ${r.target_type||''}`.toLowerCase().includes(q));
+ if(!rows.length)return '<div class="admin-empty"><strong>No matching reports</strong></div>';
+ return `<div class="admin-stack">${rows.map(r=>{
+   const target=r.target_type==='post'?adminPosts.find(p=>p.id===r.target_id):adminProfiles.find(p=>p.id===r.target_id);
+   const targetUser=r.target_type==='post'?(target?profileOf(target.author_id):null):target;
+   const reportCount=adminReports.filter(x=>x.target_id===r.target_id).length;
+   const strikes=adminAudit.filter(a=>a.target_id===r.target_id||(targetUser&&a.target_id===targetUser.id)).length;
+   const sev=r.severity||'medium';
+   const isPost=r.target_type==='post';
+   return `<article class="admin-report-card sev-${sev}"><div class="admin-report-top"><span class="admin-reason">${escapeHtml(r.reason||'Needs review')}</span><span class="admin-reason-count">${reportCount} report${reportCount===1?'':'s'}</span><span class="admin-time">${escapeHtml(stamp(r.created_at))}</span></div><div class="admin-report-copy"><strong>${targetUser?`@${escapeHtml(targetUser.username||'member')}`:`${escapeHtml(r.target_type)} · ${escapeHtml(String(r.target_id).slice(0,8))}`}</strong><p class="admin-strikes">Strike history: ${strikes} prior admin actions · ${reportCount} report${reportCount===1?'':'s'}</p><p>${escapeHtml(r.details||'No extra description was provided.')}</p>${isPost&&target?.body?`<blockquote>${escapeHtml(target.body)}</blockquote>`:''}${isPost&&target?.media_path?mediaMarkup(target):''}</div><div class="admin-report-actions sticky"><button type="button" class="button button-secondary admin-btn-dismiss" data-admin-action="dismiss-report" data-id="${escapeHtml(r.id)}">Dismiss</button>${isPost?`<button type="button" class="button admin-btn-hide" data-admin-action="hide-post" data-id="${escapeHtml(r.target_id)}">Hide Post</button>`:''}<button type="button" class="button button-danger admin-btn-ban" data-admin-action="ban-user" data-id="${escapeHtml(targetUser?targetUser.id:r.target_id)}">Ban User</button></div></article>`;
+ }).join('')}</div>`;
+}
+function adminUsers(){
+ if(adminLoading)return '<div class="empty-state">Loading member directory…</div>';
+ if(adminDataErrors.profiles)return `<div class="empty-state"><strong>Member directory unavailable</strong>${escapeHtml(adminDataErrors.profiles)}</div>`;
+ const q=adminSearch.trim().toLowerCase();
+ const rows=adminProfiles.filter(p=>{
+   if(adminUserFilter==='verified'&&!p.is_verified)return false;
+   if(adminUserFilter==='suspended'&&!p.is_suspended)return false;
+   if(adminUserFilter==='staff'&&!['moderator','admin','owner'].includes(p.role||'user'))return false;
+   return !q||`${p.display_name||''} ${p.username||''}`.toLowerCase().includes(q);
+ });
+ return `<section class="admin-card"><div class="admin-filter-row"><div class="admin-filter-pills">${[['all','All'],['verified','Verified'],['suspended','Suspended'],['staff','Staff']].map(([k,t])=>`<button type="button" data-admin-filter="${k}" class="${adminUserFilter===k?'active':''}">${t}</button>`).join('')}</div><label class="admin-search"><span class="sr-only">Search members</span><input type="search" data-admin-search placeholder="Search name or @handle" value="${escapeHtml(adminSearch)}"></label></div><div class="admin-member-list">${rows.length?rows.map(p=>`<button type="button" class="admin-member-row" data-admin-user="${escapeHtml(p.id)}"><span class="admin-avatar">${p.avatar_path?`<img class="admin-avatar-image" src="${escapeHtml(publicMediaUrl(p.avatar_path))}" alt="">`:escapeHtml(initials(p))}</span><span class="admin-member-main"><strong>${escapeHtml(p.display_name||'Community member')}${p.is_verified?' ✓':''}</strong><small>@${escapeHtml(p.username||'member')} · joined ${escapeHtml(stamp(p.created_at))}</small></span><span class="admin-state ${p.is_suspended?'suspended':''}"><i class="status-dot ${p.is_suspended?'off':'on'}"></i>${p.is_suspended?'Suspended':'Active'}</span><span aria-hidden="true">›</span></button>`).join(''):'<div class="admin-empty"><strong>No matching accounts</strong></div>'}</div><p class="admin-data-note">Full profile metadata is available in the detail sheet.</p></section>`;
+}
+function adminContent(){
+ if(adminLoading)return '<div class="empty-state">Loading posts…</div>';
+ if(adminDataErrors.posts)return `<div class="empty-state"><strong>Content unavailable</strong>${escapeHtml(adminDataErrors.posts)}</div>`;
+ const rows=adminPosts.filter(p=>!adminSearch||String(p.body||'').toLowerCase().includes(adminSearch.toLowerCase())||String(profileOf(p.author_id).username||'').toLowerCase().includes(adminSearch.toLowerCase())||String(p.id||'').toLowerCase().includes(adminSearch.toLowerCase()));
+ const tags=adminHashtags.length?`<section class="admin-card"><div class="admin-card-head"><div><h2>Trending hashtags</h2><p>Last 7 days, real counts from post text.</p></div></div><div class="admin-tags">${adminHashtags.map(t=>`<button type="button" class="admin-tag" data-admin-tag="${escapeHtml(t.tag)}">#${escapeHtml(t.tag)} · ${t.c}</button>`).join('')}</div></section>`:'';
+ const mediaItems=rows.filter(p=>p.media_path);
+ const media=mediaItems.length?`<section class="admin-card"><div class="admin-card-head"><div><h2>Media management</h2><p>${mediaItems.length} posts with media.</p></div></div><div class="admin-stack">${mediaItems.map(p=>`<article class="admin-post-card"><div class="admin-post-head"><strong>@${escapeHtml(profileOf(p.author_id).username||'member')}</strong><span>${escapeHtml(stamp(p.created_at))}</span></div>${mediaMarkup(p)}<div class="admin-report-actions"><button type="button" class="button button-secondary" data-admin-action="remove-media" data-id="${escapeHtml(p.id)}">Remove media</button><button type="button" class="button button-secondary" data-admin-action="hide-post" data-id="${escapeHtml(p.id)}">Hide post</button></div></article>`).join('')}</div></section>`:'';
+ return `${tags}<section class="admin-card"><div class="admin-filter-row"><div><h2>Recent posts</h2><p>Pinned posts appear first in the feed.</p></div><label class="admin-search"><span class="sr-only">Search posts</span><input type="search" data-admin-search placeholder="Search post text or @handle" value="${escapeHtml(adminSearch)}"></label></div><div class="admin-stack">${rows.length?rows.map(p=>`<article class="admin-post-card"><div class="admin-post-head"><strong>@${escapeHtml(profileOf(p.author_id).username||'member')}</strong><span>${escapeHtml(stamp(p.created_at))}</span><span class="admin-state ${p.moderation_hidden?'suspended':''}">${p.is_pinned?'📌 Pinned':p.moderation_hidden?'Hidden':'Visible'}</span></div><p>${escapeHtml(p.body||'Media-only post')}</p>${p.media_path?mediaMarkup(p):''}<div class="admin-report-actions"><button type="button" class="button button-secondary" data-admin-action="admin-open-user" data-id="${escapeHtml(p.author_id)}">View author</button>${!p.is_pinned?`<button type="button" class="button button-secondary" data-admin-action="pin-post" data-id="${escapeHtml(p.id)}">Pin</button>`:`<button type="button" class="button button-secondary" data-admin-action="unpin-post" data-id="${escapeHtml(p.id)}">Unpin</button>`}${!p.moderation_hidden?`<button type="button" class="button button-secondary" data-admin-action="hide-post" data-id="${escapeHtml(p.id)}">Hide post</button>`:`<button type="button" class="button button-secondary" data-admin-action="restore-post" data-id="${escapeHtml(p.id)}">Restore</button>`}</div></article>`).join(''):'<div class="admin-empty">No accessible posts found.</div>'}</div></section>${media}`;
+}
+function adminFlagsView(){
+ const rows=adminFlags.length?adminFlags.map(f=>`<article class="admin-flag-row"><div><strong>${escapeHtml(f.id)}</strong><small>${escapeHtml(f.description||'')}</small></div><button type="button" class="admin-toggle ${f.enabled?'on':''}" data-admin-action="toggle-flag" data-id="${escapeHtml(f.id)}" aria-pressed="${Boolean(f.enabled)}">${f.enabled?'ON':'OFF'}</button></article>`).join(''):'<div class="admin-empty">No feature flags configured.</div>';
+ return `<section class="admin-card"><div class="admin-card-head"><div><h2>Feature Flags / Kill Switches</h2><p>Pause sign-ups and maintenance mode are enforced on the live site.</p></div></div>${rows}<p class="admin-data-note">Changes require slide-to-confirm and are audit-logged.</p></section>`;
+}
+function adminStaffView(){
+ const staff=adminProfiles.filter(p=>['moderator','admin','owner'].includes(p.role||'user'));
+ return `<section class="admin-card"><div class="admin-card-head"><div><h2>Staff Roles & Permissions</h2><p>${staff.length} staff members. Tap a person to change role.</p></div></div><div class="admin-member-list">${staff.length?staff.map(p=>`<button type="button" class="admin-member-row" data-admin-user="${escapeHtml(p.id)}"><span class="admin-avatar">${p.avatar_path?`<img class="admin-avatar-image" src="${escapeHtml(publicMediaUrl(p.avatar_path))}" alt="">`:escapeHtml(initials(p))}</span><span class="admin-member-main"><strong>${escapeHtml(p.display_name||'Member')}</strong><small>@${escapeHtml(p.username||'member')}</small></span><span class="admin-state">${escapeHtml(p.role)}</span><span aria-hidden="true">›</span></button>`).join(''):'<div class="admin-empty">No staff accounts.</div>'}</div></section>`;
+}
+function adminBroadcastsView(){
+ const hist=adminBroadcasts.length?`<section class="admin-card"><div class="admin-card-head"><div><h2>Sent broadcasts</h2></div></div><div class="admin-stack">${adminBroadcasts.map(b=>`<article class="admin-post-card"><div class="admin-post-head"><strong>${escapeHtml(b.title)}</strong><span>${escapeHtml(stamp(b.created_at))}</span></div><p>${escapeHtml(b.body)}</p><small>${b.recipient_count??0} recipients · ${escapeHtml(b.audience)}</small></article>`).join('')}</div></section>`:'';
+ return `<section class="admin-card"><div class="admin-card-head"><div><h2>Mass Broadcasts</h2><p>Sent as in-app notifications and Web Push to subscribed devices.</p></div></div><label class="admin-field"><span>Title</span><input id="bc-title" type="text" placeholder="Announcement title"></label><label class="admin-field"><span>Message</span><textarea id="bc-body" rows="3" placeholder="Write the broadcast"></textarea></label><label class="admin-field"><span>Audience</span><select id="bc-audience"><option value="all">All members</option><option value="verified">Verified only</option><option value="staff">Staff only</option></select></label><button type="button" class="button button-primary" data-admin-action="send-broadcast">Send broadcast</button></section>${hist}`;
+}
+function adminAuditView(){
+ return `<section class="admin-card"><div class="admin-card-head"><div><h2>Audit Logs</h2><p>Every admin action, latest first.</p></div></div><div class="admin-stack">${adminAudit.length?adminAudit.map(a=>`<article class="admin-audit-row"><strong>${escapeHtml(a.action)}</strong><small>${escapeHtml(a.target_type||'')} ${escapeHtml(String(a.target_id||'').slice(0,8))} · by ${escapeHtml(String(a.actor_role||''))} · ${escapeHtml(stamp(a.created_at))}</small></article>`).join(''):'<div class="admin-empty">No audit entries yet.</div>'}</div></section>`;
+}
+function adminKeysView(){
+ const rows=adminApiKeys.length?adminApiKeys.map(k=>`<article class="admin-key-row"><div><strong>${escapeHtml(k.name)}</strong><small>${escapeHtml(k.key_prefix)}••••${escapeHtml(k.key_last4)}</small></div><span class="admin-state ${k.is_active?'':'suspended'}">${k.is_active?'Active':'Revoked'}</span>${k.is_active?`<button type="button" class="button button-secondary" data-admin-action="revoke-key" data-id="${escapeHtml(k.id)}">Revoke</button>`:''}</article>`).join(''):'<div class="admin-empty">No API keys.</div>';
+ return `<section class="admin-card"><div class="admin-card-head"><div><h2>API Keys</h2><p>Only masked prefixes are shown. Full keys appear once at creation.</p></div></div>${rows}<label class="admin-field"><span>New key name</span><input id="key-name" type="text" placeholder="Service name"></label><button type="button" class="button button-primary" data-admin-action="create-key">Create key</button><div id="key-output"></div></section>`;
+}
+function adminLegalView(){
+ const rows=adminLegal.length?adminLegal.map(l=>`<article class="admin-legal-card"><div class="admin-card-head"><div><h3>${escapeHtml(l.title)} <small>v${l.version}</small></h3></div></div><label class="admin-field"><span>Title</span><input type="text" value="${escapeHtml(l.title)}" data-legal-title="${escapeHtml(l.id)}"></label><label class="admin-field"><span>Body</span><textarea rows="6" data-legal-body="${escapeHtml(l.id)}">${escapeHtml(l.body)}</textarea></label><button type="button" class="button button-primary" data-admin-action="save-legal" data-id="${escapeHtml(l.id)}">Save policy</button></article>`).join(''):'<div class="admin-empty">No legal policies.</div>';
+ return `<section class="admin-card"><div class="admin-card-head"><div><h2>Legal Policies</h2><p>Saved versions of Terms and Privacy.</p></div></div>${rows}</section>`;
+}
+function adminGlobalResults(){
+ const q=adminGlobalQuery.trim().toLowerCase();if(!q)return '';
+ const users=adminProfiles.filter(p=>!q||`${p.username||''} ${p.display_name||''} ${p.id}`.toLowerCase().includes(q)).slice(0,5);
+ const posts=adminPosts.filter(p=>p.id.toLowerCase().includes(q)||String(p.body||'').toLowerCase().includes(q)).slice(0,5);
+ const reports=adminReports.filter(r=>r.id.toLowerCase().includes(q)||String(r.target_id).toLowerCase().includes(q)).slice(0,5);
+ if(!users.length&&!posts.length&&!reports.length)return `<div class="admin-search-results"><p class="admin-data-note">No matches for “${escapeHtml(q)}”.</p></div>`;
+ let h='<div class="admin-search-results">';
+ h+=users.map(p=>`<button type="button" data-admin-user="${escapeHtml(p.id)}">👤 @${escapeHtml(p.username||'member')} — ${escapeHtml(p.display_name||'')}</button>`).join('');
+ h+=posts.map(p=>`<button type="button" data-admin-post="${escapeHtml(p.id)}">📝 Post ${escapeHtml(String(p.id).slice(0,8))} — ${escapeHtml(String(p.body||'').slice(0,60))}</button>`).join('');
+ h+=reports.map(r=>`<button type="button" data-admin-view="queue">⚑ Report ${escapeHtml(String(r.id).slice(0,8))} — ${escapeHtml(r.reason||'')}</button>`).join('');
+ return h+'</div>';
+}
+function paintAdmin(){
+ const host=$('#owner-hub-content');if(!host)return;
+ const titles={overview:'Overview',queue:'Moderation Queue',users:'Users',content:'Content',flags:'Feature Flags',staff:'Staff Roles',broadcasts:'Broadcasts',audit:'Audit Logs',keys:'API Keys',legal:'Legal Policies'};
+ const title=titles[adminView]||'Overview';
+ let body='';
+ if(adminView==='overview')body=adminOverview();
+ else if(adminView==='queue')body=adminQueue();
+ else if(adminView==='users')body=adminUsers();
+ else if(adminView==='content')body=adminContent();
+ else if(adminView==='flags')body=adminFlagsView();
+ else if(adminView==='staff')body=adminStaffView();
+ else if(adminView==='broadcasts')body=adminBroadcastsView();
+ else if(adminView==='audit')body=adminAuditView();
+ else if(adminView==='keys')body=adminKeysView();
+ else if(adminView==='legal')body=adminLegalView();
+ else body=adminOverview();
+ const alertCount=(adminAlerts||[]).length;
+ const bellState=alertCount>0?`🔔 ${alertCount}`:'🔔';
+ host.innerHTML=`<div class="admin-shell"><header class="admin-topbar"><button type="button" class="admin-icon-button admin-touch" data-admin-drawer aria-label="Open owner tools">☰</button><button type="button" class="admin-switcher" data-admin-switcher aria-label="Switch owner screen"><h2>${title}</h2><span>⌄</span></button><button type="button" class="admin-icon-button admin-touch" data-admin-global aria-label="Global search" title="Search @username, post or report">⌕</button><button type="button" class="admin-icon-button admin-touch admin-alert-button" data-admin-alerts aria-label="Alerts, ${alertCount} urgent" title="Alerts">${bellState}</button><button type="button" class="admin-icon-button admin-touch" data-admin-refresh aria-label="Refresh dashboard" title="Refresh">↻</button></header><div class="admin-global-row" ${adminGlobalQuery!==''?'':'hidden'}><input type="search" data-admin-global-input placeholder="Jump to @username, post ID, or report…" value="${escapeHtml(adminGlobalQuery)}">${adminGlobalResults()}</div><div class="admin-alerts-panel" hidden><strong>Alerts</strong>${adminAlerts&&adminAlerts.length?adminAlerts.map(a=>`<div class="admin-alert danger"><strong>${escapeHtml(a.text)}</strong><button type="button" class="button button-primary" data-admin-view="${escapeHtml(a.view)}">Review</button></div>`).join(''):'<p class="muted small">No urgent alerts.</p>'}</div><div class="admin-switcher-panel" hidden>${['overview','queue','users','content'].map(v=>`<button type="button" data-admin-view="${v}" class="${adminView===v?'active':''}">${v[0].toUpperCase()+v.slice(1)}</button>`).join('')}</div>${adminDrawerOpen?`<div class="admin-drawer-backdrop" data-admin-close-drawer><aside class="admin-drawer" aria-label="More owner controls"><div class="admin-drawer-head"><strong>More controls</strong><button type="button" data-admin-close-drawer aria-label="Close drawer">×</button></div><button type="button" data-admin-view="flags">Feature Flags / Kill Switches</button><button type="button" data-admin-view="staff">Staff Roles & Permissions</button><button type="button" data-admin-view="broadcasts">Mass Broadcasts</button><button type="button" data-admin-view="audit">Audit Logs</button><button type="button" data-admin-view="keys">API Keys</button><button type="button" data-admin-view="legal">Legal Policies</button></aside></div>`:''}<main class="admin-main">${body}</main><nav class="admin-bottom-tabs" aria-label="Owner dashboard">${[['overview','Overview','⌂'],['queue','Queue',`⚑${adminCounts.reports>0?`<b>${adminCounts.reports}</b>`:''}`],['users','Users','♙'],['content','Content','▤'],['more','More','☰']].map(([v,t,icon])=>`<button type="button" data-admin-view="${v}" class="admin-touch ${adminView===v?'active':''}"><span>${icon}</span><small>${t}</small></button>`).join('')}</nav><dialog class="admin-user-sheet" data-admin-sheet><div class="admin-sheet-grabber"></div><button type="button" class="admin-sheet-close" data-admin-close-sheet aria-label="Close">×</button><div data-admin-sheet-content></div></dialog></div>`;
+ bindAdminControls();
+ const gi=$('.admin-topbar [data-admin-global-input], .admin-global-row [data-admin-global-input]',host);
+}
+let pendingAdminUserId=null, pendingAdminPostId=null;
+async function renderOwnerHub(){
+ const host=$('#owner-hub-content');if(!host)return;
+ if(!currentOwner()){host.innerHTML='<div class="empty-state">Owner access is restricted.</div>';return;}
+ if(!live){host.innerHTML='<div class="empty-state"><strong>Live owner tools unavailable</strong>Sign in to the connected Ethiogram service.</div>';return;}
+ paintAdmin(); await fetchAdminData(); paintAdmin();
+ if(pendingAdminUserId){const id=pendingAdminUserId;pendingAdminUserId=null;openAdminUser(id);}
+ if(pendingAdminPostId){const id=pendingAdminPostId;pendingAdminPostId=null;openAdminPost(id);}
+}
+function confirmSlide(title,detail=""){
+ return new Promise(resolve=>{
+  const old=$('#slide-confirm');if(old)old.remove();
+  const wrap=document.createElement('div');wrap.id='slide-confirm';wrap.className='slide-confirm-wrap';
+  wrap.innerHTML=`<div class="slide-confirm-card"><h3>${escapeHtml(title)}</h3><p>${escapeHtml(detail)}</p><div class="slide-track"><input type="range" min="0" max="100" value="0" aria-label="Slide to confirm"><span class="slide-label">Slide to confirm →</span></div><div class="slide-confirm-actions"><button type="button" class="button button-secondary" data-cancel>Cancel</button></div></div>`;
+  document.body.appendChild(wrap);
+  const range=wrap.querySelector('input[type=range]');const cancel=wrap.querySelector('[data-cancel]');
+  let done=false;
+  const close=v=>{if(done)return;done=true;wrap.remove();resolve(v);};
+  cancel.addEventListener('click',()=>close(false));
+  wrap.addEventListener('click',e=>{if(e.target===wrap)close(false);});
+  range.addEventListener('input',()=>{if(Number(range.value)>=100){range.value=100;close(true);}});
+  range.addEventListener('change',()=>{if(Number(range.value)<100)range.value=0;});
+  setTimeout(()=>{if(!done){window.addEventListener('keydown',function k(e){if(e.key==='Escape'){close(false);window.removeEventListener('keydown',k);}});}},50);
+ });
+}
+async function adminAction(p_action,p_id,p_payload,afterMsg){
+ const {error}=await supabase.rpc('ethiogram_admin_v26_action',{p_action,p_id:p_id||null,p_payload:p_payload||{}});
+ if(error){notice(error.message,'error');return false;}
+ notice(afterMsg||'Saved.','success');await fetchAdminData();paintAdmin();await loadData();renderAll();return true;
+}
+function bindAdminControls(){
+ const host=$('#owner-hub-content');if(!host||host.dataset.adminBound)return;host.dataset.adminBound='1';
+ host.addEventListener('click',async e=>{
+  const view=e.target.closest('[data-admin-view]');if(view){if(view.dataset.adminView==='more'){adminDrawerOpen=true;paintAdmin();return;}adminView=view.dataset.adminView;adminDrawerOpen=false;paintAdmin();return;}
+  if(e.target.closest('[data-admin-global')){const inp=$('.admin-global-row [data-admin-global-input]',host);const row=$('.admin-global-row',host);row.hidden=false;inp?.focus();return;}
+  if(e.target.closest('[data-admin-switcher]')){const panel=$('.admin-switcher-panel',host);panel.hidden=!panel.hidden;return;}
+  if(e.target.closest('[data-admin-alerts]')){const panel=$('.admin-alerts-panel',host);panel.hidden=!panel.hidden;return;}
+  if(e.target.closest('[data-admin-drawer]')){adminDrawerOpen=true;paintAdmin();return;}
+  if(e.target.closest('[data-admin-close-drawer]')){adminDrawerOpen=false;paintAdmin();return;}
+  if(e.target.closest('[data-admin-refresh]')){await fetchAdminData();paintAdmin();return;}
+  const postHit=e.target.closest('[data-admin-post]');if(postHit){openAdminPost(postHit.dataset.adminPost);return;}
+  const filter=e.target.closest('[data-admin-filter]');if(filter){adminUserFilter=filter.dataset.adminFilter;paintAdmin();return;}
+  const user=e.target.closest('[data-admin-user]');if(user){openAdminUser(user.dataset.adminUser);return;}
+  const tag=e.target.closest('[data-admin-tag]');if(tag){adminSearch='#'+tag.dataset.adminTag;paintAdmin();return;}
+  if(e.target.closest('[data-admin-close-sheet]')){const d=$('[data-admin-sheet]',host);if(d?.open)d.close();return;}
+  const action=e.target.closest('[data-admin-action]');if(!action)return;
+  const id=action.dataset.id;const act=action.dataset.adminAction;
+  if(act==='hide-post'){if(!confirm('Hide this post from the community? You can restore it later.'))return;await adminAction('hide_post',id,{},'Post hidden.');return;}
+  if(act==='restore-post'){await adminAction('restore_post',id,{},'Post restored.');return;}
+  if(act==='pin-post'){await adminAction('pin_post',id,{},'Post pinned.');return;}
+  if(act==='unpin-post'){await adminAction('unpin_post',id,{},'Post unpinned.');return;}
+  if(act==='remove-media'){if(!confirm('Remove media from this post?'))return;await adminAction('remove_media',id,{},'Media removed.');return;}
+  if(act==='dismiss-report'){await adminAction('dismiss_report',id,{},'Report dismissed.');return;}
+  if(act==='resolve-report'){if(!confirm('Mark this report as resolved?'))return;await adminAction('resolve_report',id,{},'Report resolved.');return;}
+  if(act==='ban-user'){const ok=await confirmSlide('Ban this user?','This suspends the account and is audit-logged.');if(ok)await adminAction('suspend_user',id,{},'Account suspended.');return;}
+  if(act==='suspend-user'){const p=adminProfiles.find(x=>x.id===id);if(!p)return;const suspend=!p.is_suspended;const ok=suspend?await confirmSlide('Suspend this account?','This suspends the account and is audit-logged.'):await confirmSlide('Restore this account?','This restores access.');if(ok)await adminAction(suspend?'suspend_user':'restore_user',id,{},suspend?'Account suspended.':'Account restored.');return;}
+  if(act==='toggle-flag'){const f=adminFlags.find(x=>x.id===id);const next=!(f?.enabled);const ok=await confirmSlide(`Set ${id} to ${next?'ON':'OFF'}?`,'This changes live site behavior and is audit-logged.');if(ok)await adminAction('toggle_flag',null,{flag_id:id,enabled:next},'Flag updated.');return;}
+  if(act==='send-broadcast'){const title=$('#bc-title',host)?.value.trim()||'';const body=$('#bc-body',host)?.value.trim()||'';const aud=$('#bc-audience',host)?.value||'all';if(!title||!body){notice('Add a title and message.','error');return;}const ok=await confirmSlide('Send this broadcast?','This creates in-app notifications and sends Web Push to subscribed devices in the selected audience.');if(ok){const r=await adminAction('create_broadcast',null,{title,body,audience:aud},'Broadcast sent.');const bid=(r&&r.id)||(r&&r[0]&&r[0].id)||null;if(bid&&supabase){try{const {error:perr}=await supabase.functions.invoke('push-broadcast',{body:{broadcast_id:bid}});if(perr)notice('In-app broadcast sent; push fan-out pending: '+perr.message,'error');}catch(e){notice('In-app broadcast sent; push fan-out pending.','error');}}return;}}
+  if(act==='create-key'){const name=$('#key-name',host)?.value.trim()||'';if(!name){notice('Add a key name.','error');return;}const ok=await confirmSlide('Create this API key?','The full key will be shown once.');if(!ok)return;const {data,error}=await supabase.rpc('ethiogram_admin_v26_action',{p_action:'create_api_key',p_id:null,p_payload:{name}});if(error){notice(error.message,'error');return;}const full=data?.full_key||'';notice('Key created — copy it now.','success');$('#key-output',host).innerHTML=`<div class="admin-key-output"><code>${escapeHtml(full)}</code><small>Store this now — only its hash is saved.</small></div>`;await fetchAdminData();paintAdmin();return;}
+  if(act==='revoke-key'){const ok=await confirmSlide('Revoke this key?','This cannot be undone.');if(ok)await adminAction('revoke_api_key',id,{},'Key revoked.');return;}
+  if(act==='save-legal'){const title=document.querySelector(`[data-legal-title="${id}"]`)?.value.trim()||'';const body=document.querySelector(`[data-legal-body="${id}"]`)?.value.trim()||'';if(!title||!body){notice('Title and body are required.','error');return;}await adminAction('update_legal',null,{id,title,body},'Policy saved.');return;}
+  if(act==='verify-user'){const p=adminProfiles.find(x=>x.id===id);await adminAction(p?.is_verified?'unverify_user':'verify_user',id,{},'Verification updated.');return;}
+  if(act==='set-role'){const sel=document.querySelector(`[data-role-select="${id}"]`);const role=sel?.value||'user';const ok=await confirmSlide(`Set role to ${role}?`,'This grants or removes staff access and is audit-logged.');if(ok)await adminAction('set_role',id,{role},'Role updated.');return;}
+  if(act==='revoke-session'){const ok=await confirmSlide('Revoke all sessions?','This signs the person out on all devices.');if(ok)await adminAction('revoke_session',id,{},'Sessions revoked.');return;}
+  if(act==='password-reset'){const inp=document.querySelector(`[data-password-reset="${id}"]`);const np=inp?.value||'';if(np.length<8){notice('New password must be at least 8 characters.','error');return;}const ok=await confirmSlide('Reset this password?','The person must sign in with the new password you set.');if(ok)await adminAction('password_reset',id,{new_password:np},'Password reset.');return;}
+  if(act==='admin-open-user'){adminView='users';adminSearch='';paintAdmin();openAdminUser(id);return;}
+ });
+ host.addEventListener('input',async e=>{
+  if(e.target.matches('[data-admin-global-input]')){adminGlobalQuery=e.target.value;const cursor=e.target.selectionStart;paintAdmin();const inp=$('.admin-global-row [data-admin-global-input]',host);inp?.focus();inp?.setSelectionRange(cursor,cursor);return;}
+  if(e.target.matches('[data-admin-search]')){adminSearch=e.target.value;const cursor=e.target.selectionStart;const which=e.target.closest('.admin-main')?'main':'top';paintAdmin();const inp=which==='main'?$('.admin-main [data-admin-search]',host):$('.admin-topbar [data-admin-search]',host);inp?.focus();inp?.setSelectionRange(cursor,cursor);}
+ });
+ host.addEventListener('click',async e=>{const r=e.target.closest('[data-admin-range]');if(r){adminRange=Number(r.dataset.adminRange)||7;await fetchAdminData();paintAdmin();}});
+}
+function ensureAdminGlobalSheet(){
+ let d=$('#admin-global-sheet');
+ if(!d){d=document.createElement('dialog');d.id='admin-global-sheet';d.className='admin-user-sheet admin-sheet-global';d.innerHTML='<div class="admin-sheet-grabber"></div><button type="button" class="admin-sheet-close" aria-label="Close">×</button><div data-admin-global-content></div>';document.body.appendChild(d);d.querySelector('.admin-sheet-close').addEventListener('click',()=>d.close());}
+ return d;
+}
+
+function bindAdminSheetDialog(dialog){
+ if(!dialog||dialog.dataset.bound)return;dialog.dataset.bound='1';
+ dialog.addEventListener('click',async e=>{
+   const act=e.target.closest('[data-admin-action]');if(!act)return;
+   const a=act.dataset.adminAction,id=act.dataset.id;
+   if(a==='open-profile-goto'){dialog.close();openPublicProfile(id);return;}
+   if(a==='open-author'){dialog.close();openAdminUser(id);return;}
+   if(a==='verify-user'){const pr=adminProfiles.find(x=>x.id===id);await adminAction(pr?.is_verified?'unverify_user':'verify_user',id,{},'Verification updated.');dialog.close();openAdminUser(id);return;}
+   if(a==='suspend-user'){const pr=adminProfiles.find(x=>x.id===id);if(!pr)return;const suspend=!pr.is_suspended;const ok=await confirmSlide(suspend?'Suspend this account?':'Restore this account?','This is audit-logged.');if(ok){await adminAction(suspend?'suspend_user':'restore_user',id,{},'Updated.');dialog.close();openAdminUser(id);}return;}
+   if(a==='set-role'){const role=dialog.querySelector(`[data-role-select="${id}"]`)?.value||'user';const ok=await confirmSlide(`Set role to ${role}?`,'This is audit-logged.');if(ok){await adminAction('set_role',id,{role},'Role updated.');dialog.close();openAdminUser(id);}return;}
+   if(a==='revoke-session'){const ok=await confirmSlide('Revoke all sessions?','Signs the person out everywhere.');if(ok){await adminAction('revoke_session',id,{},'Sessions revoked.');dialog.close();openAdminUser(id);}return;}
+   if(a==='password-reset'){const np=dialog.querySelector(`[data-password-reset="${id}"]`)?.value||'';if(np.length<8){notice('New password must be at least 8 characters.','error');return;}const ok=await confirmSlide('Reset this password?','');if(ok){await adminAction('password_reset',id,{new_password:np},'Password reset.');dialog.close();openAdminUser(id);}return;}
+   if(a==='hide-post'){const pr=adminPosts.find(x=>x.id===id)||state.posts.find(x=>x.id===id);const hidden=Boolean(pr?.moderation_hidden);if(!confirm(hidden?'Restore this post to the community?':'Hide this post? You can restore it later.'))return;await adminAction(hidden?'restore_post':'hide_post',id,{},hidden?'Post restored.':'Post hidden.');dialog.close();return;}
+   if(a==='pin-post'){const pr=adminPosts.find(x=>x.id===id)||state.posts.find(x=>x.id===id);await adminAction(pr?.is_pinned?'unpin_post':'pin_post',id,{},'Updated.');dialog.close();return;}
+   if(a==='remove-media'){if(!confirm('Remove media from this post?'))return;await adminAction('remove_media',id,{},'Media removed.');dialog.close();return;}
+   if(a==='ban-author'){const ok=await confirmSlide('Ban the author?','This suspends the account and is audit-logged.');if(ok){await adminAction('suspend_user',id,{},'Account suspended.');dialog.close();}return;}
+   if(a==='dismiss-report'){await adminAction('dismiss_report',id,{},'Report dismissed.');dialog.close();return;}
+ });
+}
+function openAdminUser(id){
+ let p=adminProfiles.find(x=>x.id===id)||state.profiles.get(id)||null;
+ const inAdmin=state.screen==='ownerhub';
+ let dialog,content;
+ if(inAdmin){const host=$('#owner-hub-content');dialog=$('[data-admin-sheet]',host);content=$('[data-admin-sheet-content]',host);}else{dialog=ensureAdminGlobalSheet();content=$('[data-admin-global-content]',dialog);}
+ if(!dialog||!content)return;
+ if(!p){
+   content.innerHTML='<div class="admin-user-detail"><p>Loading member…</p></div>';
+   if(!dialog.open)dialog.showModal();
+   supabase.from('profiles').select('id,display_name,username,bio,avatar_path,is_suspended,is_verified,role,created_at,last_seen_at').eq('id',id).maybeSingle().then(({data})=>{if(data){adminProfiles.unshift(data);openAdminUser(id);}});
+   return;
+ }
+ adminSheetContext={type:'user',id:p.id};
+ const self=p.id===state.user?.id;
+ content.innerHTML=`<div class="admin-user-detail"><span class="admin-avatar large">${p.avatar_path?`<img class="admin-avatar-image large" src="${escapeHtml(publicMediaUrl(p.avatar_path))}" alt="">`:escapeHtml(initials(p))}</span><h2>${escapeHtml(p.display_name||'Community member')}${p.is_verified?' ✓':''}</h2><p>@${escapeHtml(p.username||'member')} · joined ${escapeHtml(stamp(p.created_at))}</p><div class="admin-detail-status"><span class="admin-state ${p.is_suspended?'suspended':''}">${p.is_suspended?'Suspended':'Active'}</span><span class="admin-state">${escapeHtml(p.role||'user')}</span></div><div class="admin-detail-note"><strong>Profile metadata</strong><p>${p.is_verified?'Verified':'Not verified'} · Last seen ${p.last_seen_at?escapeHtml(stamp(p.last_seen_at)):'unknown'}</p></div><div class="admin-user-actions">
+   <button type="button" class="button button-secondary" data-admin-action="verify-user" data-id="${escapeHtml(p.id)}">${p.is_verified?'Unverify':'Verify'}</button>
+   <button type="button" class="button ${p.is_suspended?'button-primary':'button-danger'}" data-admin-action="suspend-user" data-id="${escapeHtml(p.id)}" ${self?'disabled':''}>${p.is_suspended?'Restore account':'Suspend (ban)'}</button>
+   <label class="admin-field"><span>Role</span><select data-role-select="${escapeHtml(p.id)}"><option value="user" ${p.role==='user'?'selected':''}>User</option><option value="moderator" ${p.role==='moderator'?'selected':''}>Moderator</option><option value="admin" ${p.role==='admin'?'selected':''}>Admin</option><option value="owner" ${p.role==='owner'?'selected':''}>Owner</option></select></label>
+   <button type="button" class="button button-secondary" data-admin-action="set-role" data-id="${escapeHtml(p.id)}">Save role</button>
+   <button type="button" class="button button-secondary" data-admin-action="revoke-session" data-id="${escapeHtml(p.id)}">Revoke sessions</button>
+   <label class="admin-field"><span>New password (8+ chars)</span><input type="password" data-password-reset="${escapeHtml(p.id)}" autocomplete="off"></label>
+   <button type="button" class="button button-secondary" data-admin-action="password-reset" data-id="${escapeHtml(p.id)}">Reset password</button>
+   <button type="button" class="button button-secondary" data-admin-action="open-profile-goto" data-id="${escapeHtml(p.id)}">View public profile</button>
+ </div></div>`;
+ if(!dialog.open)dialog.showModal();
+ bindAdminSheetDialog(dialog);
+}
+function openAdminPost(id){
+ let post=adminPosts.find(p=>p.id===id)||state.posts.find(p=>p.id===id)||null;
+ const inAdmin=state.screen==='ownerhub';
+ let dialog,content;
+ if(inAdmin){const host=$('#owner-hub-content');dialog=$('[data-admin-sheet]',host);content=$('[data-admin-sheet-content]',host);}else{dialog=ensureAdminGlobalSheet();content=$('[data-admin-global-content]',dialog);}
+ if(!dialog||!content)return;
+ if(!post){
+   content.innerHTML='<div class="admin-user-detail"><p>Loading post…</p></div>';
+   if(!dialog.open)dialog.showModal();
+   supabase.from('posts').select('id,author_id,body,media_path,media_type,created_at,moderation_hidden,is_pinned').eq('id',id).maybeSingle().then(({data})=>{if(data){adminPosts.unshift(data);openAdminPost(id);}});
+   return;
+ }
+ adminSheetContext={type:'post',id:post.id};
+ const author=profileOf(post.author_id);
+ const reports=adminReports.filter(r=>r.target_id===post.id);
+ content.innerHTML=`<div class="admin-user-detail"><div class="admin-post-head"><strong>@${escapeHtml(author.username||'member')}</strong><span>${escapeHtml(stamp(post.created_at))}</span><span class="admin-state ${post.moderation_hidden?'suspended':''}">${post.is_pinned?'📌 Pinned':post.moderation_hidden?'Hidden':'Visible'}</span></div><p>${escapeHtml(post.body||'Media-only post')}</p>${post.media_path?mediaMarkup(post):''}<div class="admin-detail-note"><strong>Reports</strong><p>${reports.length} open report${reports.length===1?'':'s'} for this post.</p></div><div class="admin-user-actions">
+   <button type="button" class="button ${post.moderation_hidden?'button-primary':'button-secondary'}" data-admin-action="hide-post" data-id="${escapeHtml(post.id)}">${post.moderation_hidden?'Restore post':'Hide post'}</button>
+   <button type="button" class="button button-secondary" data-admin-action="pin-post" data-id="${escapeHtml(post.id)}">${post.is_pinned?'Unpin':'Pin to top'}</button>
+   <button type="button" class="button button-secondary" data-admin-action="remove-media" data-id="${escapeHtml(post.id)}">Remove media</button>
+   <button type="button" class="button button-danger" data-admin-action="ban-author" data-id="${escapeHtml(post.author_id)}">Ban author</button>
+   <button type="button" class="button button-secondary" data-admin-action="open-author" data-id="${escapeHtml(post.author_id)}">Open author</button>
+   ${reports.map(r=>`<button type="button" class="button button-secondary" data-admin-action="dismiss-report" data-id="${escapeHtml(r.id)}">Dismiss report ${escapeHtml(String(r.id).slice(0,6))}</button>`).join('')}
+ </div></div>`;
+ if(!dialog.open)dialog.showModal();
+ bindAdminSheetDialog(dialog);
+}
+
+function syncVisualViewport(){
+ const vv=window.visualViewport,root=document.documentElement;
+ const height=vv?.height||window.innerHeight;
+ const offset=vv?.offsetTop||0;
+ const keyboard=Math.max(0,window.innerHeight-(height+offset));
+ const active=document.activeElement,typing=Boolean(active&&active.matches('textarea,input')&&active.closest('#compose-form,#message-form,.comment-form,.edit-comment-form'));
+ document.body.classList.toggle('keyboard-open',keyboard>120&&typing);
+ root.style.setProperty('--visual-viewport-height',`${Math.round(height)}px`);
+ root.style.setProperty('--visual-viewport-offset',`${Math.round(offset)}px`);
+ root.style.setProperty('--keyboard-inset',`${Math.round(keyboard)}px`);
+ requestAnimationFrame(syncMessageLayoutHeight);
+}
+function syncMessageLayoutHeight(){
+ if(window.matchMedia('(min-width: 761px)').matches)return;
+ const layout=$('.messages-layout');if(!layout)return;
+ const vv=window.visualViewport,bottom=(vv?.offsetTop||0)+(vv?.height||window.innerHeight);
+ const nav=$('.mobile-bottom-nav'),navVisible=nav&&getComputedStyle(nav).display!=='none';
+ const navHeight=navVisible?nav.getBoundingClientRect().height:0;
+ const top=Math.max(0,layout.getBoundingClientRect().top);
+ const available=Math.floor(bottom-top-navHeight-8);
+ if(available>180)document.documentElement.style.setProperty('--messages-panel-height',`${available}px`);
+}
+function ensureComposerVisible(field){
+ if(!field?.isConnected)return;
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  syncMessageLayoutHeight();
+  const vv=window.visualViewport,rect=field.getBoundingClientRect();
+  const top=vv?.offsetTop||0,bottom=top+(vv?.height||window.innerHeight),margin=12;
+  const delta=rect.bottom>bottom-margin?rect.bottom-bottom+margin:rect.top<top+margin?rect.top-top-margin:0;
+  if(delta)window.scrollBy({top:delta,behavior:'instant'});
+ }));
+}
+function bind(){
+ $$('.nav-item').forEach(b=>b.addEventListener('click',()=>{const view=b.dataset.view;if(view==='messages'){if(state.dmPeerId)stopConversationLive(true);state.dmPeerId=null;}nav(view);}));
+ on('#menu-button','click',()=>{const open=$('#sidebar').classList.toggle('open');$('#menu-button').setAttribute('aria-expanded',String(open));});
+ on('#header-search-form','submit',e=>{e.preventDefault();const q=$('#header-search-input').value.trim();nav('discover');$('#people-search').value=q;renderPeople();$('#people-search').focus({preventScroll:true});});
+ on('#auth-open','click',()=>$('#auth-dialog').showModal());
+ on('#auth-forgot','click',requestPasswordReset);
+ on('#password-reset-form','submit',submitPasswordReset);
+ on('#signout-button','click',async()=>{if(live)await supabase.auth.signOut();else{state.demo.profile=null;state.user=null;state.profile=null;saveDemo();await refresh();renderAuth();}});
+ on('#auth-toggle','click',()=>{state.authMode=state.authMode==='signin'?'signup':'signin';$('#signup-fields').hidden=state.authMode!=='signup';$('#remember-signin-row').hidden=state.authMode!=='signin';$('#auth-title').textContent=state.authMode==='signup'?'Create your account':'Welcome back';$('#auth-submit').textContent=state.authMode==='signup'?'Create account':'Sign in';$('#auth-toggle').textContent=state.authMode==='signup'?'I already have an account':'Create an account instead';$('#auth-password').autocomplete=state.authMode==='signup'?'new-password':'current-password';$('#auth-forgot').hidden=state.authMode!=='signin';clearAuthFeedback();});
+ on('#auth-form','submit',authSubmit);
+ on('#remember-signin','change',e=>{try{if(e.target.checked){localStorage.setItem(rememberSignInKey,'true');const em=$('#auth-email')?.value?.trim(); if(em)localStorage.setItem(savedEmailKey,em);}else{localStorage.removeItem(rememberSignInKey);localStorage.removeItem(savedEmailKey);}}catch{} });
+ on('#post-media','change',()=>{const f=$('#post-media').files[0],box=$('#post-media-preview');if(!f){box.hidden=true;$('#post-media-name').textContent='';$('#post-media-label').setAttribute('aria-label','Add photo or video');$('#post-media-label').title='Add photo or video';return;}$('#post-media-name').textContent=f.name;$('#post-media-label').setAttribute('aria-label','Change photo or video');$('#post-media-label').title='Change photo or video';previewFile(f,$('#post-preview-frame'),'post');});
+ on('#profile-avatar-file','change',()=>{const f=$('#profile-avatar-file').files[0];if(!f)return;previewFile(f,$('#profile-avatar-preview'),'avatar');$('#avatar-file-label').textContent='Change profile photo';$('#remove-avatar-photo').hidden=false;});
+ on('#compose-form','submit',createPost);
+ on('#profile-form','submit',saveProfile);
+ on('#people-search','input',debounce(renderPeople,150));
+ $$('.tab').forEach(b=>b.addEventListener('click',()=>{$$('.tab').forEach(x=>x.classList.toggle('active',x===b));state.feedMode=b.dataset.feed;renderFeed();}));
+ on('#refresh-reports','click',renderModeration);
+ on('#report-form','submit',submitReport);
+ on('#refresh-messages','click',renderMessages);
+ on('#refresh-notifications','click',renderNotifications);
+ on('#message-search','input',debounce(e=>{state.dmQuery=e.target.value||'';renderInbox();},150));
+ on('#message-form','submit',sendDirectMessage);
+ on('#message-text','input',handleTypingInput);
+ on('#message-list','scroll',rememberMessageScroll,{passive:true});
+ window.addEventListener('resize',syncVisualViewport);
+ window.visualViewport?.addEventListener('resize',syncVisualViewport);
+ window.visualViewport?.addEventListener('scroll',syncVisualViewport);
+ document.addEventListener('focusin',e=>{if(e.target.matches('textarea,input')&&e.target.closest('#compose-form,#message-form,.comment-form,.edit-comment-form')){syncVisualViewport();ensureComposerVisible(e.target);}});
+ document.addEventListener('focusout',()=>requestAnimationFrame(syncVisualViewport));
+ syncVisualViewport();
+ on('#record-voice','click',toggleVoiceRecording);
+ on('#send-voice','click',sendVoiceMessage);
+ on('#discard-voice','click',discardVoiceRecording);
+ document.body.addEventListener('click',handleClick);
+ on('#photo-viewer-close','click',closePhotoViewer);
+ on('#photo-viewer','close',()=>{if(state.photoReturnFocus?.isConnected)state.photoReturnFocus.focus();state.photoReturnFocus=null;});
+ on('#photo-viewer','cancel',e=>{e.preventDefault();closePhotoViewer();});
+ const photoStage=$('#photo-stage'),photoPointers=new Map();let pinchStart=null,panStart=null;
+ const distanceBetween=(a,b)=>Math.hypot(b.x-a.x,b.y-a.y);
+ photoStage?.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;e.preventDefault();photoStage.setPointerCapture(e.pointerId);photoPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(photoPointers.size===2){const [a,b]=[...photoPointers.values()];pinchStart={distance:distanceBetween(a,b),zoom:state.photoZoom,panX:state.photoPanX,panY:state.photoPanY,midX:(a.x+b.x)/2,midY:(a.y+b.y)/2};panStart=null;}else if(photoPointers.size===1){panStart={x:e.clientX,y:e.clientY,panX:state.photoPanX,panY:state.photoPanY};pinchStart=null;}},{passive:false});
+ photoStage?.addEventListener('pointermove',e=>{if(!photoPointers.has(e.pointerId))return;e.preventDefault();photoPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(photoPointers.size>=2&&pinchStart){const [a,b]=[...photoPointers.values()],dist=distanceBetween(a,b);if(dist>0)setPhotoZoom(pinchStart.zoom*dist/pinchStart.distance);state.photoPanX=pinchStart.panX+(a.x+b.x)/2-pinchStart.midX;state.photoPanY=pinchStart.panY+(a.y+b.y)/2-pinchStart.midY;applyPhotoTransform();}else if(photoPointers.size===1&&panStart&&state.photoZoom>1){state.photoPanX=panStart.panX+e.clientX-panStart.x;state.photoPanY=panStart.panY+e.clientY-panStart.y;applyPhotoTransform();}},{passive:false});
+ const endPhotoPointer=e=>{if(!photoPointers.has(e.pointerId))return;photoPointers.delete(e.pointerId);if(photoStage.hasPointerCapture(e.pointerId))photoStage.releasePointerCapture(e.pointerId);pinchStart=null;const remaining=[...photoPointers.values()][0];panStart=remaining?{x:remaining.x,y:remaining.y,panX:state.photoPanX,panY:state.photoPanY}:null;};
+ photoStage?.addEventListener('pointerup',endPhotoPointer);photoStage?.addEventListener('pointercancel',endPhotoPointer);photoStage?.addEventListener('lostpointercapture',endPhotoPointer);
+
+ document.body.addEventListener('submit',e=>{if(e.target.matches('.comment-form')){e.preventDefault();addComment(e.target);}else if(e.target.matches('.edit-comment-form')){e.preventDefault();editComment(e.target);}});
+}
+function authFeedback(message, kind='error'){
+ const feedback=$('#auth-feedback');
+ if(!feedback)return;
+ feedback.textContent=message;
+ feedback.className=`auth-feedback ${kind}`;
+ feedback.hidden=false;
+}
+function clearAuthFeedback(){const feedback=$('#auth-feedback');if(feedback){feedback.textContent='';feedback.hidden=true;feedback.className='auth-feedback';}}
+async function requestPasswordReset(){
+ const email=$('#auth-email').value.trim();
+ if(!email){authFeedback('Enter your account email first.');$('#auth-email').focus();return;}
+ if(!live){authFeedback('Password reset is available for connected Ethiogram accounts only.');return;}
+ const button=$('#auth-forgot');button.disabled=true;clearAuthFeedback();
+ try{
+  const redirectTo=new URL('/?reset-password=1',location.origin).toString();
+  const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo});
+  if(error)throw error;
+  authFeedback('If an account matches that email, a password-reset link has been sent.','success');
+ }catch(err){console.error('Ethiogram password-reset request failed:',err);authFeedback(err?.message||'Could not request a reset. Please try again.');}
+ finally{button.disabled=false;}
+}
+function passwordResetFeedback(message,kind='error'){
+ const feedback=$('#password-reset-feedback');if(!feedback)return;
+ feedback.textContent=message;feedback.className=`auth-feedback ${kind}`;feedback.hidden=false;
+}
+async function submitPasswordReset(e){
+ e.preventDefault();
+ const password=$('#reset-password').value,confirmation=$('#reset-password-confirm').value;
+ if(password.length<8){passwordResetFeedback('Use at least 8 characters.');return;}
+ if(password!==confirmation){passwordResetFeedback('The passwords do not match.');$('#reset-password-confirm').focus();return;}
+ if(!live||!state.user||!state.recoverySessionReady){passwordResetFeedback('This reset link has no active recovery session. Open the newest link from your email in this browser, then keep the page open while choosing a new password.');return;}
+ const form=$('#password-reset-form'),button=$('#password-reset-submit');
+ button.disabled=true;form.setAttribute('aria-busy','true');button.textContent='Saving password…';
+ try{
+  const {data:{session},error:sessionError}=await supabase.auth.getSession();
+  if(sessionError)throw sessionError;
+  if(!session?.user||session.user.id!==state.user.id||!state.recoverySessionReady){
+    state.recoverySessionReady=false;
+    setRecoveryMarker(false);
+    throw new Error('recovery_session_missing');
+  }
+  const {error}=await supabase.auth.updateUser({password});
+  if(error)throw error;
+  state.recoverySessionReady=false;
+  setRecoveryMarker(false);
+  $('#password-reset-dialog').close();
+  history.replaceState(null,'',location.pathname);
+  notice('Your password has been reset. You are signed in.','success');
+ }catch(err){
+  console.error('Ethiogram password update failed:',err);
+  const code=String(err?.code||'').toLowerCase(),message=String(err?.message||'').toLowerCase();
+  const missingSession=code==='recovery_session_missing'||code==='session_not_found'||message.includes('recovery_session_missing')||message.includes('session_not_found')||message.includes('session not found')||message.includes('auth session missing');
+  passwordResetFeedback(missingSession?'The email link opened without its recovery session, so your password was not changed. Request one fresh link, open it in this browser, and keep that page open while saving.':(err?.message||'Could not update the password. Check your connection and try again.'));
+ }finally{button.disabled=false;form.removeAttribute('aria-busy');button.textContent='Save new password';}
+}
+
+async function authSubmit(e){
+ if(publicFlags.pause_signups && state.authMode==='signup'){notice('Sign-ups are paused by the owner.','error');return;}
+ e.preventDefault();
+ const email=$('#auth-email').value.trim(),password=$('#auth-password').value;
+ if(state.authMode==='signup'){
+  const name=$('#signup-name').value.trim(),handle=safeHandle($('#signup-handle').value);
+  if(!name||handle.length<3){authFeedback('Enter a display name and a username with at least 3 letters or numbers.');return;}
+ }
+ const form=$('#auth-form'),submit=$('#auth-submit'),toggle=$('#auth-toggle');
+ if(submit.disabled)return;
+ clearAuthFeedback();
+ submit.disabled=true;toggle.disabled=true;form.setAttribute('aria-busy','true');
+ submit.textContent=state.authMode==='signup'?'Creating account…':'Signing in…';
+ try{
+  if(live){
+   let data,error;
+   if(state.authMode==='signup'){
+    const name=$('#signup-name').value.trim(),handle=safeHandle($('#signup-handle').value);
+    ({data,error}=await supabase.auth.signUp({email,password,options:{data:{display_name:name,username:handle}}}));
+   }else{
+    ({data,error}=await supabase.auth.signInWithPassword({email,password}));
+   }
+   if(error){authFeedback(error.message||'Could not complete your request. Please try again.');return;}
+   setSavedEmail(email);
+   $('#auth-dialog').close();
+   if(state.authMode==='signup'){
+    if(data.session)await setSession(data.session);else notice('Check your email to confirm your account, then sign in.','success');
+   }else await setSession(data.session);
+  }else{
+   if(state.authMode==='signup'){
+    const name=$('#signup-name').value.trim(),handle=safeHandle($('#signup-handle').value);
+    state.user={id:uid(),email,app_metadata:{}};state.profile={id:state.user.id,display_name:name,username:handle,bio:'',created_at:new Date().toISOString()};state.demo.profile=state.profile;state.profiles.set(state.profile.id,state.profile);saveDemo();
+   }else if(state.demo.profile){state.user={id:state.demo.profile.id,email,app_metadata:{}};state.profile=state.demo.profile;}
+   else{notice('Create a local demo profile first. No real account is created in demo mode.','error');$('#auth-toggle').click();return;}
+   $('#auth-dialog').close();renderAuth();await refresh();notice('Local demo only: this profile is stored in this browser, not shared online.','success');
+  }
+ }catch(err){
+  console.error('Ethiogram authentication request failed:',err);
+  const message=err?.message&&typeof err.message==='string'?'Sign-in could not reach the service: '+err.message:'Could not complete sign-in. Check your connection and try again.';
+  authFeedback(message);
+ }finally{
+  submit.disabled=false;toggle.disabled=false;form.removeAttribute('aria-busy');
+  submit.textContent=state.authMode==='signup'?'Create account':'Sign in';
+ }
+}
+async function createPost(e){
+ e.preventDefault();if(!guard())return;const body=$('#post-text').value.trim(),file=$('#post-media').files[0];if(!body&&!file){notice('Write something or choose a photo/video.','error');return;}
+ if(!live){notice('Photo/video uploads need the connected public backend; local demo mode cannot publish files.','error');return;}
+ let mediaPath=null;try{if(file)mediaPath=await uploadPublicMedia(file,'post');const mediaType=file?(file.type.startsWith('video/')?'video':'image'):null;const {error}=await supabase.from('posts').insert({author_id:state.user.id,body,media_path:mediaPath,media_type:mediaType});if(error){if(mediaPath)await removeOwnedMedia(mediaPath);notice(error.message,'error');return;}}catch(err){if(mediaPath)await removeOwnedMedia(mediaPath);notice(err.message||'Media upload failed.','error');return;}
+ $('#post-text').value='';clearPostMedia();await refresh();notice('Your post is live.','success');
+}
+async function saveProfile(e){
+ e.preventDefault();if(!guard())return;const profile={display_name:$('#profile-name').value.trim(),username:safeHandle($('#profile-handle').value),bio:$('#profile-bio').value.trim()};const avatarFile=$('#profile-avatar-file').files[0];if(!profile.display_name||profile.username.length<3){notice('Add a name and a username with at least 3 characters.','error');return;}
+ if(avatarFile&&!live){notice('Profile photo uploads need the connected public backend.','error');return;}
+ if(live){let newAvatar=null;try{if(avatarFile)newAvatar=await uploadPublicMedia(avatarFile,'avatar');const payload=newAvatar?{...profile,avatar_path:newAvatar}:profile;const {error}=await supabase.from('profiles').update(payload).eq('id',state.user.id);if(error){if(newAvatar)await removeOwnedMedia(newAvatar);notice(error.message,'error');return;}const oldAvatar=state.profile?.avatar_path;if(newAvatar&&oldAvatar&&oldAvatar!==newAvatar)await removeOwnedMedia(oldAvatar);}catch(err){if(newAvatar)await removeOwnedMedia(newAvatar);notice(err.message||'Profile photo upload failed.','error');return;}}
+ else{state.profile={...state.profile,...profile};state.demo.profile=state.profile;state.profiles.set(state.profile.id,state.profile);saveDemo();}
+ $('#profile-avatar-file').value='';$('#avatar-file-label').textContent='Choose profile photo';$('#remove-avatar-photo').hidden=true;if(state.avatarPreviewUrl){URL.revokeObjectURL(state.avatarPreviewUrl);state.avatarPreviewUrl=null;}await loadProfile();await refresh();notice('Profile saved.','success');
+}
+async function toggleFollow(id){if(!guard())return;if(id===state.user.id)return;if(live){const exists=state.following.has(id);const res=exists?await supabase.from('follows').delete().eq('follower_id',state.user.id).eq('followed_id',id):await supabase.from('follows').insert({follower_id:state.user.id,followed_id:id});if(res.error){notice(res.error.message,'error');return;}}else{const i=state.demo.follows.findIndex(x=>x.follower_id===state.user.id&&x.followed_id===id);if(i>=0)state.demo.follows.splice(i,1);else state.demo.follows.push({follower_id:state.user.id,followed_id:id});saveDemo();}await refresh();}
+async function toggleLike(id){if(!guard())return;if(live){const exists=await supabase.from('likes').select('post_id').eq('post_id',id).eq('user_id',state.user.id).maybeSingle();if(exists.error){notice(exists.error.message,'error');return;}const res=exists.data?await supabase.from('likes').delete().eq('post_id',id).eq('user_id',state.user.id):await supabase.from('likes').insert({post_id:id,user_id:state.user.id});if(res.error){notice(res.error.message,'error');return;}}else{const i=state.demo.likes.findIndex(x=>x.post_id===id&&x.user_id===state.user.id);if(i>=0)state.demo.likes.splice(i,1);else state.demo.likes.push({post_id:id,user_id:state.user.id});saveDemo();}await refresh();}
+async function addComment(form){
+ if(!guard())return;
+ const input=form.elements.namedItem('comment'),submit=form.querySelector('button[type=submit]');
+ const postId=form.dataset.post,body=String(new FormData(form).get('comment')||'').trim(),parentId=form.dataset.parent||null;
+ if(!body)return;
+ if(submit?.disabled)return;
+ const originalLabel=submit?.textContent||'Send';
+ if(submit){submit.disabled=true;submit.textContent='Sending…';}
+ form.setAttribute('aria-busy','true');
+ let posted=false;
+ try{
+  if(live){
+   const {error}=await supabase.from('comments').insert({post_id:postId,author_id:state.user.id,body,parent_comment_id:parentId});
+   if(error)throw error;
+  }else{
+   state.demo.comments.push({id:uid(),post_id:postId,author_id:state.user.id,body,parent_comment_id:parentId,created_at:new Date().toISOString(),edited_at:null});
+   saveDemo();
+  }
+  posted=true;
+  if(input)input.value='';
+  try{await refresh();notice('Comment posted.','success');}
+  catch(refreshError){console.error('Ethiogram comment refresh failed after accepted insert:',refreshError);notice('Your comment was submitted, but the feed could not refresh. Reload to see it.','error');}
+ }catch(err){
+  console.error('Ethiogram comment insert failed:',err);
+  const reason=typeof err?.message==='string'&&err.message.trim()?` ${err.message.trim()}`:'';
+  notice(`Comment wasn’t posted.${reason}`,'error');
+ }finally{
+  form.removeAttribute('aria-busy');
+  if(submit){submit.disabled=false;submit.textContent=originalLabel;}
+  if(!posted&&input)input.focus({preventScroll:true});
+ }
+}
+async function editComment(form){
+ if(!guard())return;const id=form.dataset.id,body=String(new FormData(form).get('comment')||'').trim();if(!body)return;
+ if(live){const {error}=await supabase.from('comments').update({body,edited_at:new Date().toISOString()}).eq('id',id).eq('author_id',state.user.id);if(error){notice(error.message,'error');return;}}
+ else {const row=state.demo.comments.find(c=>c.id===id&&c.author_id===state.user.id);if(!row)return;row.body=body;row.edited_at=new Date().toISOString();saveDemo();}
+ await refresh();
+}
+async function toggleCommentReaction(id,reaction){
+ if(!guard())return;
+ if(live){const {error}=await supabase.rpc('toggle_comment_reaction',{p_comment_id:id,p_reaction:reaction});if(error){notice(error.message,'error');return;}}
+ else {state.demo.commentReactions=state.demo.commentReactions||[];const i=state.demo.commentReactions.findIndex(r=>r.comment_id===id&&r.user_id===state.user.id&&r.reaction===reaction);if(i>=0)state.demo.commentReactions.splice(i,1);else state.demo.commentReactions.push({comment_id:id,user_id:state.user.id,reaction});saveDemo();}
+ await refresh();
+}
+async function showPostLikers(postId){
+ if(!guard())return;const dialog=$('#likers-dialog'),list=$('#likers-list');if(!dialog||!list)return;list.innerHTML='<div class="empty-state">Loading…</div>';dialog.showModal();
+ let rows=[];if(live){const {data,error}=await supabase.rpc('get_post_likers',{p_post_id:postId});if(error){list.innerHTML='<div class="empty-state">Couldn’t load likes right now.</div>';return;}rows=data||[];}else rows=state.demo.likes.filter(l=>l.post_id===postId).map(l=>{const p=profileOf(l.user_id);return {user_id:l.user_id,display_name:p.display_name,username:p.username};});if(!rows.length){list.innerHTML='<div class="empty-state">No visible likes yet.</div>';return;}
+ list.innerHTML=rows.map(user=>`<button type="button" class="liker-row" data-action="open-profile" data-id="${escapeHtml(user.user_id)}"><span class="avatar">${escapeHtml(initials({display_name:user.display_name,username:user.username}))}</span><span><strong>${escapeHtml(user.display_name||user.username||'Member')}</strong><span class="author-handle">@${escapeHtml(user.username||'member')}</span></span></button>`).join('');
+}
+async function deletePost(id){if(live){const mediaPath=state.posts.find(p=>p.id===id)?.media_path;const {error}=await supabase.from('posts').delete().eq('id',id).eq('author_id',state.user.id);if(error){notice(error.message,'error');return;}if(mediaPath)await removeOwnedMedia(mediaPath);}else{state.demo.posts=state.demo.posts.filter(p=>p.id!==id);state.demo.comments=state.demo.comments.filter(c=>c.post_id!==id);state.demo.likes=state.demo.likes.filter(l=>l.post_id!==id);saveDemo();}await refresh();}
+async function deleteComment(id){if(live){const {error}=await supabase.from('comments').delete().eq('id',id).eq('author_id',state.user.id);if(error){notice(error.message,'error');return;}}else{const removed=state.demo.comments.find(c=>c.id===id);state.demo.comments=state.demo.comments.filter(c=>c.id!==id);if(removed)state.demo.comments.forEach(c=>{if(c.parent_comment_id===id)c.parent_comment_id=removed.parent_comment_id||null;});state.demo.commentReactions=(state.demo.commentReactions||[]).filter(r=>r.comment_id!==id);saveDemo();}await refresh();}
+async function toggleBlock(id){if(!guard())return;if(id===state.user.id)return;if(live){const exists=state.blocked.has(id);const res=exists?await supabase.from('blocks').delete().eq('blocker_id',state.user.id).eq('blocked_id',id):await supabase.from('blocks').insert({blocker_id:state.user.id,blocked_id:id});if(res.error){notice(res.error.message,'error');return;}}else{const i=state.demo.blocks.findIndex(x=>x.blocker_id===state.user.id&&x.blocked_id===id);if(i>=0)state.demo.blocks.splice(i,1);else state.demo.blocks.push({blocker_id:state.user.id,blocked_id:id});saveDemo();}await refresh();notice(state.blocked.has(id)?'Account blocked.':'Account unblocked.','success');}
+function reportPost(id,type='post'){if(!guard())return;state.reportPost=id;state.reportType=type;$('#report-form').reset();const titles={post:'Report this post',profile:'Report this account',comment:'Report this comment'};$('#report-dialog-title').textContent=titles[type]||'Report this content';$('#report-help').textContent=type==='profile'?'Tell moderators what concerns you. Reports are private to you and moderators; submitting one does not automatically remove an account.':'Tell moderators what needs review. Reports are private to you and moderators; submitting one does not automatically remove content.';$('#report-dialog').showModal();}
+async function submitReport(e){e.preventDefault();if(!guard())return;const payload={reporter_id:state.user.id,target_type:state.reportType,target_id:state.reportPost,reason:$('#report-reason').value,details:$('#report-details').value.trim()};if(live){const {error}=await supabase.from('reports').insert(payload);if(error){notice(error.message,'error');return;}}else{state.demo.reports.unshift({...payload,id:uid(),status:'new',created_at:new Date().toISOString()});saveDemo();}$('#report-dialog').close();await renderSafety();notice('Report sent for moderator review.','success');}
+async function moderate(action,id){if(!currentModerator()){notice('Moderator access is required.','error');return;}if(live){let res;if(action==='hide-post')res=await supabase.from('posts').update({moderation_hidden:true}).eq('id',id);else res=await supabase.from('reports').update({status:'resolved',resolved_at:new Date().toISOString(),resolved_by:state.user.id}).eq('id',id);if(res.error){notice(res.error.message,'error');return;}}else{if(action==='hide-post'){const p=state.demo.posts.find(x=>x.id===id);if(p)p.moderation_hidden=true;}else{const r=state.demo.reports.find(x=>x.id===id);if(r)r.status='resolved';}saveDemo();}await refresh();await renderModeration();notice('Moderation update saved.','success');}
+function badgeText(count){return count>99?'99+':String(count);}
+function updateBadges(){
+ for(const el of $$('.notification-badge')){const n=state.notificationCount;el.hidden=!(Number.isFinite(n)&&n>0);if(!el.hidden)el.textContent=badgeText(n);}
+ for(const el of $$('.message-badge')){const n=state.unreadDmCount;el.hidden=!(Number.isFinite(n)&&n>0);if(!el.hidden)el.textContent=badgeText(n);}
+ for(const button of $$('[data-view="notifications"]'))button.setAttribute('aria-label',Number.isFinite(state.notificationCount)&&state.notificationCount>0?`Notifications, ${state.notificationCount} unread`:'Notifications');
+ for(const button of $$('[data-view="messages"]'))button.setAttribute('aria-label',Number.isFinite(state.unreadDmCount)&&state.unreadDmCount>0?`Messages, ${state.unreadDmCount} unread`:'Messages');
+}
+async function refreshBadgeCounts(){
+ if(!live||!state.user){state.notificationCount=0;state.unreadDmCount=0;updateBadges();return;}
+ if(state.badgeRefreshBusy)return;state.badgeRefreshBusy=true;
+ try{
+  const [notifications,dm]=await Promise.all([
+   supabase.from('notifications').select('id',{count:'exact',head:true}).eq('recipient_id',state.user.id).is('read_at',null),
+   supabase.rpc('unread_direct_message_count')
+  ]);
+  state.notificationCount=notifications.error?null:Number(notifications.count||0);
+  state.unreadDmCount=dm.error?null:Number(dm.data||0);
+ }catch(error){state.notificationCount=null;state.unreadDmCount=null;console.warn('Ethiogram activity counts unavailable:',error?.message||error);}
+ finally{state.badgeRefreshBusy=false;updateBadges();}
+}
+function startBadgeRefresh(){
+ if(state.badgeTimer)return;
+ state.badgeTimer=setInterval(()=>{if(document.visibilityState==='visible')refreshBadgeCounts();},30000);
+ state.dmInboxRefreshTimer=setInterval(()=>{if(state.screen==='messages'&&!state.dmPeerId&&navigator.onLine&&document.visibilityState==='visible')renderMessages({refresh:true});},12000);
+ window.addEventListener('focus',()=>{refreshBadgeCounts();if(state.screen==='messages'){if(state.dmPeerId)refreshConversationNow();else renderMessages();}});
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){refreshBadgeCounts();if(state.screen==='messages'&&state.dmPeerId)refreshConversationNow();else if(state.screen==='messages')renderMessages({refresh:true});}else if(state.dmPeerId)stopConversationLive(true);});
+ window.addEventListener('online',()=>{if(state.screen==='messages'){if(state.dmPeerId){stopConversationLive(false);startConversationLive(state.dmPeerId);refreshConversationNow();}else renderMessages({refresh:true});}});
+ window.addEventListener('offline',()=>{stopConversationLive(false);updatePeerStatus('Offline');});
+}
+function notificationLabel(row){return ({like:'liked your post',comment:'commented on your post',follow:'started following you',message:'sent you a message',missed_call:'missed your audio call'})[row.event_type]||'sent you an update';}
+async function renderNotifications(){
+ const host=$('#notification-list');if(!host)return;
+ if(!signed()){host.innerHTML='<div class="empty-state"><strong>Sign in to see notifications</strong>Likes, comments, follows and messages will appear here.</div>';return;}
+ if(!live){host.innerHTML='<div class="empty-state"><strong>Notifications need the connected site</strong>This preview does not receive live community activity.</div>';return;}
+ host.innerHTML='<div class="empty-state">Loading your notifications…</div>';
+ const {data,error}=await supabase.from('notifications').select('id,actor_id,event_type,post_id,comment_id,message_id,created_at,read_at').eq('recipient_id',state.user.id).order('created_at',{ascending:false}).limit(100);
+ if(error){host.innerHTML='<div class="empty-state"><strong>Notifications are not ready yet</strong>The notification database migration must be applied to this Ethiogram project.</div>';return;}
+ state.notifications=data||[];
+ const actorIds=[...new Set(state.notifications.map(n=>n.actor_id).filter(Boolean).filter(id=>!state.profiles.has(id)))];
+ if(actorIds.length){const {data:profiles}=await supabase.from('profiles').select('id,display_name,username,avatar_path,created_at').in('id',actorIds);(profiles||[]).forEach(p=>state.profiles.set(p.id,p));}
+ if(!state.notifications.length){host.innerHTML='<div class="empty-state"><strong>You’re all caught up</strong>New likes, comments, followers and messages will show up here.</div>';return;}
+ host.innerHTML=state.notifications.map(n=>{const actor=profileOf(n.actor_id),label=notificationLabel(n),unread=!n.read_at;return `<button type="button" class="notification-item ${unread?'unread':''}" data-action="open-notification" data-id="${escapeHtml(n.id)}"><span class="notification-avatar">${avatarMarkup(actor)}</span><span class="notification-copy"><strong>${escapeHtml(actor.display_name||actor.username||'A member')}</strong> ${escapeHtml(label)}<time>${escapeHtml(stamp(n.created_at))}</time></span>${unread?'<span class="inbox-unread-count" aria-label="Unread">•</span>':''}</button>`;}).join('');
+}
+async function markNotificationRead(id){
+ const row=state.notifications.find(n=>n.id===id);if(!row||row.read_at)return;
+ const readAt=new Date().toISOString();const {error}=await supabase.from('notifications').update({read_at:readAt}).eq('id',id).eq('recipient_id',state.user.id).is('read_at',null);
+ if(error){notice('Could not mark this notification as read.','error');return;}
+ row.read_at=readAt;await refreshBadgeCounts();
+}
+async function openNotification(id){
+ const row=state.notifications.find(n=>n.id===id);if(!row)return;await markNotificationRead(id);
+ if(row.event_type==='message'&&row.actor_id){openDirectMessage(row.actor_id);return;}if(row.event_type==='missed_call'){nav('calls');return;}
+ if(row.event_type==='follow'&&row.actor_id){openPublicProfile(row.actor_id);return;}
+ nav('feed');if(row.post_id){requestAnimationFrame(()=>{const card=$(`[data-post="${CSS.escape(row.post_id)}"]`);card?.scrollIntoView({behavior:'smooth',block:'center'});});}
+}
+
+async function fetchDirectMessages(){
+ if(!live||!state.user){state.dmRows=[];return;}
+ const {data,error}=await supabase.from('direct_messages').select('id,sender_id,recipient_id,body,created_at').order('created_at',{ascending:false}).limit(200);
+ if(error){notice('Could not load private messages: '+error.message,'error');return;}
+ state.dmRows=data||[];
+ const reads=await supabase.from('direct_message_reads').select('peer_id,last_read_at').eq('user_id',state.user.id);
+ state.dmReadAt=new Map((reads.data||[]).map(r=>[r.peer_id,r.last_read_at]));
+ const peerIds=[...new Set(state.dmRows.flatMap(r=>[r.sender_id,r.recipient_id]).filter(id=>id!==state.user.id&&!state.profiles.has(id)))];
+ if(peerIds.length){const res=await supabase.from('profiles').select('id,display_name,username,bio,avatar_path,created_at,is_verified,role,last_seen_at').in('id',peerIds);(res.data||[]).forEach(p=>state.profiles.set(p.id,p));}
+}
+function directPeer(row){return row.sender_id===state.user?.id?row.recipient_id:row.sender_id;}
+function isMessageUnread(row,peerId){if(!row||row.sender_id!==peerId||row.recipient_id!==state.user?.id)return false;const lastRead=state.dmReadAt.get(peerId);return !lastRead||new Date(row.created_at)>new Date(lastRead);}
+function unreadIncomingCount(peerId){return state.dmRows.filter(row=>isMessageUnread(row,peerId)).length;}
+function renderInbox(){
+ const host=$('#message-inbox-list');if(!host)return;
+ if(!signed()){host.innerHTML='<div class="empty-state"><strong>Sign in to message</strong>Private conversations are available to signed-in members.</div>';return;}
+ if(!live){host.innerHTML='<div class="empty-state"><strong>Connect to use messages</strong>This preview does not send or store messages online.</div>';return;}
+ const latest=new Map();for(const row of state.dmRows){const peer=directPeer(row);if(peer!==state.user.id&&!state.blocked.has(peer)&&!state.blockedBy.has(peer)&&!latest.has(peer))latest.set(peer,row);}
+ const query=(state.dmQuery||'').trim().toLowerCase();
+ const chats=[...latest.entries()].filter(([peer,row])=>{const profile=profileOf(peer);return !query||`${profile.display_name||''} ${profile.username||''} ${row.body||''}`.toLowerCase().includes(query);});
+ if(!chats.length){host.innerHTML=query?'<div class="empty-state"><strong>No matching chats</strong>Try another name or message.</div>':'<div class="empty-state"><strong>No conversations yet</strong></div>';return;}
+ host.innerHTML=chats.map(([peer,row])=>{const p=profileOf(peer),preview=`${row.sender_id===state.user.id?'You: ':''}${isVoiceMessage(row.body)?'Voice message':(row.body||'')}`,unread=unreadIncomingCount(peer);return `<button class="inbox-item ${state.dmPeerId===peer?'active':''} ${unread?'unread':''}" data-action="open-message" data-id="${escapeHtml(peer)}" aria-current="${state.dmPeerId===peer?'true':'false'}"><span class="inbox-avatar">${avatarMarkup(p)}<i class="inbox-presence-dot" aria-hidden="true"></i></span><span class="inbox-copy"><strong>${escapeHtml(p.display_name||p.username||'Member')}</strong><span class="inbox-preview">${escapeHtml(preview)}</span></span>${unread?`<span class="inbox-unread-count" aria-label="${unread} unread">${badgeText(unread)}</span>`:''}<time>${escapeHtml(stamp(row.created_at))}</time></button>`;}).join('');
+}
+async function markPeerMessagesRead(peerId){if(!live||!state.user||!peerId||peerId===state.user.id)return;const hasUnread=state.dmRows.some(row=>isMessageUnread(row,peerId));if(!hasUnread)return;const {data,error}=await supabase.rpc('mark_direct_messages_read',{p_peer_id:peerId});if(error){console.warn('Ethiogram read receipt not available:',error.message);return;}if(data)state.dmReadAt.set(peerId,data);await refreshBadgeCounts();}
+function rememberMessageScroll(){const list=$('#message-list'),peer=state.dmPeerId;if(!list||!peer)return;const nearBottom=list.scrollHeight-list.scrollTop-list.clientHeight<72;state.dmScrollByPeer.set(peer,{top:list.scrollTop,nearBottom});}
+function updatePeerStatus(text){const el=$('#peer-status');if(el)el.textContent=text;const dot=$('.thread-identity .peer-status-dot');if(dot)dot.classList.toggle('online',state.dmPresenceOnline);}
+function updateLiveIndicators(){
+ const channel=state.dmChannel,peer=state.dmPeerId;if(!channel||!peer)return;
+ const presence=channel.presenceState?.()||{},entries=presence[peer]||[];
+ state.dmPresenceOnline=entries.length>0;
+ state.dmTyping=entries.some(entry=>entry?.typing===true);
+ const when=state.peerLastSeen?new Date(state.peerLastSeen):null;
+ const label=state.dmPresenceOnline?'Online':state.dmTyping?'Typing…':when&&!Number.isNaN(when.valueOf())?`Last seen ${relativeTime(when)}`:'Status unavailable';
+ updatePeerStatus(label);
+ const indicator=$('#typing-indicator');if(indicator){indicator.textContent=state.dmTyping?'typing…':'';indicator.hidden=!state.dmTyping;}
+ for(const id of new Set(state.dmRows.map(directPeer))){const item=document.querySelector(`.inbox-item[data-id="${CSS.escape(id)}"] .inbox-presence-dot`);if(item)item.classList.toggle('online',id===peer&&state.dmPresenceOnline);}
+}
+function relativeTime(date){const seconds=Math.max(0,Math.floor((Date.now()-date.getTime())/1000));if(seconds<60)return 'just now';const minutes=Math.floor(seconds/60);if(minutes<60)return `${minutes}m ago`;const hours=Math.floor(minutes/60);if(hours<24)return `${hours}h ago`;return `${Math.floor(hours/24)}d ago`;}
+async function touchPeerPresence(peerId){if(!live||!state.user||!peerId||peerId===state.user.id||!navigator.onLine)return;const {error}=await supabase.rpc('touch_direct_message_presence',{p_peer_id:peerId});if(error)console.warn('Chat presence heartbeat unavailable:',error.message);}
+async function refreshPeerLastSeen(peerId){if(!live||!state.user||!peerId)return;const {data,error}=await supabase.rpc('get_direct_message_peer_last_seen',{p_peer_id:peerId});if(!error)state.peerLastSeen=data||null;}
+async function handleTypingInput(){
+ if(!state.dmChannel||!state.dmPeerId||!navigator.onLine)return;
+ const now=Date.now();if(now-state.dmLastTypingSent>650){state.dmLastTypingSent=now;state.dmChannel.track({typing:true,seen_at:new Date().toISOString()}).catch(()=>{});}
+ clearTimeout(state.dmTypingTimer);state.dmTypingTimer=setTimeout(()=>{if(state.dmChannel)state.dmChannel.track({typing:false,seen_at:new Date().toISOString()}).catch(()=>{});},1700);
+}
+function stopConversationLive(touchLastSeen=false){
+ const peer=state.dmPeerId,channel=state.dmChannel;clearInterval(state.dmStatusTimer);clearInterval(state.dmRefreshTimer);clearTimeout(state.dmTypingTimer);state.dmStatusTimer=null;state.dmRefreshTimer=null;state.dmChannel=null;state.dmChannelKey=null;state.dmPresenceOnline=false;state.dmTyping=false;state.peerLastSeen=null;
+ if(touchLastSeen&&peer)touchPeerPresence(peer);
+ if(channel){try{channel.track({typing:false}).catch(()=>{});supabase.removeChannel(channel);}catch{}}
+}
+function startConversationLive(peerId){
+ if(!live||!state.user||!peerId||peerId===state.user.id||!navigator.onLine)return;
+ // Only subscribe after a real conversation exists. New chats become eligible immediately after their first sent message.
+ if(!state.dmRows.some(row=>directPeer(row)===peerId))return;
+ const key=[state.user.id,peerId].sort().join(':');if(state.dmChannelKey===key&&state.dmChannel)return;
+ stopConversationLive(false);state.dmChannelKey=key;
+ const topic=`ethiogram:dm:${key}`;
+ const channel=supabase.channel(topic,{config:{private:true,presence:{key:state.user.id}}});state.dmChannel=channel;
+ channel.on('presence',{event:'sync'},()=>updateLiveIndicators());
+ channel.on('broadcast',{event:'call-signal'},({payload})=>handleVoiceCallSignal(payload,peerId));
+ channel.on('postgres_changes',{event:'*',schema:'public',table:'direct_messages',filter:`recipient_id=eq.${state.user.id}`},()=>refreshConversationNow());
+ channel.on('postgres_changes',{event:'*',schema:'public',table:'direct_messages',filter:`sender_id=eq.${state.user.id}`},()=>refreshConversationNow());
+ channel.subscribe(async status=>{
+  if(status==='SUBSCRIBED'){await channel.track({typing:false,seen_at:new Date().toISOString()});await touchPeerPresence(peerId);await refreshPeerLastSeen(peerId);updateLiveIndicators();}
+  else if(['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(status)){if(callIsActive())endVoiceCall('failed','Connection lost. Reopen the chat and try again.',false);state.dmPresenceOnline=false;state.dmTyping=false;state.dmChannel=null;state.dmChannelKey=null;updatePeerStatus('Reconnecting…');try{supabase.removeChannel(channel);}catch{}setTimeout(()=>{if(state.screen==='messages'&&state.dmPeerId===peerId)startConversationLive(peerId);},2500);}
+ });
+ state.dmStatusTimer=setInterval(async()=>{if(state.screen!=='messages'||state.dmPeerId!==peerId)return;if(navigator.onLine&&document.visibilityState==='visible'){await touchPeerPresence(peerId);await refreshPeerLastSeen(peerId);updateLiveIndicators();}},30000);
+ state.dmRefreshTimer=setInterval(()=>{if(state.screen==='messages'&&state.dmPeerId===peerId&&navigator.onLine&&document.visibilityState==='visible')refreshConversationNow();},12000);
+}
+const CALL_STATES_ACTIVE=new Set(['outgoing','incoming','connecting','connected']);
+function callIsActive(){return CALL_STATES_ACTIVE.has(state.callState);}
+// v59: flatten call video — no center frame/oval. Force rectangle fullscreen,
+// hide avatar circle, pin zoom badge top-left. Runs on every panel show/layout.
+function flattenCallVideoFrame(){
+  try{
+    const panel=document.querySelector('#voice-call-panel');
+    if(!panel)return;
+    ['#voice-call-local-video','#voice-call-remote-video'].forEach(sel=>{
+      try{
+        const v=document.querySelector(sel);
+        if(!v)return;
+        v.style.borderRadius='0';
+        v.style.clipPath='none';
+        v.style.webkitClipPath='none';
+        v.style.webkitMask='none';
+        v.style.mask='none';
+        v.style.boxShadow='none';
+        v.style.overflow='hidden';
+      }catch{}
+    });
+    try{
+      const av=document.querySelector('.voice-call-avatar');
+      if(av){
+        const anyVideo=panel.classList.contains('is-video')||!!(state.callVideoOn||state.callRemoteVideoOn);
+        if(anyVideo){av.style.display='none';av.style.opacity='0';av.style.visibility='hidden';av.style.pointerEvents='none';}
+        else{av.style.display='';av.style.opacity='';av.style.visibility='';av.style.pointerEvents='';}
+      }
+    }catch{}
+    try{
+      const z=document.querySelector('#voice-call-zoom');
+      if(z&&!z.hidden){
+        z.style.position='absolute';
+        z.style.top='calc(112px + env(safe-area-inset-top))';
+        z.style.left='12px';
+        z.style.right='auto';
+        z.style.bottom='auto';
+        z.style.width='auto';
+        z.style.height='auto';
+        z.style.zIndex='8';
+      }
+    }catch{}
+  }catch{}
+}
+function showCallPanel(label,detail=''){
+ const panel=$('#voice-call-panel');if(!panel)return;panel.hidden=false;document.body.classList.add('call-active');
+ try{$('#voice-call-state').textContent=label;$('#voice-call-detail').textContent=detail;}catch{}
+ const peer=state.callPeerId?profileOf(state.callPeerId):null;
+ try{$('#voice-call-person').textContent=peer?.display_name||peer?.username||'Private audio call';}catch{}
+ try{$('#voice-call-initials').textContent=peer?initials(peer):'☎';}catch{}
+ try{const img=$('#voice-call-avatar-img');if(img){const url=peer&&peer.avatar_path?publicMediaUrl(peer.avatar_path):'';img.src=url||'';img.hidden=!url;if(url)$('#voice-call-initials').style.display='none';else $('#voice-call-initials').style.display='';}}catch{}
+ const ICONS={mic:'<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4"/></svg>',micOff:'<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4M3 3l18 18"/></svg>',speaker:'<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>',video:'<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m22 8-6 4 6 4V8Z"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg>',switch:'<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M21 3l-6 6M8 21H3v-5M3 21l6-6"/><path d="M15 7 3 19M9 17l12-12"/></svg>',swap:'<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3 4 7l4 4M4 7h16M16 21l4-4-4-4M20 17H4"/></svg>',phoneUp:'<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.6 3.5 9 3c.6-.1 1.2.2 1.4.8l1.2 3c.2.5 0 1.1-.4 1.5l-1.5 1.2a14.6 14.6 0 0 0 5.8 5.8l1.2-1.5c.4-.4 1-.6 1.5-.4l3 1.2c.6.2.9.8.8 1.4l-.5 2.4c-.1.7-.8 1.2-1.5 1.2C10.6 19.6 4.4 13.4 4.4 5c0-.7.5-1.4 1.2-1.5Z"/></svg>',phoneDown:'<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.6 3.5 9 3c.6-.1 1.2.2 1.4.8l1.2 3c.2.5 0 1.1-.4 1.5l-1.5 1.2a14.6 14.6 0 0 0 5.8 5.8l1.2-1.5c.4-.4 1-.6 1.5-.4l3 1.2c.6.2.9.8.8 1.4l-.5 2.4c-.1.7-.8 1.2-1.5 1.2C10.6 19.6 4.4 13.4 4.4 5c0-.7.5-1.4 1.2-1.5Z"/></svg>'};
+ const q=s=>panel.querySelector(s);
+ const setIc=(btn,ic,lbl,pressed)=>{try{const s=btn?.querySelector('.call-ic');if(s)s.innerHTML=ICONS[ic]||'';const l=btn?.querySelector('.call-lbl');if(l)l.textContent=lbl;if(btn)btn.setAttribute('aria-pressed',String(!!pressed));if(btn)btn.classList.toggle('is-on',!!pressed&&pressed!==null);}catch{}};
+ const mute=q('[data-action="toggle-call-mute"]'),end=q('[data-action="end-call"]'),spk=q('[data-action="toggle-call-speaker"]'),vid=q('[data-action="toggle-call-video"]'),acc=q('[data-action="accept-call"]'),dec=q('[data-action="decline-call"]'),swc=q('[data-action="switch-call-camera"]'),swp=q('[data-action="swap-call-view"]');
+ const isIncoming=state.callState==='incoming';
+ if(acc){acc.hidden=!isIncoming;setIc(acc,'phoneUp','Accept',null);acc.setAttribute('aria-label','Accept call');}
+ if(dec){dec.hidden=!isIncoming;setIc(dec,'phoneDown','Decline',null);dec.setAttribute('aria-label','Decline call');}
+ const inCall=['connecting','connected'].includes(state.callState);
+ const showControls=callIsActive()&&!isIncoming;
+ if(mute){mute.hidden=!showControls;setIc(mute,state.callMuted?'micOff':'mic',state.callMuted?'Unmute':'Mute',state.callMuted);mute.setAttribute('aria-label',state.callMuted?'Unmute microphone':'Mute microphone');}
+ if(spk){spk.hidden=!showControls;const on=state.callSpeaker!==false;setIc(spk,'speaker',on?'Speaker':'Earpiece',on);spk.setAttribute('aria-label',on?'Speaker on':'Speaker off');}
+ if(vid){vid.hidden=!showControls;setIc(vid,'video',state.callVideoOn?'Video off':'Video',state.callVideoOn);vid.setAttribute('aria-label',state.callVideoOn?'Turn video off':'Turn video on');} const _showVideoTools=showControls; if(swc){swc.hidden=!_showVideoTools;setIc(swc,'switch',state.callCamFacing==='environment'?'Front':'Rear',state.callCamFacing==='environment');swc.setAttribute('aria-label','Switch camera');} if(swp){swp.hidden=!_showVideoTools;setIc(swp,'swap','Swap',state.callVideoSwapped);swp.setAttribute('aria-label','Swap video view');} try{updateCallZoomUI();}catch{}
+ if(end){end.hidden=!callIsActive()||isIncoming;const txt=['outgoing','connecting'].includes(state.callState)?'Cancel call':'End call';setIc(end,'phoneDown',txt,null);end.setAttribute('aria-label',txt);}
+ panel.classList.toggle('is-incoming',isIncoming);
+ panel.classList.toggle('is-connected',state.callState==='connected');
+ panel.classList.toggle('is-ringing',state.callState==='outgoing');
+ panel.classList.toggle('is-video',!!state.callVideoOn); try{updateCallVideoLayout();}catch{}
+ try{const lv=$('#voice-call-local-video');if(lv&&!state.callVideoOn)lv.hidden=true;const rv=$('#voice-call-remote-video');if(rv&&!state.callRemoteStream?.getVideoTracks?.().length)rv.hidden=true;}catch{}
+ try{const f=isIncoming&&acc?acc:(end&&!end.hidden?end:acc);if(f&&f.offsetParent!==null)f.focus({preventScroll:true});}catch{}
+}
+try{flattenCallVideoFrame();}catch{}
+function hideCallPanel(){const panel=$('#voice-call-panel');if(panel)panel.hidden=true;try{document.body.classList.remove('call-active');}catch{}}
+function hideIncomingCallDialog(){const d=$('#voice-call-incoming');if(d?.open)d.close();}
+function ensureCallAudioCtx(){try{if(!state.callRingCtx||state.callRingCtx.state==='closed'){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;state.callRingCtx=new AC();}if(state.callRingCtx.state==='suspended')state.callRingCtx.resume().catch(()=>{});return state.callRingCtx;}catch{return null;}}
+function playCallRingBurst(mode){const ctx=ensureCallAudioCtx();if(!ctx)return;try{const t0=ctx.currentTime+0.02;const master=ctx.createGain();master.gain.value=1;master.connect(ctx.destination);if(mode==='incoming'){[0,0.3].forEach(off=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.value=1180;g.gain.setValueAtTime(0.0001,t0+off);g.gain.exponentialRampToValueAtTime(0.32,t0+off+0.03);g.gain.exponentialRampToValueAtTime(0.0001,t0+off+0.24);o.connect(g);g.connect(master);o.start(t0+off);o.stop(t0+off+0.26);(state.callRingOsc=state.callRingOsc||[]).push(o);});}else{const o1=ctx.createOscillator(),o2=ctx.createOscillator();o1.type='sine';o2.type='sine';o1.frequency.value=440;o2.frequency.value=480;const g=ctx.createGain();g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(0.2,t0+0.06);g.gain.exponentialRampToValueAtTime(0.0001,t0+0.5);o1.connect(g);o2.connect(g);g.connect(master);o1.start(t0);o2.start(t0);o1.stop(t0+0.55);o2.stop(t0+0.55);state.callRingOsc=[o1,o2];}state.callRingMaster=master;}catch{}}
+function startCallRing(mode){try{const _ac=ensureCallAudioCtx();_ac?.resume?.()?.catch?.(()=>{});}catch{} try{window.EthiogramVoice?.enterCallAudio?.();}catch{} if(!['outgoing','incoming'].includes(mode))return;if(state.callState!=='outgoing'&&state.callState!=='incoming'&&state.callState!=='connecting')return;if(state.callRingMode===mode&&state.callRingTimer)return;stopCallRing();state.callRingMode=mode;playCallRingBurst(mode);const gap=mode==='incoming'?1400:2600;state.callRingTimer=setInterval(()=>{if(state.callState!=='outgoing'&&state.callState!=='incoming'&&state.callState!=='connecting'){stopCallRing();return;}playCallRingBurst(state.callRingMode);},gap);}
+function stopCallRing(){try{if(state.callRingTimer){clearInterval(state.callRingTimer);state.callRingTimer=null;}}catch{}try{(state.callRingOsc||[]).forEach(o=>{try{o.stop();}catch{}});}catch{}try{state.callRingMaster?.disconnect?.();}catch{}state.callRingOsc=null;state.callRingMaster=null;state.callRingMode=null;}
+async function requestCallProximity(){try{if(window.EthiogramVoice&&typeof window.EthiogramVoice.setCallProximity==='function'){window.EthiogramVoice.setCallProximity(true,state.callSpeaker!==false,!!state.callVideoOn);state.callProxNative=true;try{const chip=$('#voice-call-prox');if(chip)chip.hidden=true;}catch{}return;}}catch{state.callProxNative=false;}try{if(navigator.wakeLock&&navigator.wakeLock.request){const wl=await navigator.wakeLock.request('screen');state.callWakeLock=wl;try{wl.addEventListener('release',()=>{state.callWakeLock=null;});}catch{}}}catch{}try{const chip=$('#voice-call-prox');if(chip)chip.hidden=false;}catch{}}
+function releaseCallProximity(){try{if(window.EthiogramVoice&&typeof window.EthiogramVoice.setCallProximity==='function')window.EthiogramVoice.setCallProximity(false,false,false);}catch{}try{state.callWakeLock?.release?.();}catch{}state.callWakeLock=null;state.callProxNative=false;try{const chip=$('#voice-call-prox');if(chip)chip.hidden=true;}catch{}}
+async function requestCallCamera(){
+ try{window.EthiogramVoice?.requestCameraPermission?.();}catch{}
+ // v55: wait up to ~5s for the native Android camera dialog to be answered, so the
+ // WebView permission request does not fire while the dialog is still open (that race
+ // left WebView denying the camera -> "No camera was found").
+ try{if(window.EthiogramVoice&&window.EthiogramVoice.isCameraPermissionGranted){for(let _pc=0;_pc<10;_pc++){if(window.EthiogramVoice.isCameraPermissionGranted()==='granted'){await new Promise(_r=>setTimeout(_r,300));return true;}await new Promise(_r=>setTimeout(_r,500));}}}catch{}
+ return false;
+}
+let __callCamInflight=null; // v55: single-flight — call-start + Video tap + Rear toggle must share ONE acquisition
+async function stopAllCallVideoTracks(waitMs){
+  // v58: exhaustive, synchronous stop of EVERY video track we ever hold.
+  // Zombie-camera cause: endVoiceCall early-returns skipped stopCallMedia, and
+  // background/pagehide never released. This now covers:
+  //  - state.callLocalStream video tracks
+  //  - state.callVideoTrack / callVideoRawTrack / callZoomCanvasTrack
+  //  - state.callAudioEnhancedTrack (canvas pipeline shares it)
+  //  - the hidden zoom <video> element's srcObject stream
+  const seen=new Set();
+  const add=t=>{try{if(t&&t.readyState!=='ended'&&!seen.has(t)){seen.add(t);}}catch{}};
+  try{state.callLocalStream?.getVideoTracks?.().forEach(add);}catch{}
+  try{add(state.callVideoTrack);}catch{}
+  try{add(state.callVideoRawTrack);}catch{}
+  try{add(state.callZoomCanvasTrack);}catch{}
+  try{add(state.callAudioEnhancedTrack);}catch{}
+  try{const zv=state.callZoomVidEl;const zs=zv&&zv.srcObject;zs&&zs.getTracks&&zs.getTracks().forEach(add);}catch{}
+  seen.forEach(t=>{try{t.stop();}catch(e){try{console.warn('[v58 cam release]',e&&e.name,e&&e.message);}catch{}}});
+  try{stopCallZoomPipeline();}catch{}
+  try{const lv=$('#voice-call-local-video');if(lv){try{lv.pause&&lv.pause();}catch{}lv.srcObject=null;lv.hidden=true;}}catch{}
+  try{const rv=$('#voice-call-remote-video');if(rv){try{rv.pause&&rv.pause();}catch{}}}catch{}
+  try{state.callVideoTrack=null;state.callVideoRawTrack=null;state.callZoomCanvasTrack=null;state.callVideoOn=false;state.callVideoSender=null;}catch{}
+  if(waitMs)await new Promise(r=>setTimeout(r,waitMs));
+}
+// v58: single entry point for releasing the camera — used by End/Cancel/hangup,
+// visibilitychange/pagehide/beforeunload, native onPause, and the safety watchdog.
+async function releaseAllCallTracks(reason){
+  try{console.warn('[v58 releaseAllCallTracks]',reason||'');}catch{}
+  try{clearTimeout(window.__cameraSafetyTimer);window.__cameraSafetyTimer=null;}catch{}
+  try{await stopAllCallVideoTracks(0);}catch{}
+  // Give Samsung HAL time to drop the camera before we tell WebChrome it's free.
+  // Two-step wait: most devices release in <800ms; final 1500ms covers HAL lag.
+  try{await new Promise(r=>setTimeout(r,900));}catch{}
+  try{await stopAllCallVideoTracks(350);}catch{}
+  try{window.__ethiogramLastCameraRelease=Date.now();}catch{}
+}
+window.__ethiogramStopCamera = function(reason){
+  try{releaseAllCallTracks(reason||'bg');}catch{}
+};
+window.__ethiogramStopCameraSync = function(){
+  // synchronous best-effort stop for pagehide/beforeunload where async may not finish
+  try{
+    const seen=new Set();
+    const add=t=>{try{if(t&&!seen.has(t))seen.add(t);}catch{}};
+    try{state.callLocalStream&&state.callLocalStream.getVideoTracks().forEach(add);}catch{}
+    try{add(state.callVideoTrack);}catch{}
+    try{add(state.callVideoRawTrack);}catch{}
+    try{add(state.callZoomCanvasTrack);}catch{}
+    try{add(state.callAudioEnhancedTrack);}catch{}
+    try{const zv=state.callZoomVidEl;const zs=zv&&zv.srcObject;zs&&zs.getTracks&&zs.getTracks().forEach(add);}catch{}
+    seen.forEach(t=>{try{t.stop();}catch{}});
+    try{stopCallZoomPipeline();}catch{}
+    try{const lv=$('#voice-call-local-video');if(lv){try{lv.pause&&lv.pause();}catch{}lv.srcObject=null;}}catch{}
+  }catch{}
+};
+async function getCallCamera(facing, opts){
+  if(__callCamInflight)return __callCamInflight;
+  const o=opts||{};
+  __callCamInflight=(async()=>{
+  const face=facing||state.callCamFacing||'user';
+  const requireFacing=!!o.requireFacing;
+  const deviceIdHint=o.deviceIdHint||(state.callCamDeviceIds&&state.callCamDeviceIds[face])||null;
+  if(!navigator.mediaDevices?.getUserMedia)throw Error('This browser cannot open the camera. Try a current browser such as Chrome.');
+  await stopAllCallVideoTracks(0);
+  // Enumerate devices BEFORE opening so we can try exact deviceIds (most reliable on Samsung/Galaxy)
+  let enumDevices=[];
+  try{
+    const devs=await navigator.mediaDevices.enumerateDevices();
+    enumDevices=devs.filter(d=>d.kind==='videoinput'&&d.deviceId);
+  }catch{enumDevices=[];}
+  // Order: deviceIdHint first, then label-matching devices, then others
+  const orderedIds=[];
+  const pushId=id=>{if(id&&!orderedIds.includes(id))orderedIds.push(id);};
+  pushId(deviceIdHint);
+  enumDevices.filter(d=>deviceLabelMatchesFacing(d.label,face)).forEach(d=>pushId(d.deviceId));
+  enumDevices.forEach(d=>pushId(d.deviceId));
+  const attempts=[];
+  orderedIds.forEach(id=>attempts.push({video:{deviceId:{exact:id}},audio:false,_did:id}));
+  attempts.push({video:{facingMode:{exact:face}},audio:false});
+  attempts.push({video:{facingMode:{ideal:face}},audio:false});
+  attempts.push({video:{facingMode:{ideal:face},width:{ideal:1280},height:{ideal:720}},audio:false});
+  if(deviceIdHint)attempts.push({video:{deviceId:{ideal:deviceIdHint}},audio:false});
+  attempts.push({video:true,audio:false});
+  let lastErr=null;
+  for(let i=0;i<attempts.length;i++){
+    const att=attempts[i];
+    try{
+      const st=await navigator.mediaDevices.getUserMedia(att);
+      const tr=st&&st.getVideoTracks&&st.getVideoTracks()[0];
+      if(!tr||tr.readyState==='ended'){ try{st&&st.getTracks().forEach(x=>x.stop());}catch{} continue; }
+      const match=trackMatchesFacing(tr, face);
+      // If we require a specific facing and the track positively reports the OTHER facing, reject it
+      if(requireFacing&&match===false){
+        console.warn('[v60 switch] rejecting wrong-facing track', trackFacingInfo(tr), 'wanted', face);
+        try{st.getTracks().forEach(x=>x.stop());}catch{}
+        lastErr=new Error('Wrong camera (wanted '+face+')');
+        await new Promise(r=>setTimeout(r,500));
+        continue;
+      }
+      // If facing is unknown but this was a deviceId/facing attempt, accept; verification only rejects positive mismatch
+      try{cacheCallCameraIds(st);}catch{}
+      // Remember the exact facing actually obtained for callers
+      try{
+        const info=trackFacingInfo(tr);
+        if(info.facingMode)state.callCamDeviceIds[info.facingMode]=info.deviceId||state.callCamDeviceIds[info.facingMode];
+      }catch{}
+      return st;
+    }catch(e){
+      lastErr=e;
+      console.warn('[v60 camera attempt]', i, e&&e.name, e&&e.message);
+      if(e&&['NotAllowedError','PermissionDeniedError','SecurityError'].includes(e.name))break;
+      await new Promise(r=>setTimeout(r,450));
+    }
+  }
+  const e=lastErr||new Error('Unknown');
+  if(['NotAllowedError','PermissionDeniedError','SecurityError'].includes(e?.name))throw Object.assign(Error('Camera permission needed ('+e.name+'). Allow Camera for Ethiogram in Android Settings > Apps > Ethiogram > Permissions, then tap Video again.'),{code:'camera_denied',cause:e});
+  if(requireFacing)throw Error('Could not switch to '+(face==='environment'?'rear':'front')+' camera ('+(e?.name||'Error')+'). Tap Front/Rear again to retry.');
+  throw Error('Camera open failed ('+(e?.name||'Error')+'). Tap Video again to retry.');
+  })();
+  try{return await __callCamInflight;}finally{__callCamInflight=null;}
+}
+function cacheCallCameraIds(stream){
+  try{
+    const t=stream&&stream.getVideoTracks&&stream.getVideoTracks()[0]; if(!t)return;
+    let s={}; try{s=t.getSettings?t.getSettings():{};}catch{}
+    const lbl=(s.label||t.label||'').toLowerCase();
+    state.callCamDeviceIds=state.callCamDeviceIds||{};
+    const did=s.deviceId||null;
+    if(s.facingMode&&did)state.callCamDeviceIds[s.facingMode]=did;
+    if(lbl.includes('back')||lbl.includes('rear')||lbl.includes('environment')){if(did)state.callCamDeviceIds.environment=did;}
+    else if(lbl.includes('front')||lbl.includes('selfie')||lbl.includes('user')){if(did)state.callCamDeviceIds.user=did;}
+    // Also remember deviceId->facing for enumeration fallback
+    if(did&&s.facingMode)state.callCamDeviceIds['did_'+did]=s.facingMode;
+  }catch{}
+}
+function trackFacingInfo(track){
+  let s={}; try{s=track&&track.getSettings?track.getSettings():{};}catch{}
+  const lbl=(s.label||(track&&track.label)||'').toLowerCase();
+  return {facingMode:s.facingMode||'', label:lbl, deviceId:s.deviceId||''};
+}
+function trackMatchesFacing(track, face){
+  try{
+    const info=trackFacingInfo(track);
+    if(info.facingMode){ return info.facingMode===face; }
+    if(info.label){
+      if(face==='user'&&(info.label.includes('back')||info.label.includes('rear')||info.label.includes('environment')))return false;
+      if(face==='environment'&&(info.label.includes('front')||info.label.includes('selfie')))return false;
+      if(face==='user'&&(info.label.includes('front')||info.label.includes('selfie')))return true;
+      if(face==='environment'&&(info.label.includes('back')||info.label.includes('rear')))return true;
+    }
+    return null; // unknown
+  }catch{return null;}
+}
+function deviceLabelMatchesFacing(label, face){
+  const l=(label||'').toLowerCase();
+  if(face==='user')return l.includes('front')||l.includes('selfie')||l.includes('user');
+  if(face==='environment')return l.includes('back')||l.includes('rear')||l.includes('environment');
+  return false;
+}
+function updateCallVideoLayout(){
+  try{
+    const panel=$('#voice-call-panel');if(!panel)return;
+    const localOn=!!state.callVideoOn;
+    let remoteOn=false;
+    try{remoteOn=!!state.callRemoteStream?.getVideoTracks?.().some(t=>t&&t.readyState==='live'&&t.muted===false);}catch{remoteOn=!!state.callRemoteStream?.getVideoTracks?.().length;}
+    state.callRemoteVideoOn=remoteOn;
+    const anyVideo=localOn||remoteOn;
+    panel.classList.toggle('is-video',anyVideo);
+    panel.classList.toggle('is-audio',!anyVideo);
+    panel.classList.remove('is-remote-big','is-local-big','is-local-small','is-remote-small');
+    if(localOn&&remoteOn){
+      panel.classList.add(state.callVideoSwapped?'is-local-big':'is-remote-big');
+    }else if(localOn&&!remoteOn){
+      panel.classList.add(state.callVideoSwapped?'is-local-small':'is-local-big');
+    }else if(remoteOn&&!localOn){
+      panel.classList.add(state.callVideoSwapped?'is-remote-small':'is-remote-big');
+    }
+    try{
+      const lv=$('#voice-call-local-video');if(lv){lv.hidden=!localOn;}
+      const rv=$('#voice-call-remote-video');if(rv){rv.hidden=!remoteOn;}
+    }catch{}
+    try{
+      const q=$('#voice-call-quality');
+      if(q){const showQ=state.callState==='connected'&&(localOn||remoteOn);q.hidden=!showQ;if(showQ)updateCallQualityBadge(); else try{updateCallQualityBadge();}catch{}}
+    }catch{} try{updateCallZoomUI();}catch{}
+  }catch{}
+}
+try{flattenCallVideoFrame();}catch{}
+async function renegotiateCall(){
+  if(!state.callPc||!callIsActive())return;
+  if(!['connected','connecting'].includes(state.callState))return;
+  if(state.callRenegBusy)return;
+  const now=Date.now();
+  if(state.__renegAt&&now-state.__renegAt<800){
+    try{clearTimeout(state.callRenegTimer);}catch{}
+    try{state.callRenegTimer=setTimeout(()=>{state.__renegAt=0;renegotiateCall().catch(()=>{});},850);}catch{}
+    return;
+  }
+  let stable=false;
+  try{stable=state.callPc.signalingState==='stable';}catch{stable=false;}
+  if(!stable){
+    try{clearTimeout(state.callRenegTimer);}catch{}
+    try{state.callRenegTimer=setTimeout(()=>{state.__renegAt=0;renegotiateCall().catch(()=>{});},1200);}catch{}
+    return;
+  }
+  try{
+    state.callRenegBusy=true;
+    state.__renegAt=Date.now();
+    const off=await state.callPc.createOffer();
+    await state.callPc.setLocalDescription(off);
+    await sendVoiceCallSignal(state.callPeerId,'reneg-offer',state.callId,{sdp:state.callPc.localDescription?.toJSON?.()||state.callPc.localDescription});
+  }catch(e){try{console.warn('Video renegotiation failed:',e?.message||e);}catch{}}
+  finally{state.callRenegBusy=false;}
+}
+async function pollCallQuality(){
+  if(!state.callPc||state.callState!=='connected')return;
+  try{
+    if(typeof state.callPc.getStats!=='function')return;
+    const stats=await state.callPc.getStats();
+    if(!stats)return;
+    let rtt=null,fps=null;
+    const handleStat=(s)=>{
+      if(!s)return;
+      if(s.type==='candidate-pair'&&(s.state==='succeeded'||s.state==='completed')&&typeof s.currentRoundTripTime==='number'){rtt=s.currentRoundTripTime;}
+      if(s.type==='inbound-rtp'&&s.kind==='video'&&typeof s.framesPerSecond==='number'){fps=s.framesPerSecond;}
+    };
+    try{
+      if(typeof stats.forEach==='function')stats.forEach(s=>handleStat(s));
+      else if(typeof stats.values==='function'){for(const s of stats.values())handleStat(s);}
+      else if(typeof stats.entries==='function'){for(const pair of stats.entries()){try{handleStat(pair[1]);}catch{}}}
+    }catch{}
+    const q=$('#voice-call-quality');if(!q)return;
+    q.classList.remove('is-good','is-fair','is-poor');
+    if(rtt===null&&fps===null){q.textContent='\u25cf Connecting';q.classList.add('is-fair');q.hidden=false;return;}
+    if((rtt===null||rtt<0.18)&&(fps===null||fps>=15)){q.textContent='\u25cf Good';q.classList.add('is-good');}
+    else if((rtt===null||rtt<0.38)&&(fps===null||fps>=8)){q.textContent='\u25cf Fair';q.classList.add('is-fair');}
+    else{q.textContent='\u25cf Weak';q.classList.add('is-poor');}
+    q.hidden=false;
+  }catch{}
+}
+async function switchCallCamera(){
+  if(!callIsActive()||state.callState==='incoming')return;
+  if(state.__videoBusy||state.__switching)return;
+  state.__videoBusy=true; state.__switching=true;
+  const labelIdx=()=>{
+    const st=state.callState;
+    if(st==='connected')return 'Connected';
+    if(st==='outgoing')return 'Calling\u2026';
+    return 'Connecting\u2026';
+  };
+  const prevFacing=state.callCamFacing;
+  const targetFacing=prevFacing==='user'?'environment':'user';
+  const oldTrack=state.callVideoTrack;
+  const oldRaw=state.callVideoRawTrack;
+  try{
+    if(!state.callVideoOn||!oldTrack||oldTrack.readyState!=='live'){
+      state.callCamFacing=targetFacing;
+      showCallPanel(labelIdx(),targetFacing==='environment'?'Rear camera set. Tap Video to open.':'Front camera set. Tap Video to open.');
+      updateCallVideoLayout();
+      return;
+    }
+    state.callCamFacing=targetFacing;
+    showCallPanel(labelIdx(),'Switching camera\u2026');
+    try{const swc=$('#voice-call-switch');if(swc)swc.setAttribute('aria-disabled','true');}catch{}
+    try{stopCallZoomPipeline();}catch{}
+    // Exhaustive stop of old camera (raw, effective, canvas, preview) then HAL wait
+    try{if(oldRaw&&oldRaw!==oldTrack)oldRaw.stop();}catch{}
+    try{if(oldTrack)oldTrack.stop();}catch{}
+    try{state.callVideoTrack=null;state.callVideoRawTrack=null;state.callZoomCanvasTrack=null;}catch{}
+    try{const lv=$('#voice-call-local-video');if(lv){try{lv.pause&&lv.pause();}catch{}lv.srcObject=null;lv.hidden=true;}}catch{}
+    updateCallVideoLayout();
+    await new Promise(r=>setTimeout(r,1000));
+    const deviceIdHint=(state.callCamDeviceIds&&state.callCamDeviceIds[targetFacing])||null;
+    const stream=await getCallCamera(targetFacing,{deviceIdHint:deviceIdHint,requireFacing:true});
+    const nt=stream.getVideoTracks()[0];
+    if(!nt||nt.readyState==='ended')throw Error('No camera available.');
+    // Final verify: if track positively reports wrong facing, fail rather than show wrong camera
+    const vm=trackMatchesFacing(nt,targetFacing);
+    if(vm===false){
+      try{nt.stop();}catch{}
+      throw Error('Wrong camera opened. Tap Front/Rear again to retry.');
+    }
+    state.callVideoRawTrack=nt;
+    // Reset pinch zoom to 1.0x for the new camera (per-camera zoom, no carry of old crop)
+    try{state.callZoomCur=1;state.callZoomEffective=1;if(targetFacing==='environment')state.callZoomEnv=1;else state.callZoomUser=1;state.pinchDist=0;}catch{}
+    try{refreshCallZoomCaps();}catch{}
+    try{await probeCallZoomSupport(nt);}catch{}
+    let effTrack=nt;
+    try{const piped=await ensureCallZoomPipeline(nt);if(piped)effTrack=piped;}catch(e){try{console.warn("Zoom pipeline switch failed:",e&&e.message?e.message:e);}catch{}}
+    state.callVideoTrack=effTrack;
+    state.callVideoOn=true;
+    try{await applyCallZoom(1);}catch(e){try{console.warn("Zoom reset apply failed:",e&&e.message?e.message:e);}catch{}}
+    if(state.callPc&&state.callVideoSender){
+      try{await state.callVideoSender.replaceTrack(state.callVideoTrack);}catch(e){try{state.callPc.removeTrack(state.callVideoSender);}catch{}try{state.callVideoSender=state.callPc.addTrack(state.callVideoTrack,new MediaStream([state.callVideoTrack]));}catch{}try{await renegotiateCall();}catch{}}
+    }else if(state.callPc){
+      try{state.callVideoSender=state.callPc.addTrack(state.callVideoTrack,new MediaStream([state.callVideoTrack]));await renegotiateCall();}catch(e){try{console.warn('Switch addTrack failed:',e?.message||e);}catch{}}
+    }
+    try{const lv=$('#voice-call-local-video');if(lv){lv.srcObject=new MediaStream([state.callVideoTrack]);lv.hidden=false;lv.muted=true;lv.playsInline=true;try{lv.setAttribute('playsinline','');}catch{}lv.play?.().catch(()=>{});}}catch{}
+    try{nt.addEventListener?.('ended',()=>{if(state.callVideoTrack===nt){state.callVideoOn=false;showCallPanel(labelIdx(),'Camera stopped. Tap Video to reopen.');}});}catch{}
+    try{flattenCallVideoFrame();}catch{}
+    showCallPanel(labelIdx(),targetFacing==='environment'?'Rear camera on.':'Front camera on.');
+    updateCallVideoLayout();
+  }catch(e){
+    // Revert facing so button/label matches what is actually open, and mark video off for clean retry
+    try{state.callCamFacing=prevFacing;}catch{}
+    try{if(!state.callVideoTrack||state.callVideoTrack.readyState!=='live'){state.callVideoOn=false;state.callVideoTrack=null;state.callVideoRawTrack=null;}}catch{}
+    try{$('#voice-call-detail').textContent=e?.message||'Could not switch camera.';}catch{}
+    try{console.warn('Camera switch failed:',e?.name||'',e?.message||e);}catch{}
+    updateCallVideoLayout();
+  }finally{
+    state.__videoBusy=false; state.__switching=false;
+    try{const swc=$('#voice-call-switch');if(swc)swc.removeAttribute('aria-disabled');}catch{}
+  }
+}
+function swapCallView(){
+  // Always toggle preference so preview, single-video, and both-video layouts all respond visibly
+  state.callVideoSwapped=!state.callVideoSwapped;
+  try{
+    const st=state.callState;
+    const lbl=st==='connected'?'Connected':st==='outgoing'?'Calling\u2026':'Connecting\u2026';
+    const hasVideo=!!(state.callVideoOn||state.callRemoteVideoOn);
+    let detail='';
+    if(!hasVideo)detail='Video off — swap will apply when video is on.';
+    else if(localIsLargeLayout(detail='')){}
+    if(hasVideo){
+      // Human-readable hint for both-video case; single-video preview uses same toggle message
+      detail=state.callVideoSwapped?'You are large. Tap again to swap back.':'You are small. Tap again to swap.';
+    }
+    showCallPanel(lbl,detail);
+    updateCallVideoLayout();
+  }catch{try{updateCallVideoLayout();}catch{}}
+}
+function localIsLargeLayout(){return !!state.callVideoSwapped;}
+
+function getCallCameraZoomCaps(track){
+  try{
+    if(!track)return null;
+    let caps=null;
+    try{
+      const c=track.getCapabilities&&track.getCapabilities();
+      if(c&&c.zoom)caps=c.zoom;
+    }catch(e){}
+    if(!caps){
+      try{
+        const s=track.getSettings&&track.getSettings();
+        if(s&&typeof s.zoom==='number')caps={min:1,max:Math.max(2,s.zoom),step:0.5};
+      }catch(e){}
+    }
+    if(!caps||typeof caps.max!=='number'){
+      // Samsung WebView fallback defaults; peer still sees whatever applyConstraints accepts
+      caps={min:1,max:4,step:0.5};
+    }
+    const min=typeof caps.min==='number'?caps.min:1;
+    const max=typeof caps.max==='number'&&caps.max>min?caps.max:4;
+    const step=typeof caps.step==='number'&&caps.step>0?caps.step:0.5;
+    return {min,max,step};
+  }catch{return {min:1,max:4,step:0.5};}
+}
+function refreshCallZoomCaps(){
+  try{
+    const tr=state.callVideoTrack;
+    if(!tr||tr.readyState!=='live')return;
+    const caps=getCallCameraZoomCaps(tr);
+    state.callZoomCaps=caps;
+    state.callZoomMin=caps.min;
+    state.callZoomMax=caps.max;
+    state.callZoomStep=caps.step;
+    const want=state.callCamFacing==='environment'?state.callZoomEnv:state.callZoomUser;
+    const clamped=Math.min(caps.max,Math.max(caps.min,want||1));
+    state.callZoomCur=clamped;
+    // keep per-camera store clamped
+    if(state.callCamFacing==='environment')state.callZoomEnv=clamped; else state.callZoomUser=clamped;
+    updateCallZoomUI();
+  }catch{}
+}
+function updateCallZoomUI(){
+  try{try{bindCallZoomPinch();}catch{}
+    const wrap=$('#voice-call-zoom'),val=$('#voice-call-zoom-val');
+    const hasRaw=!!(state.callVideoRawTrack&&state.callVideoRawTrack.readyState==='live');
+    const hasEff=!!(state.callVideoTrack&&state.callVideoTrack.readyState==='live');
+    const show=!!(state.callVideoOn&&hasEff&&callIsActive()&&state.callState!=='incoming');
+    if(wrap)wrap.hidden=!show;
+    if(val&&show){val.textContent=(state.callZoomEffective||state.callZoomCur||1).toFixed(1)+'×'; val.setAttribute('title','Pinch on video to zoom');}
+  }catch{}
+}
+// ---- v52: real canvas zoom (peer sees it), auto picture quality, audio enhancer ----
+function getCallCanvasSizeForTier(tier,srcW,srcH){
+  // v54: preserve source aspect — forcing 1280x720 on a portrait front camera stretched the picture.
+  let box={w:1280,h:720,bitrate:2500000,fps:30};
+  try{
+    if(tier==='360p')box={w:640,h:360,bitrate:600000,fps:22};
+    else if(tier==='540p')box={w:960,h:540,bitrate:1200000,fps:28};
+  }catch{}
+  try{
+    const sw=Number(srcW)||0, sh=Number(srcH)||0;
+    if(sw>10&&sh>10){
+      const scale=Math.min(box.w/sw, box.h/sh);
+      const w=Math.max(160,Math.round((sw*scale)/2)*2);
+      const h=Math.max(120,Math.round((sh*scale)/2)*2);
+      return {w,h,bitrate:box.bitrate,fps:box.fps};
+    }
+  }catch{}
+  return box;
+}
+function getCallZoomCanvasSize(){ try{ const v=state.callZoomVidEl; return getCallCanvasSizeForTier(state.callQualityTier||'720p', v&&v.videoWidth, v&&v.videoHeight); }catch{ return getCallCanvasSizeForTier(state.callQualityTier||'720p'); } }
+function drawCallZoomFrame(){
+  try{
+    const vid=state.callZoomVidEl, cv=state.callZoomCanvas;
+    if(!vid||!cv)return;
+    if(vid.readyState<2||!vid.videoWidth||!vid.videoHeight)return;
+    const ctx=cv.getContext('2d');
+    if(!ctx)return;
+    try{ if(state.callVideoRawTrack&&state.callVideoRawTrack.readyState==='ended'&&state.callZoomCanvasTrack&&state.callZoomCanvasTrack.readyState!=='ended'){ try{state.callZoomCanvasTrack.stop();}catch{} } }catch{}
+    const z=Math.max(1, Math.min(4, state.callZoomEffective||state.callZoomCur||1));
+    const vw=vid.videoWidth, vh=vid.videoHeight;
+    let sw=vw/z, sh=vh/z;
+    // keep aspect within source; center crop
+    let sx=(vw-sw)/2, sy=(vh-sh)/2;
+    if(sx<0){sx=0;sw=vw;} if(sy<0){sy=0;sh=vh;}
+    ctx.drawImage(vid, sx, sy, sw, sh, 0, 0, cv.width, cv.height);
+  }catch(e){try{console.warn('drawCallZoomFrame failed',e&&e.message?e.message:e);}catch{}}
+}
+function stopCallZoomPipeline(){
+  try{ if(state.callZoomRAF){cancelAnimationFrame(state.callZoomRAF); state.callZoomRAF=0;} }catch{}
+  try{
+    const vid=state.callZoomVidEl;
+    if(vid){ try{vid.srcObject=null;}catch{} try{vid.pause?.();}catch{} }
+  }catch{}
+  try{
+    const tr=state.callZoomCanvasTrack;
+    if(tr){ try{tr.stop();}catch{} }
+  }catch{}
+  state.callZoomVidEl=null; state.callZoomCanvas=null; state.callZoomCanvasTrack=null;
+}
+async function ensureCallZoomPipeline(rawTrack){
+  try{
+    if(!rawTrack||rawTrack.readyState!=='live')return null;
+    // stop old pipeline (keep raw alive)
+    try{ if(state.callZoomRAF){cancelAnimationFrame(state.callZoomRAF);} }catch{}
+    try{ const oldV=state.callZoomVidEl; if(oldV){try{oldV.srcObject=null;}catch{}} }catch{}
+    try{ const oldT=state.callZoomCanvasTrack; if(oldT){try{oldT.stop();}catch{}} }catch{}
+    const vid=document.createElement('video');
+    vid.muted=true; vid.playsInline=true; vid.autoplay=true;
+    vid.style.cssText='position:fixed;left:-9999px;top:-9999px;width:2px;height:2px;opacity:0.01;pointer-events:none;';
+    try{ document.body.appendChild(vid); }catch{}
+    vid.srcObject=new MediaStream([rawTrack]);
+    try{ await vid.play(); }catch{}
+    // v54: wait for metadata/dimensions so canvas matches source aspect (portrait stays portrait)
+    try{ for(let _w=0;_w<25&&(!vid.videoWidth||!vid.videoHeight);_w++){ await new Promise(r=>setTimeout(r,80)); } }catch{}
+    const size=getCallCanvasSizeForTier(state.callQualityTier||'720p', vid.videoWidth, vid.videoHeight);
+    const cv=document.createElement('canvas');
+    cv.width=size.w; cv.height=size.h;
+    // wait a frame for video dims
+    try{ await new Promise(r=>setTimeout(r,120)); }catch{}
+    drawCallZoomFrame();
+    let canvasTrack=null;
+    try{
+      if(typeof cv.captureStream==='function'){
+        const cs=cv.captureStream(size.fps);
+        canvasTrack=cs.getVideoTracks()[0];
+      }
+    }catch(e){try{console.warn('captureStream failed',e&&e.message?e.message:e);}catch{}}
+    if(!canvasTrack){ return null; }
+    state.callZoomVidEl=vid; state.callZoomCanvas=cv; state.callZoomCanvasTrack=canvasTrack;
+    state.callZoomEffective=state.callZoomCur||1;
+    const loop=()=>{
+      try{ drawCallZoomFrame(); }catch{}
+      try{ state.callZoomRAF=requestAnimationFrame(loop); }catch{}
+    };
+    try{ state.callZoomRAF=requestAnimationFrame(loop); }catch{}
+    return canvasTrack;
+  }catch(e){try{console.warn('ensureCallZoomPipeline failed',e&&e.message?e.message:e);}catch{} return null;}
+}
+async function probeCallZoomSupport(track){
+  // Return {nativeZoom:boolean, caps} — probe by applying zoom and reading getSettings
+  try{
+    if(!track||track.readyState!=='live')return {nativeZoom:false,caps:{min:1,max:4,step:0.5}};
+    let caps=getCallCameraZoomCaps(track);
+    // Try to verify native zoom actually changes settings
+    try{
+      const before=(track.getSettings?.()||{});
+      await track.applyConstraints({zoom:2});
+      // wait a tick
+      await new Promise(r=>setTimeout(r,150));
+      const after=(track.getSettings?.()||{});
+      const bZ=typeof before.zoom==='number'?before.zoom:null;
+      const aZ=typeof after.zoom==='number'?after.zoom:null;
+      if(aZ!==null&&(aZ>1.4)){
+        // native works
+        try{ await track.applyConstraints({zoom:state.callZoomCur||1}); }catch{}
+        return {nativeZoom:true,caps};
+      }
+      // reset to 1
+      try{ await track.applyConstraints({zoom:1}); }catch{}
+      return {nativeZoom:false,caps};
+    }catch(e){
+      return {nativeZoom:false,caps};
+    }
+  }catch{return {nativeZoom:false,caps:{min:1,max:4,step:0.5}};}
+}
+async function applyCallZoom(value){
+  const raw=state.callVideoRawTrack||state.callVideoTrack;
+  if(!raw||raw.readyState!=='live')return;
+  if(state.__zoomBusy)return;
+  state.__zoomBusy=true;
+  try{
+    const caps=state.callZoomCaps||getCallCameraZoomCaps(raw);
+    const min=caps.min,max=caps.max;
+    const z=Math.min(max,Math.max(min,Number(value)||1));
+    state.callZoomCur=z;
+    state.callZoomEffective=z;
+    if(state.callCamFacing==='environment')state.callZoomEnv=z; else state.callZoomUser=z;
+    // 1) try native (peer-visible only if camera honors it)
+    try{ await raw.applyConstraints({zoom:z}); }catch(e){
+      try{ await raw.applyConstraints({advanced:[{zoom:z}]}); }catch{}
+    }
+    // verify native applied (not badge-only)
+    let nativeApplied=false;
+    try{
+      const s=raw.getSettings?.()||{};
+      if(typeof s.zoom==='number'&&Math.abs(s.zoom-z)<0.6)nativeApplied=true;
+    }catch{}
+    // 2) ALWAYS drive canvas crop so peer sees real zoom even if camera ignores it
+    try{ drawCallZoomFrame(); }catch{}
+    // keep local preview in sync (it shows canvas stream; if fallback raw, force via canvas)
+    try{
+      const lv=$('#voice-call-local-video');
+      if(lv)lv.setAttribute('data-zoom',String(z));
+    }catch{}
+    updateCallZoomUI();
+    try{
+      const lbl=state.callState==='connected'?'Connected':state.callState==='outgoing'?'Calling\u2026':'Connecting\u2026';
+      showCallPanel(lbl,'Zoom '+(z.toFixed(1))+'\u00d7'+(nativeApplied?'':' (digital)'));
+    }catch{}
+    try{console.log('[v52 zoom] applied',z,'nativeApplied',nativeApplied,'canvasZoom',state.callZoomEffective);}catch{}
+  }catch(e){try{console.warn('Zoom failed:',e&&e.message?e.message:e);}catch{}}
+  finally{state.__zoomBusy=false;}
+}
+function setCallZoom(v){applyCallZoom(v).catch(()=>{});}
+function zoomInCall(){const z=(state.callZoomCur||1)+(state.callZoomStep||0.5);setCallZoom(z);}
+function zoomOutCall(){const z=(state.callZoomCur||1)-(state.callZoomStep||0.5);setCallZoom(Math.max(state.callZoomMin||1,z));}
+function bindCallZoomPinch(){
+  if(window.__ethiogramZoomHook)return;window.__ethiogramZoomHook=true;
+  try{
+    const lv=document.getElementById('voice-call-local-video');
+    if(!lv)return;
+    let pinchStartDist=0,pinchStartZoom=1,lastApplyAt=0;
+    lv.addEventListener('touchstart',(e)=>{try{
+      if(e.touches&&e.touches.length===2){
+        const dx=e.touches[0].clientX-e.touches[1].clientX,dy=e.touches[0].clientY-e.touches[1].clientY;
+        pinchStartDist=Math.hypot(dx,dy); pinchStartZoom=state.callZoomCur||1; state.pinchDist=pinchStartDist;
+      }}catch{}},{passive:true});
+    lv.addEventListener('touchmove',(e)=>{try{
+      if(e.touches&&e.touches.length===2&&state.callVideoOn&&(state.callVideoTrack||state.callVideoRawTrack)&&((state.callVideoRawTrack&&state.callVideoRawTrack.readyState==='live')||(state.callVideoTrack&&state.callVideoTrack.readyState==='live'))){
+        e.preventDefault();
+        const dx=e.touches[0].clientX-e.touches[1].clientX,dy=e.touches[0].clientY-e.touches[1].clientY;
+        const d=Math.hypot(dx,dy);
+        if(pinchStartDist&&d&&d>30){
+          const ratio=d/pinchStartDist; // <1 pinch in, >1 pinch out
+          const caps=state.callZoomCaps||{min:1,max:4};
+          let nz=pinchStartZoom*ratio;
+          nz=Math.min(caps.max||4,Math.max(caps.min||1,nz));
+          // quantize to 0.1 for smoothness, apply throttled but never badge-only
+          nz=Math.round(nz*10)/10;
+          const now=Date.now();
+          if(now-lastApplyAt>80||Math.abs(nz-(state.callZoomCur||1))>0.25){
+            lastApplyAt=now;
+            setCallZoom(nz);
+          } else if(Math.abs(nz-(state.callZoomCur||1))>0.05){
+            // immediate canvas-only update for responsiveness
+            state.callZoomCur=nz; state.callZoomEffective=nz;
+            if(state.callCamFacing==='environment')state.callZoomEnv=nz; else state.callZoomUser=nz;
+            try{drawCallZoomFrame();updateCallZoomUI();}catch{}
+          }
+        }
+      }}catch{}},{passive:false});
+    lv.addEventListener('touchend',()=>{pinchStartDist=0;});
+    lv.addEventListener('dblclick',()=>{try{setCallZoom(1);}catch{}});
+  }catch{}
+}
+async function applyCallAutoQuality(tier,reason){
+  try{
+    if(!state.callPc||!state.callVideoSender||!state.callVideoOn)return;
+    const _zv=state.callZoomVidEl; const size=getCallCanvasSizeForTier(tier, _zv&&_zv.videoWidth, _zv&&_zv.videoHeight);
+    state.callQualityTier=tier; // v54: tier resize keeps source aspect
+    // resize canvas + replace track if size differs materially
+    try{
+      const cv=state.callZoomCanvas;
+      if(cv&&(cv.width!==size.w||cv.height!==size.h)&&state.callVideoRawTrack){
+        cv.width=size.w; cv.height=size.h;
+        drawCallZoomFrame();
+        try{
+          if(typeof cv.captureStream==='function'){
+            const cs=cv.captureStream(size.fps);
+            const nt=cs.getVideoTracks()[0];
+            if(nt&&state.callVideoSender){
+              try{ await state.callVideoSender.replaceTrack(nt); }catch{}
+              const oldT=state.callZoomCanvasTrack; try{if(oldT&&oldT!==nt)oldT.stop();}catch{}
+              state.callZoomCanvasTrack=nt; state.callVideoTrack=nt;
+              try{
+                const lv=$('#voice-call-local-video');
+                if(lv){ lv.srcObject=new MediaStream([nt]); lv.play?.().catch(()=>{}); }
+              }catch{}
+            }
+          }
+        }catch(e){try{console.warn('Auto quality track replace failed',e&&e.message?e.message:e);}catch{}}
+      }
+    }catch{}
+    // sender params (bitrate/fps)
+    try{
+      const params=state.callVideoSender.getParameters?.();
+      if(params){
+        params.encodings=params.encodings&&params.encodings.length?params.encodings:[{}];
+        params.encodings[0].maxBitrate=size.bitrate;
+        try{params.encodings[0].maxFramerate=size.fps;}catch{}
+        try{ await state.callVideoSender.setParameters(params); }catch{}
+      }
+    }catch{}
+    // camera intelligence: auto exposure / white balance / focus on raw track
+    try{
+      if(state.callVideoRawTrack){
+        const cons={};
+        try{
+          const caps=state.callVideoRawTrack.getCapabilities?.()||{};
+          if(caps.focusMode)cons.focusMode='continuous';
+          if(caps.whiteBalanceMode)cons.whiteBalanceMode='continuous';
+          if(caps.exposureMode)cons.exposureMode='continuous';
+        }catch{}
+        if(Object.keys(cons).length)try{await state.callVideoRawTrack.applyConstraints(cons);}catch{}
+        try{await state.callVideoRawTrack.applyConstraints({frameRate:size.fps});}catch{} // v54: no forced w/h on raw track — canvas tier handles size, preserving aspect
+      }
+    }catch{}
+    try{console.log('[v52 auto quality] tier',tier,'reason',reason||'auto');}catch{}
+    updateCallQualityBadge();
+  }catch(e){try{console.warn('applyCallAutoQuality failed',e&&e.message?e.message:e);}catch{}}
+}
+function updateCallQualityBadge(){
+  try{
+    const q=$('#voice-call-quality');
+    if(!q)return;
+    const show=state.callState==='connected'&&(state.callVideoOn||state.callRemoteVideoOn);
+    q.hidden=!show;
+    if(show){
+      const tier=state.callQualityTier||'720p';
+      q.textContent='Auto '+tier;
+      q.classList.remove('is-good','is-fair','is-poor'); q.classList.add('is-good');
+    }
+  }catch{}
+}
+async function pollCallQualityAuto(){
+  try{
+    if(!state.callPc||state.callState!=='connected'||!state.callVideoOn)return;
+    if(typeof state.callPc.getStats!=='function')return;
+    const stats=await state.callPc.getStats();
+    let avail=null, loss=null, jitter=null, rtt=null, bytesSent=0, prevBytes=-1, framesDropped=0;
+    try{ prevBytes=state.__v52PrevBytes||-1; }catch{}
+    try{
+      const handle=(s)=>{
+        if(!s)return;
+        if(s.type==='candidate-pair'&&typeof s.availableOutgoingBitrate==='number')avail=s.availableOutgoingBitrate;
+        if(s.type==='remote-inbound-rtp'&&s.kind==='video'){
+          if(typeof s.packetsLost==='number'&&typeof s.packetsReceived==='number'){
+            const tot=s.packetsLost+s.packetsReceived;
+            if(tot>0)loss=s.packetsLost/tot;
+          }
+          if(typeof s.jitter==='number')jitter=s.jitter;
+        }
+        if(s.type==='outbound-rtp'&&s.kind==='video'&&typeof s.bytesSent==='number')bytesSent=s.bytesSent;
+        if(s.type==='candidate-pair'&&typeof s.currentRoundTripTime==='number')rtt=s.currentRoundTripTime;
+      };
+      if(typeof stats.forEach==='function')stats.forEach(handle);
+      else if(typeof stats.values==='function'){for(const s of stats.values())handle(s);}
+    }catch{}
+    try{ state.__v52PrevBytes=bytesSent; }catch{}
+    if(!state.callQualityAuto)return;
+    const cur=state.callQualityTier||'720p';
+    let next=cur;
+    // adaptive: good bandwidth -> 720p, medium -> 540p, poor -> 360p with hysteresis
+    if(avail!==null){
+      if(avail>1800000&&((loss===null||loss<0.02)))next='720p';
+      else if(avail>900000&&((loss===null||loss<0.05)))next='540p';
+      else if(avail<700000||(loss!==null&&loss>0.08))next='360p';
+    } else {
+      // fallback to rtt/loss
+      if(loss!==null&&loss>0.08)next='360p';
+      else if(loss!==null&&loss>0.04&&cur==='720p')next='540p';
+      else if((loss===null||loss<0.01)&&(rtt===null||rtt<0.25))next='720p';
+    }
+    if(next!==cur){
+      // require stability: apply immediately (interval is 2s, hysteresis via avail thresholds)
+      await applyCallAutoQuality(next,'getStats avail='+avail+' loss='+loss);
+    } else {
+      updateCallQualityBadge();
+    }
+  }catch(e){try{console.warn('pollCallQualityAuto failed',e&&e.message?e.message:e);}catch{}}
+}
+function startCallAutoQualityLoop(){
+  try{
+    stopCallAutoQualityLoop();
+    pollCallQualityAuto();
+    state.callQualityTimerAuto=setInterval(()=>{pollCallQualityAuto().catch(()=>{});},2000);
+  }catch{}
+}
+function stopCallAutoQualityLoop(){
+  try{ if(state.callQualityTimerAuto){clearInterval(state.callQualityTimerAuto); state.callQualityTimerAuto=null;} }catch{}
+}
+async function setupCallAudioEnhancer(){
+  try{
+    if(state.callAudioEnhanced)return state.callAudioEnhancedTrack;
+    if(!state.callPc||!state.callLocalStream)return null;
+    const rawAudio=state.callLocalStream.getAudioTracks()[0];
+    if(!rawAudio||rawAudio.readyState!=='live')return null;
+    const AC=window.AudioContext||window.webkitAudioContext;
+    if(!AC)return null;
+    let ctx=state.callAudioCtx;
+    if(!ctx||ctx.state==='closed'){
+      try{ ctx=new AC({sampleRate:48000,latencyHint:'interactive'}); }catch{ ctx=new AC(); }
+      state.callAudioCtx=ctx;
+    }
+    try{ if(ctx.state==='suspended')await ctx.resume(); }catch{}
+    const source=ctx.createMediaStreamSource(new MediaStream([rawAudio]));
+    const hp=ctx.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=80; hp.Q.value=0.7;
+    const eq1=ctx.createBiquadFilter(); eq1.type='peaking'; eq1.frequency.value=200; eq1.Q.value=0.9; eq1.gain.value=3;
+    const eq2=ctx.createBiquadFilter(); eq2.type='peaking'; eq2.frequency.value=400; eq2.Q.value=0.9; eq2.gain.value=-1;
+    const comp=ctx.createDynamicsCompressor();
+    comp.threshold.value=-24; comp.ratio.value=4; comp.attack.value=0.003; comp.release.value=0.2; comp.knee.value=18;
+    const gain=ctx.createGain(); gain.gain.value=1.4;
+    const dest=ctx.createMediaStreamDestination();
+    try{ source.connect(hp); hp.connect(eq1); eq1.connect(eq2); eq2.connect(comp); comp.connect(gain); gain.connect(dest); }catch(e){console.warn('audio chain connect failed',e); return null;}
+    const enhancedTrack=dest.stream.getAudioTracks()[0];
+    if(!enhancedTrack)return null;
+    // replace on PC
+    try{
+      const sender=state.callPc.getSenders().find(s=>s.track&&s.track.kind==='audio');
+      if(sender){ await sender.replaceTrack(enhancedTrack); }
+      else { try{state.callPc.addTrack(enhancedTrack,state.callLocalStream);}catch{} }
+    }catch(e){try{console.warn('audio replaceTrack failed',e&&e.message?e.message:e);}catch{}}
+    // mute handling: keep enabled in sync
+    try{ enhancedTrack.enabled=!state.callMuted; }catch{}
+    state.callAudioEnhancedTrack=enhancedTrack;
+    state.callAudioEnhancer={source,hp,eq1,eq2,comp,gain,dest};
+    state.callAudioEnhanced=true;
+    try{console.log('[v52 audio enhancer] active sampleRate',ctx.sampleRate);}catch{}
+    return enhancedTrack;
+  }catch(e){try{console.warn('setupCallAudioEnhancer failed',e&&e.message?e.message:e);}catch{} return null;}
+}
+function teardownCallAudioEnhancer(){
+  try{
+    const n=state.callAudioEnhancer;
+    if(n){ try{n.source.disconnect();}catch{} try{n.hp.disconnect();}catch{} try{n.eq1.disconnect();}catch{} try{n.eq2.disconnect();}catch{} try{n.comp.disconnect();}catch{} try{n.gain.disconnect();}catch{} try{n.dest.disconnect();}catch{} }
+    try{ if(state.callAudioEnhancedTrack)state.callAudioEnhancedTrack.stop(); }catch{}
+    try{ if(state.callAudioCtx){ /* keep ctx, just suspend? do not close to avoid breaking ring */ } }catch{}
+  }catch{}
+  state.callAudioEnhancer=null; state.callAudioEnhancedTrack=null; state.callAudioEnhanced=false;
+}
+
+async function toggleCallVideo(){
+ if(!callIsActive()||state.callState==='incoming')return;
+ if(state.__videoBusy)return; state.__videoBusy=true;
+ try{
+  if(state.callVideoOn&&state.callVideoTrack){
+   try{stopCallZoomPipeline();}catch{}
+   try{state.callPc?.getSenders?.().forEach(s=>{if(s.track===state.callVideoTrack)try{state.callPc.removeTrack(s);}catch{}});}catch{}
+   try{state.callVideoTrack.stop();}catch{}
+   try{if(state.callVideoRawTrack&&state.callVideoRawTrack!==state.callVideoTrack)state.callVideoRawTrack.stop();}catch{}
+   state.callVideoTrack=null;state.callVideoRawTrack=null;state.callVideoSender=null;state.callVideoOn=false;
+   try{if(state.callPc&&(state.callState==='connected'||state.callState==='connecting'))await renegotiateCall();}catch{}
+   try{const lv=$('#voice-call-local-video');if(lv){lv.pause?.();lv.srcObject=null;lv.hidden=true;}}catch{}
+   await stopAllCallVideoTracks(900); // v55: let the camera hardware release before a possible quick re-open
+  }else{
+   const lbl=state.callState==='connected'?'Connected':state.callState==='outgoing'?'Calling…':'Connecting…';
+   showCallPanel(lbl,'Opening camera…');
+   let stream=null;
+   stream=await getCallCamera(state.callCamFacing); // v55: single-flight + internal retries
+   const rawTrack=stream.getVideoTracks()[0];
+   if(!rawTrack||rawTrack.readyState==='ended')throw Error('No camera available.');
+   state.callVideoRawTrack=rawTrack;
+    try{ window.__ethiogramLastCameraOpen=Date.now(); }catch{}
+    // v58 safety watchdog: if the call ends (or the panel is hidden) while tracks
+    // are still live, force-release within 5s even if some cleanup path was missed.
+    try{
+      clearTimeout(window.__cameraSafetyTimer);
+      window.__cameraSafetyTimer=setTimeout(async()=>{
+        try{
+          const liveTracks=[];
+          try{state.callLocalStream&&state.callLocalStream.getVideoTracks().forEach(t=>{if(t.readyState!=='ended')liveTracks.push(t);});}catch{}
+          try{if(state.callVideoRawTrack&&state.callVideoRawTrack.readyState!=='ended')liveTracks.push(state.callVideoRawTrack);}catch{}
+          const _active=!!(state.callId&&state.callState&&['outgoing','incoming','connecting','connected'].includes(state.callState));
+          if(!_active&&liveTracks.length){await releaseAllCallTracks('safety-watchdog');}
+        }catch{}
+      },5000);
+    }catch{}
+   try{refreshCallZoomCaps();const stored=state.callCamFacing==="environment"?state.callZoomEnv:state.callZoomUser;const caps0=state.callZoomCaps||{min:1,max:4};const z0=Math.min(caps0.max||4,Math.max(caps0.min||1,stored||1));state.callZoomCur=z0;state.callZoomEffective=z0;}catch(e){try{console.warn("Zoom init failed:",e&&e.message?e.message:e);}catch{}}
+   try{await probeCallZoomSupport(rawTrack);}catch{}
+   let effTrack2=rawTrack;
+   try{const piped2=await ensureCallZoomPipeline(rawTrack);if(piped2)effTrack2=piped2;}catch(e){try{console.warn("Zoom pipeline open failed:",e&&e.message?e.message:e);}catch{}}
+   state.callVideoTrack=effTrack2;state.callVideoOn=true;
+   try{await applyCallZoom(state.callZoomCur||1);}catch(e){try{console.warn("Zoom apply on open failed:",e&&e.message?e.message:e);}catch{}}
+   try{await applyCallAutoQuality(state.callQualityTier||'720p','open');}catch{}
+   if(state.callPc){
+    try{state.callVideoSender=state.callPc.addTrack(effTrack2,new MediaStream([effTrack2]));}catch(e){console.warn('Video track add failed:',e?.message||e);}
+   }
+   try{if(state.callPc&&(state.callState==='connected'||state.callState==='connecting'))await renegotiateCall();}catch{}
+   try{const lv=$('#voice-call-local-video');if(lv){lv.srcObject=new MediaStream([effTrack2]);lv.hidden=false;lv.muted=true;lv.playsInline=true;lv.setAttribute('playsinline','');lv.setAttribute('muted','');lv.play?.().catch(()=>{});}}catch{}
+   try{rawTrack.addEventListener?.('ended',()=>{if(state.callVideoRawTrack===rawTrack){state.callVideoOn=false;showCallPanel(state.callState==='connected'?'Connected':'Calling…','Camera stopped. Tap Video to reopen.');}});}catch{}
+  }
+  requestCallProximity();
+ }catch(e){
+  state.callVideoOn=false;state.callVideoTrack=null;
+  try{const lv=$('#voice-call-local-video');if(lv){lv.srcObject=null;lv.hidden=true;}}catch{}
+  const msg=e?.message||'Could not open the camera. Tap Video to retry.';
+  try{$('#voice-call-detail').textContent=msg;}catch{}
+  try{console.warn('Video open failed:',e?.name||'',e?.message||e);}catch{}
+  state.__videoBusy=false;return;
+ }
+ state.__videoBusy=false;
+ showCallPanel(state.callState==='connected'?'Connected':state.callState==='outgoing'?'Calling…':'Connecting…',state.callVideoOn?'Video on — camera open.':'Video off.');
+}
+if(!window.__ethiogramPipKeyHook){window.__ethiogramPipKeyHook=true;document.addEventListener('keydown',e=>{try{const el=document.activeElement;if(el&&el.id==='voice-call-local-video'&&(e.key==='Enter'||e.key===' ')){e.preventDefault();swapCallView();}}catch{}});} if(!window.__ethiogramWakeLockHook){window.__ethiogramWakeLockHook=true;document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&state.callState==='connected'&&state.callSpeaker===false&&!state.callVideoOn&&!state.callProxNative)requestCallProximity();});}
+
+function stopCallMedia(){
+  try{clearTimeout(window.__cameraSafetyTimer);window.__cameraSafetyTimer=null;}catch{}
+  try{releaseAllCallTracks('stopCallMedia');}catch{}
+  stopCallRing();releaseCallProximity();try{window.EthiogramVoice?.exitCallAudio?.();}catch{} try{stopCallZoomPipeline();}catch{} try{stopCallAutoQualityLoop();}catch{} try{teardownCallAudioEnhancer();}catch{} clearTimeout(state.callInviteTimer);clearTimeout(state.callDisconnectTimer);clearInterval(state.callDurationTimer);clearInterval(state.callQualityTimer);try{clearTimeout(state.callRenegTimer);}catch{}state.callRenegTimer=null;state.__renegAt=0;state.__videoBusy=false;state.callInviteTimer=state.callDisconnectTimer=state.callDurationTimer=state.callQualityTimer=null;state.callVideoSwapped=false;state.callRemoteVideoOn=false;try{const _q=$('#voice-call-quality');if(_q)_q.hidden=true;}catch{}try{state.callPc?.close();}catch{}state.callPc=null;if(state.callLocalStream){state.callLocalStream.getTracks().forEach(t=>t.stop());state.callLocalStream=null;}if(state.callRemoteStream){state.callRemoteStream.getTracks().forEach(t=>t.stop());state.callRemoteStream=null;}const a=$('#voice-call-remote');if(a){a.pause();a.srcObject=null;}state.callMuted=false;state.callCandidates=[];state.callVideoOn=false;state.callVideoSender=null;if(state.callVideoTrack){try{state.callVideoTrack.stop();}catch{}state.callVideoTrack=null;}try{if(state.callVideoRawTrack){try{state.callVideoRawTrack.stop();}catch{}state.callVideoRawTrack=null;}}catch{}try{const lv=$('#voice-call-local-video');if(lv){try{lv.pause?.();}catch{}lv.srcObject=null;lv.hidden=true;}}catch{}try{const rv=$('#voice-call-remote-video');if(rv){try{rv.pause?.();}catch{}rv.srcObject=null;rv.hidden=true;}}catch{}}
+async function sendCallPushNotification(kind,callId){try{if(!callId||!live)return;await supabase.functions.invoke('push-broadcast',{body:{call_notification:{call_id:callId,kind}}});}catch(e){console.warn('Call push failed:',e);}}
+async function sendVoiceCallSignal(peer,type,id,extra={}){for(let _a=0;_a<2;_a++){const c=state.callChannels.get(peer);if(!c||!state.callChannelReady.has(peer)||!state.user||!navigator.onLine){if(_a===0){try{await waitForCallChannel(peer,3000);}catch{}}continue;}try{const ok=(await c.send({type:'broadcast',event:'call-signal',payload:{type,callId:id,from:state.user.id,to:peer,at:Date.now(),...extra}}))==='ok';if(ok)return true;}catch(e){console.warn('Call signal failed:',e);}await new Promise(_r=>setTimeout(_r,700));}return false;}
+function callTopic(peer){return `ethiogram:call:${[state.user.id,peer].sort().join(':')}`;}
+function startCallChannel(peer){if(!live||!state.user||!peer||peer===state.user.id||state.callChannels.has(peer)||!navigator.onLine||state.blocked.has(peer)||state.blockedBy.has(peer))return;try{const ch=supabase.channel(callTopic(peer),{config:{private:true}});state.callChannels.set(peer,ch);state.callChannelReady.delete(peer);ch.on('broadcast',{event:'call-signal'},({payload})=>handleVoiceCallSignal(payload,peer));ch.subscribe(status=>{if(status==='SUBSCRIBED'){state.callChannelReady.add(peer);try{window.__ethiogramCallRetry&&window.__ethiogramCallRetry.delete(peer);}catch{}}if(['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(status)){state.callChannelReady.delete(peer);if(state.callChannels.get(peer)===ch)state.callChannels.delete(peer);try{supabase.removeChannel(ch);}catch{}if(callIsActive()&&state.callPeerId===peer&&status!=='CLOSED')endVoiceCall('failed','Call connection was lost.',false);try{window.__ethiogramCallRetry=window.__ethiogramCallRetry||new Map();const _n=(window.__ethiogramCallRetry.get(peer)||0)+1;if(_n<=4){window.__ethiogramCallRetry.set(peer,_n);setTimeout(()=>{if(navigator.onLine&&!state.blocked.has(peer)&&!state.blockedBy.has(peer)&&!state.callChannels.has(peer)&&['messages','calls'].includes(state.screen))startCallChannel(peer);},1200*_n);}}catch{}}});}catch(e){console.warn('startCallChannel failed',e);}}
+async function waitForCallChannel(peer,timeout=12000){const started=Date.now();if(!state.callChannels.has(peer))try{startCallChannel(peer);}catch{}while(Date.now()-started<timeout){if(state.callChannelReady.has(peer))return true;if(!navigator.onLine)return false;if(!state.callChannels.has(peer)){try{startCallChannel(peer);}catch{}await new Promise(resolve=>setTimeout(resolve,800));continue;}await new Promise(resolve=>setTimeout(resolve,100));}return state.callChannelReady.has(peer);}
+function syncCallChannels(){if(!live||!state.user||!['messages','calls'].includes(state.screen))return;const recent=[...new Set(state.dmRows.map(directPeer).filter(id=>id&&id!==state.user.id&&!state.blocked.has(id)&&!state.blockedBy.has(id)))];const peers=[...new Set([state.dmPeerId,...recent].filter(Boolean))].slice(0,30);for(const id of peers)startCallChannel(id);for(const [id,ch] of state.callChannels){if(!peers.includes(id)&&id!==state.callPeerId){state.callChannels.delete(id);state.callChannelReady.delete(id);try{supabase.removeChannel(ch);}catch{}}}}
+function ethiogramCallIdFromHash(){try{const h=location.hash||'';const m=h.match(/[?&]call=([0-9a-fA-F-]{36})/);return m?m[1]:null;}catch{return null;}}
+async function showIncomingCallUI(peer,callId){if(!peer||!callId||callIsActive())return;try{const record=await supabase.from('direct_calls').select('id,caller_id,recipient_id,status,created_at').eq('id',callId).maybeSingle();if(record.error||!record.data||record.data.caller_id!==peer||record.data.recipient_id!==state.user.id||record.data.status!=='ringing')return;if(Date.now()-new Date(record.data.created_at).getTime()>70000)return;if(!state.callChannels.has(peer))startCallChannel(peer);state.callPeerId=peer;state.callId=callId;state.callRole='callee';state.callState='incoming';const name=profileOf(peer).display_name||profileOf(peer).username||'A member';$('#voice-call-incoming-title').textContent='Incoming audio call';$('#voice-call-incoming-from').textContent=`${name} is calling you. Tap Accept to talk.`;hideIncomingCallDialog();showCallPanel('Incoming call',`From ${name}`);startCallRing('incoming');clearTimeout(state.callInviteTimer);state.callInviteTimer=setTimeout(()=>{if(state.callState==='incoming'&&state.callId===callId){sendVoiceCallSignal(peer,'decline',callId,{reason:'no_answer'});endVoiceCall('missed','Missed call.',false);}},45000);}catch(e){console.warn('showIncomingCallUI failed',e);}}
+async function pollIncomingCall(){if(!live||!state.user||!navigator.onLine||callIsActive())return;try{const hashId=ethiogramCallIdFromHash();if(hashId){const r=await supabase.from('direct_calls').select('id,caller_id,recipient_id,status').eq('id',hashId).maybeSingle();if(r.data&&r.data.recipient_id===state.user.id){if(r.data.status==='ringing'){await showIncomingCallUI(r.data.caller_id,r.data.id);return;}if(r.data.status==='missed'){await renderCalls();await refreshBadgeCounts();return;}}}const {data}=await supabase.from('direct_calls').select('id,caller_id,recipient_id,status,created_at').eq('recipient_id',state.user.id).eq('status','ringing').order('created_at',{ascending:false}).limit(1);if(data&&data.length){const row=data[0];if(Date.now()-new Date(row.created_at).getTime()<70000){await showIncomingCallUI(row.caller_id,row.id);}} }catch(e){console.warn('pollIncomingCall failed',e);}}
+// v58: zombie-camera release on background / pagehide / unload + native onPause bridge.
+// The old code only listened to visibilitychange for badges, never for camera.
+// On hidden, stop VIDEO tracks immediately (audio can linger only while call is
+// active; pagehide/beforeunload stop everything synchronously).
+if(!window.__ethiogramV58Hooks){
+  window.__ethiogramV58Hooks=true;
+  document.addEventListener('visibilitychange',()=>{
+    try{
+      if(document.hidden){
+        try{console.warn('[v58] hidden — releasing video tracks');}catch{}
+        try{window.__ethiogramStopCamera&&window.__ethiogramStopCamera('hidden');}catch{}
+        try{stopAllCallVideoTracks(0);}catch{}
+      }
+    }catch{}
+  });
+  window.addEventListener('pagehide',()=>{
+    try{window.__ethiogramStopCameraSync&&window.__ethiogramStopCameraSync();}catch{}
+    try{releaseAllCallTracks('pagehide');}catch{}
+  },true);
+  window.addEventListener('beforeunload',()=>{
+    try{window.__ethiogramStopCameraSync&&window.__ethiogramStopCameraSync();}catch{}
+  },true);
+  // watchdog: every 15s, if we are NOT on an active call but a camera track is live, kill it.
+  try{
+    setInterval(async()=>{
+      try{
+        if(document.hidden)return;
+        const _active=!!(state.callId&&state.callState&&['outgoing','incoming','connecting','connected'].includes(state.callState));
+        if(_active)return;
+        const _live=!!((state.callVideoRawTrack&&state.callVideoRawTrack.readyState!=='ended')||(state.callVideoTrack&&state.callVideoTrack.readyState!=='ended')||(state.callZoomCanvasTrack&&state.callZoomCanvasTrack.readyState!=='ended'));
+        if(_live)await releaseAllCallTracks('watchdog-15s');
+      }catch{}
+    },15000);
+  }catch{}
+  // Native MainActivity.onPause calls EthiogramVoice.releaseCameraNow() — honour it.
+  try{
+    if(window.EthiogramVoice&&!window.__ethiogramVoiceReleaseWrapped){
+      window.__ethiogramVoiceReleaseWrapped=true;
+      const _nv=window.EthiogramVoice;
+      try{
+        const _orig=_nv.releaseCameraNow;
+        _nv.releaseCameraNow=function(reason){try{releaseAllCallTracks('native-'+(reason||'pause'));}catch{} if(typeof _orig!=='undefined')return _orig&&_orig.apply(_nv,arguments);};
+      }catch{}
+    }
+  }catch{}
+}
+if(!window.__ethiogramIncomingPoll){window.__ethiogramIncomingPoll=true;setInterval(()=>{pollIncomingCall();},15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollIncomingCall();});window.addEventListener('focus',()=>{pollIncomingCall();});}
+async function getCallMic(){try{window.EthiogramVoice?.requestMicPermission?.();}catch{} try{if(window.EthiogramVoice&&window.EthiogramVoice.isMicPermissionGranted){for(let _pm=0;_pm<20;_pm++){if(window.EthiogramVoice.isMicPermissionGranted()==='granted')break;await new Promise(_r=>setTimeout(_r,500));}}}catch{} if(!navigator.mediaDevices?.getUserMedia)throw Error('This browser cannot access the microphone. Try a current browser such as Chrome.');const attempts=[{audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1,noiseSuppressionGain:1},video:false},{audio:true,video:false},{audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false},video:false}];let lastErr=null;for(const c of attempts){try{return await navigator.mediaDevices.getUserMedia(c);}catch(e){lastErr=e;if(['NotAllowedError','PermissionDeniedError','SecurityError'].includes(e?.name))break;if(e?.name==='NotFoundError'||e?.name==='OverconstrainedError')continue;break;}}const e=lastErr||new Error('Unknown');if(['NotAllowedError','PermissionDeniedError','SecurityError'].includes(e?.name))throw Error('Microphone access was denied ('+e.name+'). Allow microphone for Ethiogram in Android Settings > Apps > Ethiogram > Permissions, then try again.');if(e?.name==='NotFoundError')throw Error('No microphone was found on this device.');if(e?.name==='NotReadableError')throw Error('Microphone is busy or blocked by the system ('+e.name+'). Close other apps using the mic, wait a few seconds, then try again.');throw Error('Could not start the microphone ('+(e?.name||'Error')+'). Check device permission and try again.');}
+function validCallSignal(p,peer){return p&&typeof p==='object'&&p.from===peer&&p.to===state.user?.id&&typeof p.callId==='string'&&p.callId.length<80&&!state.blocked.has(peer)&&!state.blockedBy.has(peer);}
+async function handleVoiceCallSignal(p,peer){
+ if(!validCallSignal(p,peer)||!navigator.onLine)return;const kinds=new Set(['invite','accept','decline','busy','hangup','offer','answer','candidate','reneg-offer','reneg-answer']);if(!kinds.has(p.type))return;
+ if(p.type==='invite'){
+  const record=await supabase.from('direct_calls').select('id,caller_id,recipient_id,status').eq('id',p.callId).maybeSingle();if(record.error||!record.data||record.data.caller_id!==peer||record.data.recipient_id!==state.user.id||record.data.status!=='ringing')return;
+  if(Date.now()-Number(p.at||0)>60000||Date.now()<Number(p.at||0)-30000)return;
+  if(callIsActive()){if(p.callId!==state.callId)await sendVoiceCallSignal(peer,'busy',p.callId);return;}
+  state.callPeerId=peer;state.callId=p.callId;state.callRole='callee';state.callState='incoming';const name=profileOf(peer).display_name||profileOf(peer).username||'A member';$('#voice-call-incoming-title').textContent='Incoming audio call';$('#voice-call-incoming-from').textContent=`${name} is calling you in this chat.`;hideIncomingCallDialog();showCallPanel('Incoming call',`From ${name}`);startCallRing('incoming');clearTimeout(state.callInviteTimer);state.callInviteTimer=setTimeout(()=>{if(state.callState==='incoming'&&state.callId===p.callId){sendVoiceCallSignal(peer,'decline',p.callId,{reason:'no_answer'});endVoiceCall('missed','Missed call.',false);}},45000);return;
+ }
+ if(p.callId!==state.callId||peer!==state.callPeerId)return;
+ if(p.type==='accept'&&state.callState==='outgoing'&&state.callRole==='caller'){
+  clearTimeout(state.callInviteTimer);stopCallRing();state.callState='connecting';showCallPanel('Connecting…','Setting up private audio.');try{state.callLocalStream=await getCallMic();state.callLocalStream.getAudioTracks().forEach(t=>t.enabled=false);await createCallPc(peer);try{requestCallProximity();}catch{}const offer=await state.callPc.createOffer();await state.callPc.setLocalDescription(offer);if(!await sendVoiceCallSignal(peer,'offer',state.callId,{sdp:state.callPc.localDescription?.toJSON?.()||state.callPc.localDescription}))throw Error('Could not send setup. Check your connection.');}catch(e){showCallPanel('Call failed',e?.message||'Could not start the call.');await endVoiceCall('failed',e?.message||'Call setup failed.',true);}return;
+ }
+ if(p.type==='decline'){endVoiceCall(p.reason==='no_answer'?'missed':'declined',p.reason==='no_answer'?'No answer.':'Call declined.',false);return;}if(p.type==='busy'){endVoiceCall('busy','The other person is already on a call.',false);return;}if(p.type==='hangup'){endVoiceCall('ended','The other person ended the call.',false);return;}
+ if(p.type==='offer'&&state.callRole==='callee'&&state.callState==='connecting'){if(p.sdp?.type!=='offer'||typeof p.sdp.sdp!=='string'||p.sdp.sdp.length>30000)return;try{await state.callPc.setRemoteDescription(new RTCSessionDescription(p.sdp));for(const c of state.callCandidates.splice(0))await state.callPc.addIceCandidate(new RTCIceCandidate(c));const a=await state.callPc.createAnswer();await state.callPc.setLocalDescription(a);if(!await sendVoiceCallSignal(peer,'answer',state.callId,{sdp:state.callPc.localDescription?.toJSON?.()||state.callPc.localDescription}))throw Error('Could not send setup.');}catch(e){showCallPanel('Call failed',e?.message||'Could not connect.');await endVoiceCall('failed','Call setup failed.',true);}return;}
+ if(p.type==='answer'&&state.callRole==='caller'&&state.callState==='connecting'){if(p.sdp?.type!=='answer'||typeof p.sdp.sdp!=='string'||p.sdp.sdp.length>30000)return;try{await state.callPc.setRemoteDescription(new RTCSessionDescription(p.sdp));for(const c of state.callCandidates.splice(0))await state.callPc.addIceCandidate(new RTCIceCandidate(c));}catch{await endVoiceCall('failed','Could not connect the call.',true);}return;}
+ if(p.type==='candidate'&&p.candidate&&typeof p.candidate.candidate==='string'&&p.candidate.candidate.length<5000){if(state.callPc?.remoteDescription){try{await state.callPc.addIceCandidate(new RTCIceCandidate(p.candidate));}catch(e){console.warn('Could not add network candidate:',e?.message||e);}}else if(state.callCandidates.length<32)state.callCandidates.push(p.candidate);}
+ if(p.type==='reneg-offer'&&(state.callState==='connected'||state.callState==='connecting')){if(p.sdp?.type!=='offer'||typeof p.sdp.sdp!=='string'||p.sdp.sdp.length>30000||!state.callPc)return;try{await state.callPc.setRemoteDescription(new RTCSessionDescription(p.sdp));for(const c of state.callCandidates.splice(0))await state.callPc.addIceCandidate(new RTCIceCandidate(c));const _a=await state.callPc.createAnswer();await state.callPc.setLocalDescription(_a);await sendVoiceCallSignal(peer,'reneg-answer',state.callId,{sdp:state.callPc.localDescription?.toJSON?.()||state.callPc.localDescription});}catch(e){try{console.warn('Mid-call reneg offer failed:',e?.message||e);}catch{}}return;}
+ if(p.type==='reneg-answer'&&(state.callState==='connected'||state.callState==='connecting')){if(p.sdp?.type!=='answer'||typeof p.sdp.sdp!=='string'||p.sdp.sdp.length>30000||!state.callPc)return;try{await state.callPc.setRemoteDescription(new RTCSessionDescription(p.sdp));for(const c of state.callCandidates.splice(0))await state.callPc.addIceCandidate(new RTCIceCandidate(c));}catch(e){try{console.warn('Mid-call reneg answer failed:',e?.message||e);}catch{}}return;}
+}
+async function createCallPc(peer){if(!window.RTCPeerConnection||!state.callLocalStream)throw Error('Voice calling is not supported in this browser.');try{window.EthiogramVoice?.enterCallAudio?.();}catch{} const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.cloudflare.com:3478'},{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}],iceTransportPolicy:'all',bundlePolicy:'max-bundle'});state.callPc=pc;state.callLocalStream.getTracks().forEach(t=>pc.addTrack(t,state.callLocalStream));try{setTimeout(()=>{setupCallAudioEnhancer().catch(()=>{});},300);}catch{}try{if(state.callVideoOn&&state.callVideoTrack&&state.callVideoTrack.readyState!=='ended'){try{state.callVideoSender=pc.addTrack(state.callVideoTrack,new MediaStream([state.callVideoTrack]));}catch{}}}catch{}pc.onicecandidate=e=>{if(e.candidate&&callIsActive())sendVoiceCallSignal(peer,'candidate',state.callId,{candidate:e.candidate.toJSON?.()||e.candidate});};pc.onnegotiationneeded=()=>{try{if(state.callPc!==pc)return;renegotiateCall();}catch{}};pc.ontrack=e=>{if(!state.callRemoteStream)state.callRemoteStream=new MediaStream();for(const t of e.streams?.[0]?.getTracks?.()||[e.track]){if(!state.callRemoteStream.getTracks().some(x=>x.id===t.id)){state.callRemoteStream.addTrack(t);try{t.addEventListener?.('muted',()=>{try{updateCallVideoLayout();}catch{}try{showCallPanel(state.callState==='connected'?'Connected':'Connecting\u2026',state.callRemoteStream?.getVideoTracks?.().some(v=>v.readyState==='live'&&v.muted===false)?'Peer video on.':'Peer video off.');}catch{}});t.addEventListener?.('ended',()=>{try{updateCallVideoLayout();}catch{}});}catch{}}}const a=$('#voice-call-remote');if(a){a.srcObject=state.callRemoteStream;try{for(const vt of state.callRemoteStream.getVideoTracks()){if(vt.readyState==='live'&&vt.muted===false){const rv=$('#voice-call-remote-video');if(rv){rv.srcObject=state.callRemoteStream;rv.hidden=false;}break;}}}catch{}try{if(a.setSinkId&&state.callSpeaker===false)a.setSinkId('default').catch(()=>{});}catch{}a.play().catch(()=>showCallPanel('Tap to enable audio','Your browser blocked automatic playback.'));}try{updateCallVideoLayout();}catch{}try{showCallPanel(state.callState==='connected'?'Connected':'Connecting\u2026',state.callRemoteStream?.getVideoTracks?.().some(v=>v.readyState==='live'&&v.muted===false)?'Peer video on.':'Peer video off.');}catch{}};pc.onconnectionstatechange=()=>{if(state.callPc!==pc)return;if(pc.connectionState==='connected'){stopCallRing();requestCallProximity();state.callLocalStream?.getAudioTracks().forEach(t=>t.enabled=!state.callMuted);clearTimeout(state.callDisconnectTimer);state.callDisconnectTimer=null;if(state.callState!=='connected'){state.callState='connected';const start=Date.now();try{clearInterval(state.callDurationTimer);}catch{} state.callDurationTimer=setInterval(()=>{if(state.callState==='connected'){const s=Math.floor((Date.now()-start)/1000);showCallPanel('Connected',`${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')} · ${state.callVideoOn?'Video call':'Audio only'} · Not recorded`);}},1000);}showCallPanel('Connected','00:00 · Audio only · Not recorded');try{if(!state.callQualityTimer){pollCallQuality();state.callQualityTimer=setInterval(pollCallQuality,3000);}}catch{} try{setupCallAudioEnhancer().catch(()=>{});}catch{} try{startCallAutoQualityLoop();}catch{} requestCallProximity();}else if(pc.connectionState==='disconnected'){showCallPanel('Reconnecting…','Trying to restore the call.');clearTimeout(state.callDisconnectTimer);state.callDisconnectTimer=setTimeout(()=>{if(state.callPc===pc&&pc.connectionState==='disconnected')endVoiceCall('failed','Connection lost. Try again.',false);},10000);}else if(['failed','closed'].includes(pc.connectionState)&&callIsActive())endVoiceCall('failed','Could not connect. Some networks block direct calls; no relay service is configured.',false);};pc.oniceconnectionstatechange=()=>{if(pc.iceConnectionState==='failed')showCallPanel('Connecting…','This network may block direct calls; no relay service is configured.');};}
+async function startVoiceCall(peerOverride){
+ const peer=peerOverride||state.dmPeerId;
+ if(!guard()||!live||!['messages','calls'].includes(state.screen)||!peer||!navigator.onLine){notice('Open an online private chat to start a call.','error');return;}
+ if(state.blocked.has(peer)||state.blockedBy.has(peer)){notice('Calling is unavailable while either account has blocked the other.','error');return;}
+ if(callIsActive()||state.__callStarting){notice('A call is already in progress.','error');return;}
+ if(!window.RTCPeerConnection||!navigator.mediaDevices?.getUserMedia){notice('Voice calling needs a current browser with microphone and WebRTC support.','error');return;}
+ state.__callStarting=true;
+ state.callPeerId=peer;state.callRole='caller';state.callState='outgoing';
+ try{
+  showCallPanel('Calling…','Preparing the call.');
+  const call=await supabase.rpc('begin_direct_call',{p_peer_id:peer});
+  if(call.error||!call.data)throw Error('Calls are available only between people who mutually follow each other and already have a private chat.');
+  state.callId=call.data;
+  try{await renderCalls();}catch{}
+  if(state.callState!=='outgoing'||state.callPeerId!==peer)throw Error('Call was already ended.');
+  showCallPanel('Requesting microphone…','You can cancel before the other person answers.');
+  try{startCallChannel(peer);}catch{}
+  if(!await waitForCallChannel(peer,12000)){if(state.callState!=='outgoing')throw Error('Call was already ended.');showCallPanel('Calling…','Ringing — push sent to the other device.');}
+  state.callLocalStream=await getCallMic();
+  if(state.callState!=='outgoing'||state.callPeerId!==peer){stopCallMedia();return;}
+  state.callLocalStream.getAudioTracks().forEach(t=>t.enabled=false);
+  try{requestCallProximity();}catch{}
+  showCallPanel('Calling…','Waiting for the other person to answer.');
+  let inviteOk=true;
+  try{inviteOk=await sendVoiceCallSignal(peer,'invite',state.callId);}catch{inviteOk=false;}
+  sendCallPushNotification('incoming',state.callId);
+  try{startCallRing('outgoing');}catch{}
+  if(!inviteOk&&state.callState==='outgoing')showCallPanel('Calling…','Ringing — push sent to the other device.');
+  state.callInviteTimer=setTimeout(()=>{if(state.callState==='outgoing'&&state.callId)endVoiceCall('missed','No answer.',true);},45000);
+ }catch(e){
+  if(state.callState!=='outgoing'){return;}
+  await endVoiceCall('failed',e?.message||'Could not start the call.',false);
+  notice(e?.message||'Could not start the call.','error');
+ }finally{state.__callStarting=false;}
+}
+async function acceptVoiceCall(){if(state.callState!=='incoming'||!state.callPeerId)return;hideIncomingCallDialog();stopCallRing();clearTimeout(state.callInviteTimer);state.callState='connecting';showCallPanel('Connecting…','Allow microphone access to join the call.');try{state.callLocalStream=await getCallMic();state.callLocalStream.getAudioTracks().forEach(t=>t.enabled=false);await createCallPc(state.callPeerId);try{requestCallProximity();}catch{}const {error:acceptError}=await supabase.rpc('transition_direct_call',{p_call_id:state.callId,p_status:'accepted'});if(acceptError)throw acceptError;try{await waitForCallChannel(state.callPeerId,8000);}catch{} if(!await sendVoiceCallSignal(state.callPeerId,'accept',state.callId))await endVoiceCall('failed','Could not reach the caller. Try again.',true);}catch(e){await sendVoiceCallSignal(state.callPeerId,'decline',state.callId,{reason:'microphone_unavailable'});showCallPanel('Could not join',e?.message||'Microphone access is unavailable.');await endVoiceCall('failed',e?.message||'Microphone access is unavailable.',false);notice(e?.message||'Microphone access is unavailable.','error');}}
+async function declineVoiceCall(){if(state.callState!=='incoming'||!state.callPeerId)return;const peer=state.callPeerId,id=state.callId;hideIncomingCallDialog();await sendVoiceCallSignal(peer,'decline',id,{reason:'declined'});sendCallPushNotification('ended',id);await endVoiceCall('declined','Call declined.',false,true);}
+function toggleVoiceCallSpeaker(){if(!callIsActive())return;state.callSpeaker=state.callSpeaker===false?true:false;try{window.EthiogramVoice?.setSpeaker?.(state.callSpeaker);}catch{} try{const a=$('#voice-call-remote');if(a&&a.setSinkId)a.setSinkId(state.callSpeaker?'default':'').catch(()=>{});}catch{} try{requestCallProximity();}catch{} const _lbl=state.callState==='connected'?'Connected':state.callState==='outgoing'?'Calling…':'Connecting…';showCallPanel(_lbl,state.callSpeaker===false?'Speaker off — sound through earpiece.':'Speaker on.',state.callSpeaker);}
+function toggleVoiceCallMute(){if(!callIsActive())return;state.callMuted=!state.callMuted;try{state.callLocalStream?.getAudioTracks?.().forEach(t=>t.enabled=!state.callMuted&&(state.callState==='connected'||state.callState==='connecting'));}catch{} const _lbl=state.callState==='connected'?'Connected':state.callState==='outgoing'?'Calling…':'Connecting…';showCallPanel(_lbl,state.callMuted?'Muted.':'Unmuted.',state.callMuted);}
+async function endVoiceCall(result='ended',message='Call ended.',send=true,closeImmediately=false){
+ const peer=state.callPeerId,id=state.callId,active=callIsActive();
+ if(!id&&!active){try{stopCallMedia();}catch{try{releaseAllCallTracks('early-no-id');}catch{}}hideIncomingCallDialog();hideCallPanel();try{nav('calls');}catch{}return;}
+ if(id&&!active&&['ended','missed','declined','failed','busy'].includes(result)){try{stopCallMedia();}catch{try{releaseAllCallTracks('early-inactive');}catch{}}hideIncomingCallDialog();hideCallPanel();try{nav('calls');}catch{}return;}
+ if(send&&peer&&id&&active)await sendVoiceCallSignal(peer,'hangup',id);
+ let endErr=null;
+ if(id&&result==='missed'){try{await supabase.rpc('mark_direct_call_missed',{p_call_id:id});}catch(e){endErr=e;}}
+ if(id&&result==='missed'&&state.callRole==='caller')sendCallPushNotification('missed',id);
+ else if(id&&['declined','ended','failed'].includes(result)){try{await supabase.rpc('transition_direct_call',{p_call_id:id,p_status:result==='declined'?'declined':result==='ended'?'ended':'failed'});}catch(e){endErr=e;}if(peer&&id)sendCallPushNotification('ended',id);}
+ hideIncomingCallDialog();
+ stopCallMedia();
+ state.callState=result;
+ try{await renderCalls();}catch{}
+ if(closeImmediately){
+  state.callState='idle';state.callId=null;state.callPeerId=null;state.callRole=null;
+  hideCallPanel();
+  try{nav('calls');}catch{}
+  return;
+ }
+ showCallPanel(message,'');
+ setTimeout(()=>{
+  if(state.callState===result){state.callState='idle';state.callId=null;state.callPeerId=null;state.callRole=null;hideCallPanel();try{nav('calls');}catch{}}
+ },2500);
+}
+async function renderCalls(){
+ const host=$('#call-history-list');if(!host)return;if(!live||!state.user){host.innerHTML='<div class="empty-state"><strong>Sign in for call history</strong></div>';const nl=$('#new-call-list');if(nl)nl.innerHTML='';return;}
+ await fetchDirectMessages();
+ const {data,error}=await supabase.from('direct_calls').select('id,caller_id,recipient_id,status,created_at,updated_at').order('created_at',{ascending:false}).limit(50);
+ if(error){host.innerHTML='<div class="empty-state"><strong>Call history is unavailable</strong></div>';return;}
+ state.callRows=data||[];const ids=[...new Set(state.callRows.map(r=>r.caller_id===state.user.id?r.recipient_id:r.caller_id).filter(Boolean).filter(id=>!state.profiles.has(id)))];if(ids.length){const res=await supabase.from('profiles').select('id,display_name,username,avatar_path').in('id',ids);(res.data||[]).forEach(p=>state.profiles.set(p.id,p));}
+ syncCallChannels();
+ const peerMap=new Map();
+ for(const row of state.dmRows){const peer=directPeer(row);if(peer&&peer!==state.user.id&&!state.blocked.has(peer)&&!state.blockedBy.has(peer)&&!peerMap.has(peer))peerMap.set(peer,{p:profileOf(peer),last:row.created_at||''});}
+ for(const id of state.following){if(state.blocked.has(id)||state.blockedBy.has(id)||peerMap.has(id))continue;peerMap.set(id,{p:profileOf(id),last:''});}
+ const missing=[...peerMap.keys()].filter(id=>!state.profiles.has(id));
+ if(missing.length){const res=await supabase.from('profiles').select('id,display_name,username,avatar_path').in('id',missing);(res.data||[]).forEach(p=>state.profiles.set(p.id,p));}
+ const newCallHost=$('#new-call-list');
+ if(newCallHost){
+  if(!peerMap.size){newCallHost.innerHTML='<div class="empty-state"><strong>No one to call yet</strong></div>';}
+  else{newCallHost.innerHTML=[...peerMap.entries()].sort((x,y)=>String(y[1].last||'').localeCompare(String(x[1].last||''))).slice(0,20).map(([peer,info])=>{const p=(info.p&&info.p.id===peer)?info.p:profileOf(peer);const name=p.display_name||p.username||'Member';return `<div class="new-call-item"><span class="call-history-avatar">${avatarMarkup(p)}</span><div class="call-history-copy"><strong>${escapeHtml(name)}</strong><span class="call-handle">@${escapeHtml(p.username||'member')}</span></div><button type="button" class="call-icon-btn call-icon-call" data-action="call-peer" data-id="${escapeHtml(peer)}" aria-label="Call ${escapeHtml(name)}" title="Call"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.6 3.5 9 3c.6-.1 1.2.2 1.4.8l1.2 3c.2.5 0 1.1-.4 1.5l-1.5 1.2a14.6 14.6 0 0 0 5.8 5.8l1.2-1.5c.4-.4 1-.6 1.5-.4l3 1.2c.6.2.9.8.8 1.4l-.5 2.4c-.1.7-.8 1.2-1.5 1.2C10.6 19.6 4.4 13.4 4.4 5c0-.7.5-1.4 1.2-1.5Z"/></svg></button><button type="button" class="call-icon-btn call-icon-msg" data-action="open-message" data-id="${escapeHtml(peer)}" aria-label="Message ${escapeHtml(name)}" title="Message"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-9.5A7.5 7.5 0 0 1 10.5 4h2A7.5 7.5 0 0 1 20 11.5Z"/><path d="M8 10h8M8 14h5"/></svg></button></div>`;}).join('');}
+ }
+ if(!state.callRows.length){host.innerHTML='<div class="empty-state"><strong>No calls yet</strong></div>';return;}
+ host.innerHTML=state.callRows.map(row=>{const outgoing=row.caller_id===state.user.id,peer=outgoing?row.recipient_id:row.caller_id,p=profileOf(peer),label=row.status==='missed'?(outgoing?'No answer':'Missed call'):row.status==='declined'?'Declined':row.status==='ended'?'Audio call':row.status==='accepted'?'Answered call':row.status==='failed'?'Call failed':'Ringing',cls=row.status==='failed'?'failed':row.status==='missed'?'missed':row.status==='ended'||row.status==='accepted'?'answered':row.status==='declined'?'declined':'ringing',name=p.display_name||p.username||'Member';return `<div class="call-history-item ${cls}"><span class="call-history-avatar">${avatarMarkup(p)}</span><div class="call-history-copy"><strong>${escapeHtml(name)}</strong><span class="call-status-line">${escapeHtml(label)} · ${outgoing?'Outgoing':'Incoming'}</span><span class="call-time">${escapeHtml(stamp(row.created_at))}</span></div><button type="button" class="call-icon-btn call-icon-call" data-action="call-peer" data-id="${escapeHtml(peer)}" aria-label="Call ${escapeHtml(name)}" title="Call"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.6 3.5 9 3c.6-.1 1.2.2 1.4.8l1.2 3c.2.5 0 1.1-.4 1.5l-1.5 1.2a14.6 14.6 0 0 0 5.8 5.8l1.2-1.5c.4-.4 1-.6 1.5-.4l3 1.2c.6.2.9.8.8 1.4l-.5 2.4c-.1.7-.8 1.2-1.5 1.2C10.6 19.6 4.4 13.4 4.4 5c0-.7.5-1.4 1.2-1.5Z"/></svg></button><button type="button" class="call-icon-btn call-icon-msg" data-action="open-message" data-id="${escapeHtml(peer)}" aria-label="Message ${escapeHtml(name)}" title="Message"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-9.5A7.5 7.5 0 0 1 10.5 4h2A7.5 7.5 0 0 1 20 11.5Z"/><path d="M8 10h8M8 14h5"/></svg></button></div>`;}).join('');
+}
+async function refreshConversationNow(){if(state.dmRenderBusy){state.dmRenderQueued=true;return;}await renderMessages({refresh:true});}
+function paintConversationShell(peerId){
+ const heading=$('#message-thread-heading'),form=$('#message-form'),list=$('#message-list'),layout=$('.messages-layout');
+ if(!peerId){layout?.classList.remove('has-active-thread');if(heading)heading.innerHTML='<div class="thread-empty"><strong>Your messages</strong><span>Choose a chat to start.</span></div>';if(list){list.dataset.peerId='';list.innerHTML='<div class="empty-state"><strong>Select a conversation</strong></div>';}if(form)form.hidden=true;return;}
+ if(!signed()||!live||state.blocked.has(peerId)||state.blockedBy.has(peerId)){layout?.classList.remove('has-active-thread');if(heading)heading.innerHTML='<div class="thread-empty"><strong>Messaging unavailable</strong></div>';if(list)list.innerHTML='';if(form)form.hidden=true;return;}
+ layout?.classList.add('has-active-thread');
+ const peer=profileOf(peerId),name=peer.display_name||peer.username||'Member';
+ heading.innerHTML=`<button class="thread-back" type="button" data-action="messages-back" aria-label="Back to chats" title="Back to chats">‹</button><div class="thread-identity">${avatarMarkup(peer)}<i class="peer-status-dot" aria-hidden="true"></i><div class="thread-person"><button type="button" class="profile-name-link thread-profile-link" data-action="open-profile" data-id="${escapeHtml(peer.id)}">${escapeHtml(name)}</button><span class="author-handle">@${escapeHtml(peer.username||'member')}</span><span id="peer-status" class="peer-status">${state.dmPresenceOnline?'Online':state.peerLastSeen?`Last seen ${relativeTime(new Date(state.peerLastSeen))}`:'Status unavailable'}</span><span id="typing-indicator" class="thread-typing" hidden></span></div></div><button type="button" class="start-call-button" data-action="start-audio-call" aria-label="Start audio call" title="Start audio call"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6.6 3.5 9 3c.6-.1 1.2.2 1.4.8l1.2 3c.2.5 0 1.1-.4 1.5l-1.5 1.2a14.6 14.6 0 0 0 5.8 5.8l1.2-1.5c.4-.4 1-.6 1.5-.4l3 1.2c.6.2.9.8.8 1.4l-.5 2.4c-.1.7-.8 1.2-1.5 1.2C10.6 19.6 4.4 13.4 4.4 5c0-.7.5-1.4 1.2-1.5Z"/></svg></button><details class="thread-menu"><summary aria-label="Conversation options" title="Conversation options"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></summary><div class="thread-menu-panel"><p>Only participants have app access. Messages are not end-to-end encrypted. Don’t send passwords or sensitive information. Blocking either way stops messaging.</p><button type="button" data-action="block" data-id="${escapeHtml(peerId)}">${state.blocked.has(peerId)?'Unblock account':'Block account'}</button><button type="button" class="report-option" data-action="report-account" data-id="${escapeHtml(peerId)}">Report account</button></div></details>`;
+ if(list.dataset.peerId!==peerId){list.dataset.peerId=peerId;list.innerHTML='<div class="empty-state" role="status">Loading conversation…</div>';}
+ form.hidden=false;requestAnimationFrame(syncMessageLayoutHeight);
+}
+async function renderMessages({refresh=false}={}){
+ if(!$('#message-list'))return;const renderToken=++state.dmRenderToken,peerAtStart=state.dmPeerId;
+ paintConversationShell(peerAtStart);
+ if(state.dmRenderBusy){state.dmRenderQueued=true;return;}state.dmRenderBusy=true;
+ const list=$('#message-list'),oldScroll=peerAtStart?state.dmScrollByPeer.get(peerAtStart):null,wasAtBottom=oldScroll?.nearBottom??(!refresh);
+ try{
+  await fetchDirectMessages();
+  if(renderToken!==state.dmRenderToken||state.screen!=='messages')return;
+  if(state.dmPeerId&&signed()&&!state.blocked.has(state.dmPeerId)&&!state.blockedBy.has(state.dmPeerId)){
+   await markPeerMessagesRead(state.dmPeerId);if(renderToken!==state.dmRenderToken||state.screen!=='messages')return;const read=await supabase.rpc('get_direct_message_peer_read_at',{p_peer_id:state.dmPeerId});if(renderToken!==state.dmRenderToken||state.screen!=='messages')return;state.peerReadAt=read.error?null:read.data||null;
+  }
+  renderInbox();syncCallChannels();
+  const heading=$('#message-thread-heading'),form=$('#message-form'),layout=$('.messages-layout');
+  if((state.voicePeerId&&state.dmPeerId&&state.voicePeerId!==state.dmPeerId)||!state.dmPeerId||!signed()||state.blocked.has(state.dmPeerId)||state.blockedBy.has(state.dmPeerId))discardVoiceRecording();
+  layout?.classList.toggle('has-active-thread',Boolean(state.dmPeerId));
+  if(!signed()){stopConversationLive(false);heading.innerHTML='<div class="thread-empty"><strong>Sign in to message</strong><span>Private messaging is for signed-in members.</span></div>';list.innerHTML='';form.hidden=true;return;}
+  if(!live){heading.innerHTML='<div class="thread-empty"><strong>Connect to use messages</strong><span>This preview does not send or store messages online.</span></div>';list.innerHTML='';form.hidden=true;return;}
+  if(!state.dmPeerId){stopConversationLive(false);heading.innerHTML='<div class="thread-empty"><strong>Your messages</strong><span>Choose a chat to start.</span></div>';list.innerHTML='<div class="empty-state"><strong>Select a conversation</strong></div>';form.hidden=true;return;}
+  if(state.blocked.has(state.dmPeerId)||state.blockedBy.has(state.dmPeerId)){stopConversationLive(true);heading.innerHTML='<button class="thread-back" type="button" data-action="messages-back" aria-label="Back to chats">‹</button><div class="thread-empty"><strong>Messaging unavailable</strong><span>A block in either direction stops messages.</span></div>';list.innerHTML='<div class="empty-state">Messaging is unavailable for this account.</div>';form.hidden=true;return;}
+  const peer=profileOf(state.dmPeerId),peerName=peer.display_name||peer.username||'Member';
+  heading.innerHTML=`<button class="thread-back" type="button" data-action="messages-back" aria-label="Back to chats" title="Back to chats">‹</button><div class="thread-identity">${avatarMarkup(peer)}<i class="peer-status-dot" aria-hidden="true"></i><div class="thread-person"><button type="button" class="profile-name-link thread-profile-link" data-action="open-profile" data-id="${escapeHtml(peer.id)}">${escapeHtml(peerName)}</button><span class="author-handle">@${escapeHtml(peer.username||'member')}</span><span id="peer-status" class="peer-status">${state.dmPresenceOnline?'Online':state.peerLastSeen?`Last seen ${relativeTime(new Date(state.peerLastSeen))}`:'Status unavailable'}</span><span id="typing-indicator" class="thread-typing" hidden></span></div></div><button type="button" class="start-call-button" data-action="start-audio-call" aria-label="Start audio call" title="Start audio call"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6.6 3.5 9 3c.6-.1 1.2.2 1.4.8l1.2 3c.2.5 0 1.1-.4 1.5l-1.5 1.2a14.6 14.6 0 0 0 5.8 5.8l1.2-1.5c.4-.4 1-.6 1.5-.4l3 1.2c.6.2.9.8.8 1.4l-.5 2.4c-.1.7-.8 1.2-1.5 1.2C10.6 19.6 4.4 13.4 4.4 5c0-.7.5-1.4 1.2-1.5Z"/></svg></button><details class="thread-menu"><summary aria-label="Conversation options" title="Conversation options"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></summary><div class="thread-menu-panel"><p>Only participants have app access. Messages are not end-to-end encrypted. Don’t send passwords or sensitive information. Blocking either way stops messaging.</p><button type="button" data-action="block" data-id="${escapeHtml(state.dmPeerId)}">${state.blocked.has(state.dmPeerId)?'Unblock account':'Block account'}</button><button type="button" class="report-option" data-action="report-account" data-id="${escapeHtml(state.dmPeerId)}">Report account</button></div></details>`;
+  const rows=state.dmRows.filter(r=>(r.sender_id===state.user.id&&r.recipient_id===state.dmPeerId)||(r.sender_id===state.dmPeerId&&r.recipient_id===state.user.id)).sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
+  list.dataset.peerId=state.dmPeerId;list.innerHTML=rows.length?rows.map((r,i)=>{const unread=isMessageUnread(r,state.dmPeerId),seen=r.sender_id===state.user.id&&state.peerReadAt&&new Date(state.peerReadAt)>=new Date(r.created_at)&&!rows.slice(i+1).some(next=>next.sender_id===state.user.id);const receipt=seen?'<span class="message-receipt">Seen</span>':'';return isVoiceMessage(r.body)?`<div class="message-bubble voice-bubble ${r.sender_id===state.user.id?'mine':'theirs'} ${unread?'unread':''}"><audio controls preload="none" data-voice-path="${escapeHtml(voicePath(r.body))}" aria-label="Private voice message"></audio><time>${escapeHtml(stamp(r.created_at))}</time>${receipt}</div>`:`<div class="message-bubble ${r.sender_id===state.user.id?'mine':'theirs'} ${unread?'unread':''}"><p>${escapeHtml(r.body)}</p><time>${escapeHtml(stamp(r.created_at))}</time>${receipt}</div>`;}).join(''):'<div class="empty-state"><strong>No messages yet</strong></div>';
+  form.hidden=false;await hydrateVoicePlayers(list);
+  if(state.dmPeerId!==peerAtStart)startConversationLive(state.dmPeerId);else if(!state.dmChannel)startConversationLive(state.dmPeerId);
+  requestAnimationFrame(()=>{if(renderToken!==state.dmRenderToken||state.screen!=='messages')return;const saved=state.dmScrollByPeer.get(state.dmPeerId);if(!refresh||!saved||saved.nearBottom){list.scrollTop=list.scrollHeight;}else list.scrollTop=Math.min(saved.top,Math.max(0,list.scrollHeight-list.clientHeight));rememberMessageScroll();syncMessageLayoutHeight();});
+ }finally{state.dmRenderBusy=false;if(state.dmRenderQueued){state.dmRenderQueued=false;if(state.screen==='messages')queueMicrotask(()=>renderMessages({refresh:true}));}}
+}
+async function openDirectMessage(peerId){if(!guard())return;if(peerId===state.user.id||state.blocked.has(peerId)||state.blockedBy.has(peerId)){notice('Messaging is unavailable for this account.','error');return;}if(state.screen!=='messages'){state.dmPeerId=null;nav('messages');}else if(state.dmPeerId&&state.dmPeerId!==peerId)stopConversationLive(true);state.dmPeerId=peerId;pushRouteSnapshot();renderMessages();}
+function isVoiceMessage(body){return typeof body==='string'&&body.startsWith('voice:');}
+function voicePath(body){return isVoiceMessage(body)?body.slice(6):'';}
+function setVoiceStatus(text,kind=''){const el=$('#voice-status');if(el){el.textContent=text;el.className=`voice-status ${kind}`;}}
+function voiceExt(mime){const base=String(mime||'').split(';')[0].trim().toLowerCase();return VOICE_MIME_EXT[base]?{mime:base,ext:VOICE_MIME_EXT[base]}:null;}
+function clearVoicePreview(){if(state.voicePreviewUrl){URL.revokeObjectURL(state.voicePreviewUrl);state.voicePreviewUrl=null;}state.voiceBlob=null;$('#voice-preview').hidden=true;$('#voice-preview-audio').removeAttribute('src');$('#voice-preview-audio').load();$('#send-voice').disabled=true;}
+function discardVoiceRecording(){if(state.__nativeRecording){try{window.EthiogramVoice?.cancelNativeRecording?.();}catch{}state.__nativeRecording=false;} if(state.voiceRecorder?.state==='recording'){state.voiceDiscarding=true;state.voiceRecorder.stop();}clearTimeout(state.voiceTimer);state.voiceRecorder=null;state.voiceChunks=[];state.voicePeerId=null;state.voiceUserId=null;$('#record-voice')?.classList.remove('is-recording');$('#record-voice')?.setAttribute('aria-label','Record voice message');$('#record-voice')?.setAttribute('title','Record voice message');if(state.voiceStream){state.voiceStream.getTracks().forEach(t=>t.stop());state.voiceStream=null;}clearVoicePreview();setVoiceStatus('');}
+function nativeVoiceAvailable(){try{return !!(window.EthiogramVoice&&window.EthiogramVoice.startNativeRecording&&window.EthiogramVoice.stopNativeRecording);}catch{return false;}}
+async function toggleNativeVoiceRecording(){
+ if(state.voiceRecorder?.state==='recording'){state.voiceRecorder.stop();return;}
+ if(state.__nativeRecording){ 
+  try{const b64=window.EthiogramVoice.stopNativeRecording();state.__nativeRecording=false;if(!b64){setVoiceStatus('Native recording stopped with no audio. Try again.','error');return;}const bin=atob(b64);const bytes=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);state.voiceBlob=new Blob([bytes],{type:'audio/mp4'});state.voiceChunks=[];if(state.voiceBlob.size>VOICE_MAX){clearVoicePreview();setVoiceStatus('Recording is over the 10 MB limit. Try a shorter one.','error');return;}state.voicePreviewUrl=URL.createObjectURL(state.voiceBlob);$('#voice-preview-audio').src=state.voicePreviewUrl;$('#voice-preview').hidden=false;$('#send-voice').disabled=false;setVoiceStatus('Recording ready to preview and send (native recorder).');const button=$('#record-voice');button.classList.remove('is-recording');button.setAttribute('aria-label','Record another voice message');button.title='Record another voice message';}catch(e){state.__nativeRecording=false;setVoiceStatus('Could not finish native recording: '+(e&&e.message?e.message:e),'error');}return;}
+ clearVoicePreview();state.voiceChunks=[];state.voicePeerId=state.dmPeerId;state.voiceUserId=state.user.id;setVoiceStatus('Starting microphone…');
+ try{const r=window.EthiogramVoice.startNativeRecording();const startedAt=Date.now();let ok=(r==='started');while(!ok&&Date.now()-startedAt<15000){await new Promise(res=>setTimeout(res,400));let st='';try{st=window.EthiogramVoice.nativeRecordingState();}catch{}if(st==='recording')ok=true;if(st==='error')break;}if(!ok){let err='';try{err=window.EthiogramVoice.getNativeMicError()||'';}catch{}setVoiceStatus('Could not start native recording.'+(err?' '+err:' Allow microphone for Ethiogram in Android Settings, then tap the mic again.'),'error');return;}state.__nativeRecording=true;const button=$('#record-voice');button.setAttribute('aria-label','Stop recording');button.title='Stop recording';button.classList.add('is-recording');setVoiceStatus('Recording (native)… tap the microphone again to stop.');state.voiceTimer=setTimeout(()=>{if(state.__nativeRecording)toggleNativeVoiceRecording();},VOICE_MAX_SECONDS*1000);}catch(e){setVoiceStatus('Could not start native recording: '+(e&&e.message?e.message:e),'error');}
+}
+async function toggleVoiceRecording(){
+ if(state.voiceRecorder?.state==='recording'){state.voiceRecorder.stop();return;}
+ if(state.voiceDiscarding){setVoiceStatus('Stopping recording…');return;}
+ if(nativeVoiceAvailable()){toggleNativeVoiceRecording();return;}
+ if(!guard()||!live||!state.dmPeerId)return;
+ if(state.blocked.has(state.dmPeerId)||state.blockedBy.has(state.dmPeerId)){notice('Messaging is unavailable while either account has blocked the other.','error');return;}
+ if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==='undefined'){setVoiceStatus('Voice recording isn’t supported in this browser.','error');return;}
+ try{
+  clearVoicePreview();state.voiceChunks=[];state.voiceDiscarding=false;state.voicePeerId=state.dmPeerId;state.voiceUserId=state.user.id;
+  state.voiceStream=await navigator.mediaDevices.getUserMedia({audio:true});
+  if(state.voicePeerId!==state.dmPeerId||state.voiceUserId!==state.user?.id){state.voiceStream.getTracks().forEach(t=>t.stop());state.voiceStream=null;discardVoiceRecording();return;}
+  const candidates=['audio/webm;codecs=opus','audio/ogg;codecs=opus','audio/mp4'];
+  const mimeType=candidates.find(type=>MediaRecorder.isTypeSupported?.(type));
+  state.voiceRecorder=mimeType?new MediaRecorder(state.voiceStream,{mimeType}):new MediaRecorder(state.voiceStream);
+  state.voiceRecorder.ondataavailable=e=>{if(e.data?.size)state.voiceChunks.push(e.data);};
+  state.voiceRecorder.onstop=()=>{
+   if(state.voiceDiscarding){state.voiceDiscarding=false;return;}
+   if(state.voicePeerId!==state.dmPeerId||state.voiceUserId!==state.user?.id){discardVoiceRecording();return;}
+   clearTimeout(state.voiceTimer);if(state.voiceStream){state.voiceStream.getTracks().forEach(t=>t.stop());state.voiceStream=null;}
+   const type=state.voiceRecorder?.mimeType||state.voiceChunks[0]?.type||'audio/webm';
+   state.voiceBlob=new Blob(state.voiceChunks,{type});state.voiceChunks=[];
+   const format=voiceExt(type);
+   if(!format){clearVoicePreview();setVoiceStatus('This recording format can’t be sent here.','error');return;}
+   if(state.voiceBlob.size>VOICE_MAX){clearVoicePreview();setVoiceStatus('Recording is over the 10 MB limit. Try a shorter one.','error');return;}
+   state.voicePreviewUrl=URL.createObjectURL(state.voiceBlob);$('#voice-preview-audio').src=state.voicePreviewUrl;$('#voice-preview').hidden=false;$('#send-voice').disabled=false;setVoiceStatus('Recording ready to preview and send.');
+   const button=$('#record-voice');button.classList.remove('is-recording');button.setAttribute('aria-label','Record another voice message');button.title='Record another voice message';
+  };
+  state.voiceRecorder.start();
+  const button=$('#record-voice');button.setAttribute('aria-label','Stop recording');button.title='Stop recording';button.classList.add('is-recording');
+  setVoiceStatus('Recording… tap the microphone again to stop.');
+  state.voiceTimer=setTimeout(()=>{if(state.voiceRecorder?.state==='recording')state.voiceRecorder.stop();},VOICE_MAX_SECONDS*1000);
+ }catch(error){if(state.voiceStream){state.voiceStream.getTracks().forEach(t=>t.stop());state.voiceStream=null;}setVoiceStatus(error?.name==='NotAllowedError'?'Allow microphone access to record a voice message. ('+error.name+')':(error?.name==='NotReadableError'?'Microphone is busy or blocked by the system. Close other mic apps and try again. (NotReadableError)':'Couldn’t start recording ('+(error?.name||'Error')+'). Check microphone access in Android Settings.'),'error');}
+}
+async function sendVoiceMessage(){
+ if(!guard()||!live||!state.dmPeerId||!state.voiceBlob)return;
+ if(state.voicePeerId!==state.dmPeerId||state.voiceUserId!==state.user?.id){discardVoiceRecording();setVoiceStatus('Recording discarded because this conversation changed.','error');return;}
+ if(state.blocked.has(state.dmPeerId)||state.blockedBy.has(state.dmPeerId)){notice('Messaging is unavailable while either account has blocked the other.','error');return;}
+ const format=voiceExt(state.voiceBlob.type);if(!format){setVoiceStatus('Unsupported recording format.','error');return;}
+ const send=$('#send-voice'),record=$('#record-voice');send.disabled=true;record.disabled=true;setVoiceStatus('Sending private voice message…');
+ const path=`${state.user.id}/${uid()}.${format.ext}`;
+ try{
+  const {error:uploadError}=await supabase.storage.from(VOICE_BUCKET).upload(path,state.voiceBlob,{contentType:format.mime,upsert:false,cacheControl:'3600'});
+  if(uploadError)throw uploadError;
+  const {error:insertError}=await supabase.from('direct_messages').insert({sender_id:state.user.id,recipient_id:state.dmPeerId,body:`voice:${path}`});
+  if(insertError){await supabase.storage.from(VOICE_BUCKET).remove([path]);throw insertError;}
+  discardVoiceRecording();record.classList.remove('is-recording');record.setAttribute('aria-label','Record voice message');record.title='Record voice message';$('#message-text').value='';await renderMessages();notice('Private voice message sent.','success');
+ }catch(error){send.disabled=false;record.disabled=false;setVoiceStatus(error?.message||'Couldn’t send this voice message.','error');}
+}
+async function hydrateVoicePlayers(host){
+ const players=[...host.querySelectorAll('audio[data-voice-path]')];
+ await Promise.all(players.map(async player=>{
+  const path=player.dataset.voicePath;if(!path)return;
+  if(state.voiceObjectUrls.has(path)){player.src=state.voiceObjectUrls.get(path);return;}
+  const {data,error}=await supabase.storage.from(VOICE_BUCKET).download(path);
+  if(error){player.setAttribute('aria-label','Voice message unavailable');player.title='This private audio could not be loaded.';return;}
+  const url=URL.createObjectURL(data);state.voiceObjectUrls.set(path,url);player.src=url;
+ }));
+}
+async function sendDirectMessage(e){e.preventDefault();if(!guard()||!live||!state.dmPeerId)return;const body=$('#message-text').value.trim();if(!body)return;if(state.blocked.has(state.dmPeerId)||state.blockedBy.has(state.dmPeerId)){notice('Messaging is unavailable while either account has blocked the other.','error');return;}const {error}=await supabase.from('direct_messages').insert({sender_id:state.user.id,recipient_id:state.dmPeerId,body});if(error){notice(error.message,'error');return;}$('#message-text').value='';await renderMessages();}
+
+function clearPostMedia(){const input=$('#post-media');input.value='';$('#post-media-preview').hidden=true;$('#post-preview-frame').replaceChildren();$('#post-media-label').setAttribute('aria-label','Add photo or video');$('#post-media-label').title='Add photo or video';$('#post-media-name').textContent='';if(state.postPreviewUrl){URL.revokeObjectURL(state.postPreviewUrl);state.postPreviewUrl=null;}}
+function clearAvatarMedia(){const input=$('#profile-avatar-file');input.value='';$('#avatar-file-label').textContent='Choose profile photo';const box=$('#profile-avatar-preview');box.outerHTML=avatarMarkup(state.profile,true);$('#remove-avatar-photo').hidden=true;if(state.avatarPreviewUrl){URL.revokeObjectURL(state.avatarPreviewUrl);state.avatarPreviewUrl=null;}}
+async function handleClick(e){const btn=e.target.closest('[data-action]');if(!btn)return;const {action,id}=btn.dataset;if(action==='admin-post'){openAdminPost(id);return;}if(action==='admin-profile'){openAdminUser(id);return;}if(action==='open-photo'){openPhotoViewer(btn.querySelector('img'),btn);return;}if(action==='open-profile'){if(btn.closest('#likers-dialog'))$('#likers-dialog').close();openPublicProfile(id);return;}if(action==='profile-back'){if(history.state?.ethiogramAppRoute&&history.state.screen==='member-profile')history.back();else nav(state.profileReturnScreen||'discover');return;}if(action==='edit-profile'){nav('edit-profile');return;}if(action==='profile-settings-back'){nav('profile');return;}if(action==='bottom-create'){ nav('feed');$('#post-text').focus();return;}if(action==='close-photo'){closePhotoViewer();return;}if(action==='message'){openDirectMessage(id);return;}if(action==='start-audio-call'){startVoiceCall();return;}if(action==='accept-call'){acceptVoiceCall();return;}if(action==='decline-call'){declineVoiceCall();return;}if(action==='toggle-call-mute'){toggleVoiceCallMute();return;}if(action==='toggle-call-speaker'){toggleVoiceCallSpeaker();return;}if(action==='toggle-call-video'){toggleCallVideo();return;}if(action==='switch-call-camera'){switchCallCamera();return;}if(action==='swap-call-view'){if(e.target&&e.target.tagName==='VIDEO'&&e.target.id==='voice-call-local-video'){swapCallView();return;}swapCallView();return;}if(action==='end-call'){endVoiceCall('ended','Call ended.',true,true);return;}if(action==='open-message'){await openDirectMessage(id);return;}if(action==='call-peer'){if(!id){notice('Could not start the call.','error');return;}if(callIsActive()||state.__callStarting){notice('A call is already in progress.','error');return;}startVoiceCall(id);return;}if(action==='open-notification'){openNotification(id);return;}if(action==='messages-back'){if(callIsActive())endVoiceCall('ended','Call ended because you left the chat.',true);if(state.dmPeerId)stopConversationLive(true);if(history.state?.ethiogramAppRoute&&history.state.dmPeerId)history.back();else{state.dmPeerId=null;renderMessages();}return;}if(action==='report-account'){reportPost(id,'profile');return;}if(action==='remove-post-media'){clearPostMedia();return;}if(action==='remove-avatar-photo'){clearAvatarMedia();return;}if(action==='like')return toggleLike(id);if(action==='follow')return toggleFollow(id);if(action==='block')return toggleBlock(id);if(action==='unblock')return toggleBlock(id);if(action==='delete-post')return deletePost(id);if(action==='delete-comment')return deleteComment(id);if(action==='view-likers')return showPostLikers(id);if(action==='comment-react')return toggleCommentReaction(id,btn.dataset.reaction);if(action==='reply-comment'){const box=btn.closest('.comment').querySelector('.reply-composer');if(box){box.hidden=false;box.querySelector('input')?.focus();}return;}if(action==='edit-comment'){const card=btn.closest('.comment'),area=card.querySelector('.comment-edit-area');area.hidden=false;card.querySelector('.comment-body').hidden=true;area.querySelector('textarea')?.focus();return;}if(action==='cancel-edit'){const card=btn.closest('.comment');card.querySelector('.comment-edit-area').hidden=true;card.querySelector('.comment-body').hidden=false;return;}if(action==='report')return reportPost(id);if(action==='comments'){const area=$(`#comments-${CSS.escape(id)}`);if(area)area.hidden=!area.hidden;return;}if(action==='hide-post'||action==='resolve-report')return moderate(action,id);}
+
+init().catch(async err=>{console.error(err); try{ await withTimeout(resetStuckShell(),3000,'Cache reset').catch(()=>{}); }catch(e){} hideAppLoader(); showLoaderError('Ethiogram could not finish loading. Tap Try again, or Clear cache & retry if it happens again.'); try{ notice('Ethiogram could not start: '+(err?.message||'unexpected error'),'error'); }catch(e){} });
+
+function urlBase64ToUint8Array(b){
+  const pad="=".repeat((4-(b.length%4))%4); const raw=(b+pad).replace(/-/g,"+").replace(/_/g,"/");
+  const s=atob(raw); const out=new Uint8Array(s.length); for(let i=0;i<s.length;i++) out[i]=s.charCodeAt(i); return out;
+}
+function nativePushBridge(){ const b=window.EthiogramPush; return (b&&typeof b.getFcmToken==="function"&&typeof b.isPushEnabled==="function")?b:null; }
+async function pushStatusUpdate(txt){ const el=$("#push-status"); if(el) el.textContent=txt; const tg=$("#push-toggle"); if(tg){ const b=nativePushBridge(); let en; if(b){ en=!!b.isPushEnabled(); } else { const sub=await getPushSubscription().catch(()=>null); en=!!sub; } tg.textContent=en?"Disable push":"Enable push"; const tt=$("#push-test"); if(tt) tt.hidden=!en; } }
+async function getPushSubscription(){ const b=nativePushBridge(); if(b){ return b.isPushEnabled() ? {native:true} : null; } if(!("serviceWorker" in navigator)||!("PushManager" in window)) return null; const reg=await navigator.serviceWorker.ready; return reg.pushManager.getSubscription(); }
+function pollNativePermission(b){ return new Promise((resolve,reject)=>{ let tries=0; const iv=setInterval(()=>{ tries++; try{ if(b.isNotificationPermissionGranted()==="granted"){ clearInterval(iv); resolve(); } else if(tries>40){ clearInterval(iv); reject(new Error("Notifications blocked. You can allow them in Android Settings; in-app notifications still work.")); } }catch(e){ clearInterval(iv); reject(e); } },500); }); }
+async function waitNativeToken(b){ try{ if(typeof b.refreshFcmToken==="function") b.refreshFcmToken(); else if(typeof b.setPushEnabled==="function") b.setPushEnabled(true); }catch(e){} for(let i=0;i<40;i++){ const t=b.getFcmToken(); if(t) return t; if(i%4===3){ try{ if(typeof b.refreshFcmToken==="function") b.refreshFcmToken(); }catch(e){} } await new Promise(r=>setTimeout(r,250)); } return b.getFcmToken()||""; }
+async function registerNativePush(b){
+  let perm="granted"; try{ perm=b.isNotificationPermissionGranted(); }catch(e){}
+  if(perm!=="granted"){ b.requestNotificationPermission(); await pollNativePermission(b); }
+  // Kick token fetch BEFORE waiting: setPushEnabled(true) is the only bridge call
+  // that triggers FirebaseMessaging.getToken() on older shells; refreshFcmToken
+  // does the same on v1.2.4+. Polling alone never recovers an empty cache.
+  try{ b.setPushEnabled(true); }catch(e){}
+  const token=await waitNativeToken(b);
+  if(!token){
+    let err=""; try{ err=b.getFcmTokenError?.()||""; }catch(e){}
+    let age=""; try{ age=b.getFcmTokenAge?.()||""; }catch(e){}
+    let dg=""; try{ dg=b.getDiagnostics?.()||""; }catch(e){}
+    throw new Error("No device token yet. ["+(dg||("err="+(err||"none")+" age="+(age||"?")+"s"))+"]. Screenshot this text. Check Google Play Services is updated and this phone is online, grant Notifications, then tap Enable push again.");
+  }
+  const {error}=await supabase.from("fcm_tokens").upsert({user_id:state.user.id, token, platform:"android"},{onConflict:"token"});
+  if(error) throw new Error("Could not save device token: "+error.message);
+  try{ const {data:rd,error:rerr}=await supabase.functions.invoke("push-broadcast",{body:{register_token:token}}); if(rerr) console.warn("register_token invoke",rerr); else if(rd&&rd.saved===false) console.warn("register_token not saved",rd.saveError); }catch(e){ console.warn("register_token invoke failed",e); }
+  try{ b.setPushEnabled(true); }catch(e){}
+  notice("Push enabled on this device."); await pushStatusUpdate("Subscribed on this device.");
+}
+async function enablePush(){
+  if(!live||!state.user){ notice("Sign in to enable push.","error"); return; }
+  const nb=nativePushBridge(); if(nb){ try{ await registerNativePush(nb); }catch(e){ console.warn("enableNativePush",e); notice("Could not enable push: "+(e?.message||e),"error"); } return; }
+  if(!("serviceWorker" in navigator)||!("PushManager" in window)){ notice("Push is not supported on this browser.","error"); return; }
+  const key=window.ETHIOGRAM_CONFIG?.VAPID_PUBLIC_KEY; if(!key){ notice("Push is not configured yet.","error"); return; }
+  try{
+    const perm=await Notification.requestPermission(); if(perm!=="granted"){ notice("Push permission was not granted.","error"); return; }
+    const reg=await navigator.serviceWorker.ready;
+    let sub=await reg.pushManager.getSubscription();
+    if(!sub) sub=await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:urlBase64ToUint8Array(key)});
+    const j=sub.toJSON();
+    const {error}=await supabase.from("push_subscriptions").upsert({user_id:state.user.id, endpoint:j.endpoint, p256dh:j.keys.p256dh, auth:j.keys.auth, expiration_time:j.expirationTime||null, updated_at:new Date().toISOString()},{onConflict:"endpoint"});
+    if(error) throw error;
+    notice("Push enabled on this device."); await pushStatusUpdate("Subscribed on this device.");
+  }catch(e){ console.warn("enablePush",e); notice("Could not enable push: "+(e?.message||e),"error"); }
+}
+async function disablePush(){
+  const nb=nativePushBridge(); if(nb){ try{ const t=nb.getFcmToken(); if(t){ await supabase.from("fcm_tokens").delete().eq("token",t).eq("user_id",state.user.id); } nb.setPushEnabled(false); notice("Push disabled on this device."); await pushStatusUpdate("Not subscribed."); }catch(e){ notice("Could not disable push.","error"); } return; }
+  try{ const sub=await getPushSubscription(); if(sub){ await supabase.from("push_subscriptions").delete().eq("endpoint",sub.endpoint); await sub.unsubscribe(); } notice("Push disabled on this device."); await pushStatusUpdate("Not subscribed."); }catch(e){ notice("Could not disable push.","error"); }
+}
+async function testPush(){
+  const nb=nativePushBridge();
+  if(nb){
+    if(!live||!state.user||!supabase){ notice("Sign in to send a test.","error"); return; }
+    await pushStatusUpdate("Sending test to this device...");
+    try{
+      const token=await waitNativeToken(nb);
+      if(!token){ let dg=""; try{ dg=nb.getDiagnostics?.()||""; }catch(e){} const msg="No device token. ["+(dg||"no diagnostics")+"]. Tap Disable push, wait 3s, Enable push, wait 10s, then Send test. Screenshot this text."; await pushStatusUpdate(msg); notice(msg,"error"); return; }
+      { const {error:uerr}=await supabase.from("fcm_tokens").upsert({user_id:state.user.id, token, platform:"android"},{onConflict:"token"}); if(uerr) throw new Error("Could not save device token: "+uerr.message); }
+      const {data, error}=await supabase.functions.invoke("push-broadcast",{body:{test:true, fcm_token:token}});
+      if(error) throw error;
+      if(data&&(data.fcmSent>0||data.sent>0)){ await pushStatusUpdate("Test sent - check the notification shade."); notice("Test sent: check the notification shade."); }
+      else if(data&&data.fcmAttempted===0&&(data.attempted===0||data.attempted==null)){ let dg=""; try{ dg=nb.getDiagnostics?.()||""; }catch(e){} const msg="No device token on server. ["+(dg||"no diagnostics")+"]. Tap Disable push, wait 3s, Enable push, wait 10s, then Send test. Screenshot this text."; await pushStatusUpdate(msg); notice(msg,"error"); }
+      else { await pushStatusUpdate("Test send finished. If nothing arrived, allow Notifications in Android Settings."); notice("Test send finished. If nothing arrived, check Notifications permission in Android Settings."); }
+    }catch(e){ console.warn("testPush",e); await pushStatusUpdate("Test failed: "+(e?.message||e)); notice("Could not send test: "+(e?.message||e),"error"); }
+    return;
+  }
+  // Local test notification via service worker (does not require server fan-out)
+  try{ const reg=await navigator.serviceWorker.ready; await reg.showNotification("Ethiogram test",{body:"Push display works on this device.",icon:"./icon.svg",data:{url:"./#notifications"}}); }catch(e){ notice("Test notification failed.","error"); }
+}
+document.addEventListener("click",async (e)=>{
+  if(e.target && e.target.id==="push-toggle"){ const sub=await getPushSubscription().catch(()=>null); if(sub) await disablePush(); else await enablePush(); }
+  if(e.target && e.target.id==="push-test"){ await testPush(); }
+});
+if("serviceWorker" in navigator){ navigator.serviceWorker.addEventListener("message",e=>{ if(e.data&&e.data.type==="push-subscription-changed"){ pushStatusUpdate("Subscription changed — tap Enable push to refresh."); } }); }
