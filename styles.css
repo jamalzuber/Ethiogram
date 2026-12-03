@@ -1016,3 +1016,16 @@ body.comments-panel-open{overflow:hidden}
 .message-bubble + .message-bubble.tail-group::after{display:none}
 @media(prefers-reduced-motion:reduce){.message-bubble{animation:none;transition:none}}
 
+/* ===== Ethiogram v66 — Phone / Email switch + 6-digit OTP ===== */
+.auth-method-switch{display:flex;gap:4px;background:#edf3ef;border-radius:13px;padding:4px}
+.auth-method-btn{flex:1;border:0;background:transparent;border-radius:10px;padding:10px 8px;font-weight:800;color:#5a6d61;cursor:pointer;min-height:44px}
+.auth-method-btn.active{background:#fff;color:var(--green-dark);box-shadow:0 1px 5px rgba(0,0,0,.08)}
+.auth-method-btn:focus-visible{outline:3px solid #73c3a1;outline-offset:2px}
+#auth-email-pane,#auth-phone-pane,#auth-otp-pane{display:grid;gap:16px}
+.otp-boxes{display:flex;gap:8px;justify-content:center;min-height:52px}
+.otp-box{width:46px;height:54px;text-align:center;font-size:22px;font-weight:800;border:1px solid var(--line);border-radius:13px;background:#fbfcfb;color:var(--ink);padding:0}
+.otp-box:focus{border-color:#78b99a;outline:3px solid #d9f0e3;background:#fff}
+.otp-actions{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#otp-status{min-height:1.2em}
+@media (max-width:380px){.otp-box{width:42px;height:50px;font-size:20px}.otp-boxes{gap:6px}}
+@media (prefers-reduced-motion:reduce){.auth-method-btn{transition:none}}

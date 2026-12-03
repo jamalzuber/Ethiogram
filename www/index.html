@@ -13,13 +13,13 @@
   <link rel="preconnect" href="https://esm.sh" crossorigin>
   <link rel="dns-prefetch" href="https://esm.sh">
   <link rel="dns-prefetch" href="https://fonts.gstatic.com">
-  <link rel="preload" href="styles.css?v=ethiogram-v64" as="style">
+  <link rel="preload" href="styles.css?v=ethiogram-v66" as="style">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=ethiogram-v64">
+  <link rel="stylesheet" href="styles.css?v=ethiogram-v66">
   <title>Ethiogram — community, in your own words</title>
   <script src="config.js"></script>
-  <script type="module" src="app-v64.js?v=ethiogram-v64"></script>
+  <script type="module" src="app-v66.js?v=ethiogram-v66"></script>
 </head>
 <body>
   <div id="app-loader" class="app-loader" role="status" aria-live="polite" aria-label="Loading Ethiogram">
@@ -187,17 +187,44 @@
   </div>
 
   <div id="maintenance-screen" hidden></div>
-  <dialog id="auth-dialog" class="dialog">
+    <dialog id="auth-dialog" class="dialog">
     <form method="dialog" class="dialog-close-row"><button class="icon-button" aria-label="Close">×</button></form>
     <p class="eyebrow">JOIN ETHIOGRAM</p><h2 id="auth-title">Welcome back</h2><p id="auth-help" class="muted">Sign in to continue.</p>
     <form id="auth-form" class="form-card auth-form">
+      <div class="auth-method-switch" role="group" aria-label="Sign in method">
+        <button id="auth-method-phone" class="auth-method-btn" type="button" aria-pressed="false">Phone</button>
+        <button id="auth-method-email" class="auth-method-btn active" type="button" aria-pressed="true">Email</button>
+      </div>
       <div id="signup-fields" hidden>
         <label>Display name<input id="signup-name" maxlength="60" autocomplete="name" placeholder="Your name"></label>
         <label>Username<input id="signup-handle" maxlength="24" pattern="[A-Za-z0-9_]{3,24}" autocomplete="username" placeholder="your_handle"></label>
       </div>
-      <label>Email<input id="auth-email" type="email" autocomplete="email" required placeholder="you@example.com"></label>
-      <label>Password<input id="auth-password" type="password" autocomplete="current-password" minlength="8" required placeholder="At least 8 characters"></label>
-      <label id="remember-signin-row" class="remember-row"><input id="remember-signin" type="checkbox"> <span>Remember me on this device</span></label>
+      <div id="auth-email-pane">
+        <label>Email<input id="auth-email" type="email" autocomplete="email" required placeholder="you@example.com"></label>
+        <label>Password<input id="auth-password" type="password" autocomplete="current-password" minlength="8" required placeholder="At least 8 characters"></label>
+        <label id="remember-signin-row" class="remember-row"><input id="remember-signin" type="checkbox"> <span>Remember me on this device</span></label>
+        <button id="phone-reset-link" class="text-button full" type="button">Reset password by phone instead</button>
+      </div>
+      <div id="auth-phone-pane" hidden>
+        <label>Phone number<input id="auth-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+251911234567" aria-describedby="phone-hint"></label>
+        <p id="phone-hint" class="field-hint">Ethiopia (+251) is the default — e.g. 0911234567 or +251911234567. Other numbers: add the country code starting with +.</p>
+      </div>
+      <div id="auth-otp-pane" hidden>
+        <p class="muted">Enter the 6-digit code sent to <strong id="otp-phone-label"></strong>. Codes expire quickly — enter them soon.</p>
+        <div class="otp-boxes" role="group" aria-label="6-digit verification code">
+          <input class="otp-box" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="1" aria-label="Digit 1">
+          <input class="otp-box" type="text" inputmode="numeric" autocomplete="off" maxlength="1" aria-label="Digit 2">
+          <input class="otp-box" type="text" inputmode="numeric" autocomplete="off" maxlength="1" aria-label="Digit 3">
+          <input class="otp-box" type="text" inputmode="numeric" autocomplete="off" maxlength="1" aria-label="Digit 4">
+          <input class="otp-box" type="text" inputmode="numeric" autocomplete="off" maxlength="1" aria-label="Digit 5">
+          <input class="otp-box" type="text" inputmode="numeric" autocomplete="off" maxlength="1" aria-label="Digit 6">
+        </div>
+        <p id="otp-status" class="field-hint" aria-live="polite"></p>
+        <div class="otp-actions">
+          <button id="otp-resend" class="text-button" type="button" disabled>Resend code</button>
+          <button id="otp-change-number" class="text-button" type="button">Change number</button>
+        </div>
+      </div>
       <p id="auth-feedback" class="auth-feedback" role="status" aria-live="polite" hidden></p>
       <button id="auth-retry" class="text-button full" type="button" hidden>Try again</button>
       <button id="auth-submit" class="button button-primary full" type="submit">Sign in</button>
