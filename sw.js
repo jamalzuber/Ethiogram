@@ -1,4 +1,4 @@
-const CACHE='ethiogram-shell-v61';
+const CACHE='ethiogram-shell-v64';
 const CORE=['./','./index.html','./styles.css','./manifest.webmanifest','./icon.svg'];
 const SHELL=new Set(['/','/index.html','/styles.css','./manifest.webmanifest','/icon.svg']);
 self.addEventListener('message',event=>{ if(event.data&&event.data.type==='SKIP_WAITING') self.skipWaiting(); });
@@ -30,7 +30,7 @@ self.addEventListener('fetch',event=>{
   if(request.method!=='GET'||url.origin!==location.origin)return;
   // v32: cache-first for versioned static assets (their URLs carry ?v=ethiogram-v32, so a new
   // release is a new cache key); network-first with cache fallback for navigations/shell.
-  if(url.pathname.endsWith('/app.js')||url.pathname.endsWith('/app-v45.js')||url.pathname.endsWith('/app-v46.js')||url.pathname.endsWith('/app-v48.js')||url.pathname.endsWith('/app-v49.js')||url.pathname.endsWith('/app-v50.js')||url.pathname.endsWith('/app-v51.js')||url.pathname.endsWith('/app-v52.js')||url.pathname.endsWith('/app-v53.js')||url.pathname.endsWith('/app-v55.js')||url.pathname.endsWith('/app-v58.js')||url.pathname.endsWith('/app-v61.js')||url.pathname.endsWith('/styles.css')||url.pathname.endsWith('/config.js')||url.pathname.endsWith('/icon.svg')||url.pathname.endsWith('/manifest.webmanifest')){
+  if(url.pathname.endsWith('/app.js')||url.pathname.endsWith('/app-v45.js')||url.pathname.endsWith('/app-v46.js')||url.pathname.endsWith('/app-v48.js')||url.pathname.endsWith('/app-v49.js')||url.pathname.endsWith('/app-v50.js')||url.pathname.endsWith('/app-v51.js')||url.pathname.endsWith('/app-v52.js')||url.pathname.endsWith('/app-v53.js')||url.pathname.endsWith('/app-v55.js')||url.pathname.endsWith('/app-v58.js')||url.pathname.endsWith('/app-v61.js')||url.pathname.endsWith('/app-v64.js')||url.pathname.endsWith('/styles.css')||url.pathname.endsWith('/config.js')||url.pathname.endsWith('/icon.svg')||url.pathname.endsWith('/manifest.webmanifest')){
     event.respondWith(caches.match(request).then(cached=>cached||fetch(request).then(response=>{
       if(response.ok){const copy=response.clone();caches.open(CACHE).then(cache=>cache.put(request,copy));}
       return response;

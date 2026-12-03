@@ -890,4 +890,86 @@ body.call-active{overflow:hidden}
 .story-viewer-row .avatar{width:38px;height:38px;border-radius:50%;overflow:hidden;flex:none}
 .story-viewer-row time{margin-left:auto;font-size:12px;color:#61736a}
 @media (prefers-reduced-motion: reduce){.story-viewer,.story-media img,.story-media video,.story-circle,.story-ring,.story-skel{animation:none!important;transition:none!important}}
+/* ===== Ethiogram Stories v62 — perfectly round IG circles (Galaxy WebView oval fix) ===== */
+.story-circle{display:flex;flex-direction:column;align-items:center;min-height:0}
+.story-ring{display:block;width:66px;height:66px;aspect-ratio:1/1;flex:none;box-sizing:border-box}
+.story-ring .avatar{width:100%;height:100%;aspect-ratio:1/1;display:grid;place-items:center;overflow:hidden;border-radius:50%;box-sizing:border-box}
+.story-ring .avatar img,.story-ring .avatar-image img{width:100%;height:100%;aspect-ratio:1/1;object-fit:cover;object-position:center;display:block;border-radius:50%}
+.story-ring .story-skel{display:block;width:100%;height:100%;aspect-ratio:1/1;border-radius:50%}
 
+/* ===== Ethiogram Stories v63 — own circle reopenable, + hit area >=44dp ===== */
+.story-plus{width:44px;height:44px;right:-10px;bottom:-10px;display:grid;place-items:center;background:transparent;border:0;padding:0}
+.story-plus-icon{width:26px;height:26px;border-radius:50%;background:#0095f6;color:#fff;display:grid;place-items:center;font-size:18px;font-weight:800;border:2px solid #fff;line-height:1;pointer-events:none}
+.story-circle .story-plus{cursor:pointer}
+
+/* ===== Ethiogram v64 — composer polish, comments panel, story delete/reactions, smooth type ===== */
+.compose-v64{padding:14px 14px 12px;border-radius:20px;box-shadow:0 6px 22px rgba(37,38,79,.08);transition:box-shadow .25s ease,border-color .25s ease}
+.compose-v64:focus-within{box-shadow:0 10px 28px rgba(37,38,79,.13);border-color:#cfe3d6}
+.compose-top{display:flex;gap:10px;align-items:flex-start}
+.compose-avatar{flex:none}.compose-avatar .avatar{width:44px;height:44px;border-radius:50%;overflow:hidden;display:grid;place-items:center}
+.compose-main{flex:1;min-width:0}
+.compose-label{font-weight:700;font-size:13px;color:#3d4156;margin:2px 0 6px}
+.compose-v64 textarea{width:100%;min-height:44px;max-height:120px;border:1px solid #e6ece7;border-radius:14px;background:#f8faf9;padding:10px 12px;font-size:16px;line-height:1.5;transition:min-height .25s ease,background .25s ease,border-color .25s ease;resize:vertical}
+.compose-v64:focus-within textarea,.compose-v64.composer-active textarea{min-height:64px;background:#fff;border-color:#bcdcc8}
+.compose-actions{margin-top:10px}
+.compose-media-btn{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 14px;border-radius:99px;border:1px solid #dce8df;background:#f2f7f3;color:#2f6b4d;font-weight:700;font-size:13px;cursor:pointer}
+.compose-media-btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.compose-submit{border-radius:99px;padding:0 18px;min-height:44px;opacity:.45;transition:opacity .2s ease,transform .12s ease}
+.compose-submit.ready{opacity:1}.compose-submit:not(.ready):disabled{opacity:.45;cursor:not-allowed}
+.compose-submit:active{transform:scale(.97)}
+.compose-name{max-width:36vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.media-preview{margin-top:10px;animation:storyMediaIn .25s ease-out}
+body.comments-panel-open{overflow:hidden}
+.comments-panel{position:fixed;inset:0;z-index:80}
+.comments-panel[hidden]{display:none}
+.comments-backdrop{position:absolute;inset:0;background:rgba(10,16,22,.45);animation:storyFade .25s ease-out}
+.comments-sheet{position:absolute;left:50%;bottom:0;transform:translate(-50%,0);width:min(640px,100vw);height:min(86dvh,720px);background:#fff;border-radius:22px 22px 0 0;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 -14px 40px rgba(0,0,0,.28);animation:commentsSlideUp .32s cubic-bezier(.22,.9,.32,1)}
+.comments-panel:not(.open) .comments-sheet{transform:translate(-50%,24px);opacity:0}
+.comments-handle{width:42px;height:4px;border-radius:99px;background:#d9dee6;margin:8px auto 4px;flex:none}
+.comments-head{flex:none;display:flex;align-items:center;gap:8px;padding:8px 14px 10px;border-bottom:1px solid #eef0f2}
+.comments-head strong{font-size:15px;letter-spacing:.01em}
+.comments-count{font-size:12px;font-weight:700;color:#0b7a45;background:#e6f4ec;border-radius:99px;padding:2px 8px}
+.comments-close{margin-left:auto;width:44px;height:44px;border-radius:50%;border:0;background:#f1f3f5;font-size:22px;cursor:pointer}
+.comments-scroll{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:14px;-webkit-overflow-scrolling:touch}
+.comments-reply-chip{flex:none;margin:0 12px;background:#eef7f1;color:#24563e;border-radius:10px;padding:8px 10px;font-size:13px;display:flex;align-items:center;gap:6px}
+.comments-reply-chip button{margin-left:auto;border:0;background:#fff;border-radius:50%;width:28px;height:28px;cursor:pointer}
+.comments-form{flex:none;display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid #eef0f2;background:#fff}
+.comments-form input{flex:1;min-width:0;min-height:44px;border-radius:99px;border:1px solid #e3e8e2;background:#f7f9f7;padding:0 14px;font-size:16px;outline:none}
+.comments-form input:focus{border-color:#20c997;background:#fff}
+.comments-form button{width:44px;height:44px;min-width:44px;border-radius:50%;border:0;background:#0b7a45;color:#fff;font-size:16px;cursor:pointer}
+.comments-form button:active{transform:scale(.94)}
+.comments-empty{display:grid;gap:4px;place-items:center;text-align:center;padding:36px 16px;color:#6a7280}
+.comments-empty strong{color:#25263a;font-size:16px}
+@keyframes commentsSlideUp{from{transform:translate(-50%,100%)}to{transform:translate(-50%,0)}}
+.comment-list .comment{padding:10px 8px;border-radius:14px;animation:commentIn .28s ease-out;transition:background .2s ease}
+.comment-list .comment:hover{background:#f8faf9}
+@keyframes commentIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.comment-thread{position:relative;margin-left:calc(var(--comment-depth,0) * 14px);padding-left:10px;border-left:2px solid #edf1ee}
+.comment-thread:first-child{border-left-color:transparent}
+.comment-byline{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.comment-avatar .avatar{width:30px;height:30px;border-radius:50%;overflow:hidden;display:grid;place-items:center;font-size:12px}
+.comment-body{font-size:15.5px;line-height:1.6;color:#25263a;margin:4px 0 6px;overflow-wrap:anywhere}
+.comment-reactions{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0}
+.comment-reaction{border:1px solid #e6e9ee;background:#f7f8fa;border-radius:99px;min-height:36px;padding:0 10px;font-size:14px;cursor:pointer;transition:transform .12s ease,background .2s ease,border-color .2s ease}
+.comment-reaction:active{transform:scale(.92)}
+.comment-reaction.selected{background:#e6f4ec;border-color:#7fd3a8;color:#0b5c33;font-weight:700}
+.comment-tools{display:flex;gap:14px;margin-top:2px}
+.comment-tools .text-button{min-height:36px;padding:0 2px;font-size:13px;color:#5a6274}
+.comment-tools .text-button.warn{color:#a51f2a}
+.reply-composer{margin-top:8px;animation:commentIn .25s ease-out}
+.reply-composer .comment-form{display:flex;gap:8px}
+.reply-composer input{flex:1;min-height:44px;border-radius:99px;border:1px solid #e3e8e2;padding:0 14px;font-size:15px}
+.reply-composer button{min-height:44px;border-radius:99px;padding:0 16px}
+.post-body{font-size:16.5px;line-height:1.65}
+.story-delete-icon{transition:background .2s ease,color .2s ease}
+.story-delete-icon.armed{background:#e11 !important;color:#fff !important;width:auto;min-width:44px;padding:0 10px;font-size:12px;font-weight:800;border-radius:99px}
+.story-emoji-row{position:absolute;left:10px;right:10px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:7;display:flex;gap:6px;justify-content:center;animation:storyMediaIn .25s ease-out}
+.story-emoji-row[hidden]{display:none}
+.story-emoji{width:52px;height:52px;border-radius:50%;border:1px solid #ffffff55;background:#00000066;font-size:26px;cursor:pointer;transition:transform .12s ease}
+.story-emoji:active{transform:scale(1.2)}
+.story-like-btn{width:52px;height:52px;min-width:52px;border-radius:50%;border:1px solid #ffffff88;background:#00000066;color:#fff;font-size:26px;cursor:pointer;flex:none}
+.story-like-btn.reacted{color:#ff3b6b;border-color:#ff3b6b}
+.story-burst{position:absolute;inset:0;pointer-events:none;z-index:5;overflow:hidden}
+.story-burst-emoji{position:absolute;bottom:18%;font-size:44px;animation:storyBurstUp 1.3s ease-out forwards;filter:drop-shadow(0 2px 6px #0008)}
+@keyframes storyBurstUp{from{transform:translateY(0) scale(.6);opacity:0}25%{opacity:1}to{transform:translateY(-180px) scale(1.25);opacity:0}}
+@media(prefers-reduced-motion:reduce){.comments-sheet,.comment-list .comment,.reply-composer,.media-preview{animation:none!important}.story-burst-emoji{animation:none!important}}

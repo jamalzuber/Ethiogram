@@ -13,13 +13,13 @@
   <link rel="preconnect" href="https://esm.sh" crossorigin>
   <link rel="dns-prefetch" href="https://esm.sh">
   <link rel="dns-prefetch" href="https://fonts.gstatic.com">
-  <link rel="preload" href="styles.css?v=ethiogram-v61" as="style">
+  <link rel="preload" href="styles.css?v=ethiogram-v64" as="style">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=ethiogram-v61">
+  <link rel="stylesheet" href="styles.css?v=ethiogram-v64">
   <title>Ethiogram — community, in your own words</title>
   <script src="config.js"></script>
-  <script type="module" src="app-v61.js?v=ethiogram-v61"></script>
+  <script type="module" src="app-v64.js?v=ethiogram-v64"></script>
 </head>
 <body>
   <div id="app-loader" class="app-loader" role="status" aria-live="polite" aria-label="Loading Ethiogram">
@@ -75,13 +75,22 @@
           <div class="feed-tabs" role="tablist" aria-label="Feed filter"><button class="tab active" data-feed="public" role="tab">Everyone</button><button class="tab" data-feed="following" role="tab">Following</button></div>
           <div id="stories-row" class="stories-row" aria-label="Stories" role="region"></div>
           <input id="story-file" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm" aria-label="Add a story photo or video">
-          <form id="compose-form" class="compose card">
-            <label for="post-text" class="compose-label">What’s on your mind?</label>
-            <textarea id="post-text" maxlength="2000" rows="3" placeholder="Share an idea, a moment, or something you learned…"></textarea>
-            <div class="media-picker-row"><label id="post-media-label" class="button button-secondary file-button icon-only-upload" for="post-media" aria-label="Add photo or video" title="Add photo or video"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Zm8 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm0-1.7a2.3 2.3 0 1 1 0-4.6 2.3 2.3 0 0 1 0 4.6Z"/></svg></label><input id="post-media" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm"><span id="post-media-name" class="muted small" aria-live="polite"></span><button class="button button-primary compose-submit" type="submit">Post</button></div>
+          <form id="compose-form" class="compose compose-v64 card">
+            <div class="compose-top">
+              <span id="compose-avatar" class="compose-avatar" aria-hidden="true"><div class="avatar">?</div></span>
+              <div class="compose-main">
+                <label for="post-text" class="compose-label">What’s on your mind?</label>
+                <textarea id="post-text" maxlength="2000" rows="2" placeholder="Share an idea, a moment, or something you learned…"></textarea>
+              </div>
+            </div>
+            <div class="media-picker-row compose-actions">
+              <label id="post-media-label" class="compose-media-btn" for="post-media" aria-label="Add photo or video" title="Add photo or video"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Zm8 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm0-1.7a2.3 2.3 0 1 1 0-4.6 2.3 2.3 0 0 1 0 4.6Z"/></svg><span>Photo / Video</span></label>
+              <input id="post-media" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm">
+              <span id="post-media-name" class="muted small compose-name" aria-live="polite"></span>
+              <button class="button button-primary compose-submit" type="submit" disabled>Post</button>
+            </div>
             <div id="post-media-preview" class="media-preview" hidden><div id="post-preview-frame" class="preview-frame"></div><button type="button" class="text-button preview-remove" data-action="remove-post-media">Remove selected media</button></div>
             <p class="field-hint">Posts and uploaded media are public.</p>
-            
           </form>
           <div id="feed-list" class="post-list" aria-live="polite"></div>
         </section>
@@ -229,13 +238,22 @@
       <span id="story-author" class="story-author"></span>
       <time id="story-time" class="story-time"></time>
       <button id="story-mute" type="button" class="story-icon-btn" hidden aria-label="Mute video">🔇</button>
+      <button id="story-delete" type="button" class="story-icon-btn story-delete-icon" hidden aria-label="Delete story">🗑</button>
       <button id="story-menu-btn" type="button" class="story-icon-btn" aria-label="Story options">⋯</button>
       <button id="story-close" type="button" class="story-close" aria-label="Close story">×</button>
     </div>
-    <div id="story-media" class="story-media"></div>
+    <div id="story-media" class="story-media"><div id="story-burst" class="story-burst" aria-hidden="true"></div></div>
+    <div class="story-emoji-row" id="story-emoji-row" hidden>
+      <button type="button" class="story-emoji" data-story-reaction="❤️" aria-label="React with heart">❤️</button>
+      <button type="button" class="story-emoji" data-story-reaction="😂" aria-label="React with laughter">😂</button>
+      <button type="button" class="story-emoji" data-story-reaction="😮" aria-label="React with wow">😮</button>
+      <button type="button" class="story-emoji" data-story-reaction="😢" aria-label="React with sad">😢</button>
+      <button type="button" class="story-emoji" data-story-reaction="😡" aria-label="React with angry">😡</button>
+      <button type="button" class="story-emoji" data-story-reaction="🔥" aria-label="React with fire">🔥</button>
+    </div>
     <div class="story-bottom">
       <button id="story-views" type="button" class="story-views-btn" hidden>👁 0</button>
-      <button id="story-delete" type="button" class="text-button story-delete" hidden>Delete</button>
+      <button id="story-like" type="button" class="story-like-btn" hidden aria-label="Like story">♡</button>
       <form id="story-reply-form" class="story-reply-form">
         <input id="story-reply" type="text" placeholder="Reply..." maxlength="500" aria-label="Reply to story" autocomplete="off">
         <button type="submit" aria-label="Send reply">➤</button>
@@ -249,5 +267,24 @@
     <div class="story-viewers-head"><strong>Viewers</strong><button id="story-viewers-close" type="button" class="story-close" aria-label="Close viewers">×</button></div>
     <div id="story-viewers-list" class="story-viewers-list">Loading viewers...</div>
   </dialog>
+
+  <div id="comments-panel" class="comments-panel" hidden role="dialog" aria-modal="true" aria-label="Comments">
+    <div class="comments-backdrop" data-action="comments-panel-close"></div>
+    <div class="comments-sheet" role="document">
+      <div class="comments-handle" aria-hidden="true"></div>
+      <div class="comments-head">
+        <strong id="comments-panel-title">Comments</strong><span id="comments-panel-count" class="comments-count"></span>
+        <button type="button" class="comments-close" aria-label="Close comments" data-action="comments-panel-close">×</button>
+      </div>
+      <div id="comments-panel-scroll" class="comments-scroll">
+        <div id="comments-panel-list" class="comment-list comments-list"></div>
+      </div>
+      <div id="comments-panel-reply-chip" class="comments-reply-chip" hidden></div>
+      <form id="comments-panel-form" class="comment-form comments-form" data-post="" data-parent="">
+        <input id="comments-panel-input" name="comment" maxlength="500" aria-label="Write a comment" placeholder="Add a comment…" required autocomplete="off">
+        <button type="submit" aria-label="Send comment">➤</button>
+      </form>
+    </div>
+  </div>
 </body>
 </html>
