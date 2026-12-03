@@ -812,25 +812,30 @@ body.call-active{overflow:hidden}
 
 /* Ethiogram v60 — front/rear switch fix; v59 no-frame fullscreen preserved. */
 
-/* Ethiogram Stories */
-.stories-row{display:flex;gap:14px;overflow-x:auto;padding:4px 2px 12px;margin:0 0 8px;scrollbar-width:thin}
-.story-circle{flex:none;width:74px;text-align:center;background:none;border:0;padding:0;color:var(--ink)}
-.story-ring{width:64px;height:64px;margin:0 auto 5px;border-radius:50%;padding:3px;background:#d7e5dd;position:relative}
+/* Ethiogram Stories — smooth, simple, one-tap */
+.stories-row{display:flex;gap:14px;overflow-x:auto;padding:4px 2px 12px;margin:0 0 8px;scrollbar-width:thin;scroll-behavior:smooth}
+.story-circle{flex:none;width:74px;min-height:44px;text-align:center;background:none;border:0;padding:0;color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .15s ease}
+.story-circle:active{transform:scale(.96)}
+.story-ring{width:64px;height:64px;margin:0 auto 5px;border-radius:50%;padding:3px;background:#d7e5dd;position:relative;transition:transform .15s ease}
 .story-ring.has-story{background:linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888)}
 .story-ring .avatar{width:100%;height:100%;border:2px solid #fff;border-radius:50%}
 .story-ring .avatar-image{overflow:hidden}
-.story-plus{position:absolute;right:-1px;bottom:-1px;width:22px;height:22px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;font-size:16px;font-weight:800;border:2px solid #fff;line-height:1}
+.story-plus{position:absolute;right:-1px;bottom:-1px;width:24px;height:24px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;font-size:16px;font-weight:800;border:2px solid #fff;line-height:1}
 .story-name{display:block;font-size:11px;max-width:74px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#61736a}
-.story-viewer{border:0;padding:0;width:min(430px,calc(100% - 20px));height:min(760px,calc(100% - 20px));background:#111;border-radius:18px;overflow:hidden;color:#fff;position:relative}
-.story-viewer::backdrop{background:#091b15cc}
+.story-viewer{border:0;padding:0;width:min(430px,calc(100% - 20px));height:min(760px,calc(100% - 20px));background:#111;border-radius:18px;overflow:hidden;color:#fff;position:relative;animation:storyIn .22s ease-out}
+.story-viewer::backdrop{background:#091b15cc;animation:storyFade .22s ease-out}
+@keyframes storyIn{from{opacity:0;transform:scale(.97) translateY(6px)}to{opacity:1;transform:none}}
+@keyframes storyFade{from{opacity:0}to{opacity:1}}
+@keyframes storyMediaIn{from{opacity:0}to{opacity:1}}
 .story-progress{position:absolute;top:10px;left:12px;right:12px;height:3px;background:#ffffff55;border-radius:99px;overflow:hidden;z-index:3}
-.story-progress span{display:block;height:100%;width:0;background:#fff}
+.story-progress span{display:block;height:100%;width:0;background:#fff;transition:width .06s linear}
 .story-viewer-head{position:absolute;top:20px;left:14px;right:14px;display:flex;align-items:center;gap:10px;z-index:3;text-shadow:0 1px 6px #000}
 .story-author{font-weight:700;font-size:14px}
 .story-time{font-size:12px;opacity:.85;flex:1}
-.story-close{background:#ffffff22;border:0;color:#fff;border-radius:50%;width:32px;height:32px;font-size:20px;line-height:1}
+.story-close{background:#ffffff22;border:0;color:#fff;border-radius:50%;width:44px;height:44px;min-width:44px;min-height:44px;font-size:20px;line-height:1;cursor:pointer}
 .story-media{position:absolute;inset:0;display:grid;place-items:center;background:#000}
-.story-media img,.story-media video{width:100%;height:100%;object-fit:contain}
-.story-nav{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:38px;height:64px;border:0;background:#ffffff18;color:#fff;border-radius:10px;font-size:28px}
+.story-media img,.story-media video{width:100%;height:100%;object-fit:contain;animation:storyMediaIn .25s ease-out}
+.story-nav{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:44px;min-width:44px;height:64px;border:0;background:#ffffff18;color:#fff;border-radius:10px;font-size:28px;cursor:pointer}
 .story-prev{left:8px}.story-next{right:8px}
-.story-delete{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);z-index:3;color:#ffb4ab;background:#00000088;border-radius:10px}
+.story-delete{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);z-index:3;min-height:44px;padding:0 18px;color:#ffb4ab;background:#00000088;border-radius:10px;cursor:pointer}
+@media (prefers-reduced-motion: reduce){.story-viewer,.story-media img,.story-media video,.story-circle,.story-ring{animation:none;transition:none}}
