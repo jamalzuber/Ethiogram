@@ -980,3 +980,18 @@ body.comments-panel-open{overflow:hidden}
 .auth-feedback{min-height:0;line-height:1.45}
 #auth-retry{margin:-6px 0 0}
 .remember-row{min-height:24px}
+
+/* v64 call smoothness: panel slide/fade, PiP/video transitions, switch dim (no black flash) */
+#voice-call-panel{transition:opacity .18s ease}
+#voice-call-panel.is-hiding{opacity:0}
+@keyframes callPanelIn{from{opacity:0;transform:translateY(16px) scale(.985)}to{opacity:1;transform:none}}
+#voice-call-panel:not([hidden]){animation:callPanelIn .3s cubic-bezier(.2,.8,.2,1)}
+.voice-call-video{transition:all .35s cubic-bezier(.2,.8,.2,1)}
+#voice-call-panel.is-switching .voice-call-video-local{filter:brightness(.72)}
+#voice-call-panel.is-switching .voice-call-video-remote{filter:brightness(.92)}
+@media(prefers-reduced-motion:reduce){#voice-call-panel:not([hidden]),.voice-call-video{animation:none!important;transition:none!important}}
+/* v64 bottom nav: Home exactly center of 5 equal slots, >=48dp targets, smooth active */
+.mobile-bottom-nav{grid-template-columns:repeat(5,minmax(0,1fr))}
+.bottom-nav-item{height:52px;min-height:52px;transition:background .2s ease,color .2s ease,transform .15s ease}
+.bottom-nav-item:active{transform:scale(.94)}
+.bottom-nav-item.nav-item.active{background:#e7f2eb;color:var(--green-dark);box-shadow:inset 0 -3px 0 var(--green)}

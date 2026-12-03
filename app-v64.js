@@ -1462,7 +1462,7 @@ function showCallPanel(label,detail=''){
  try{const f=isIncoming&&acc?acc:(end&&!end.hidden?end:acc);if(f&&f.offsetParent!==null)f.focus({preventScroll:true});}catch{}
 }
 try{flattenCallVideoFrame();}catch{}
-function hideCallPanel(){const panel=$('#voice-call-panel');if(panel)panel.hidden=true;try{document.body.classList.remove('call-active');}catch{}}
+function hideCallPanel(){const panel=$('#voice-call-panel');if(!panel)return; if(panel.hidden){try{document.body.classList.remove('call-active');}catch{}return;} panel.classList.add('is-hiding'); clearTimeout(panel.__hideTimer); panel.__hideTimer=setTimeout(()=>{panel.hidden=true;panel.classList.remove('is-hiding');try{document.body.classList.remove('call-active');}catch{}},180);}
 function hideIncomingCallDialog(){const d=$('#voice-call-incoming');if(d?.open)d.close();}
 function ensureCallAudioCtx(){try{if(!state.callRingCtx||state.callRingCtx.state==='closed'){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;state.callRingCtx=new AC();}if(state.callRingCtx.state==='suspended')state.callRingCtx.resume().catch(()=>{});return state.callRingCtx;}catch{return null;}}
 function playCallRingBurst(mode){const ctx=ensureCallAudioCtx();if(!ctx)return;try{const t0=ctx.currentTime+0.02;const master=ctx.createGain();master.gain.value=1;master.connect(ctx.destination);if(mode==='incoming'){[0,0.3].forEach(off=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.value=1180;g.gain.setValueAtTime(0.0001,t0+off);g.gain.exponentialRampToValueAtTime(0.32,t0+off+0.03);g.gain.exponentialRampToValueAtTime(0.0001,t0+off+0.24);o.connect(g);g.connect(master);o.start(t0+off);o.stop(t0+off+0.26);(state.callRingOsc=state.callRingOsc||[]).push(o);});}else{const o1=ctx.createOscillator(),o2=ctx.createOscillator();o1.type='sine';o2.type='sine';o1.frequency.value=440;o2.frequency.value=480;const g=ctx.createGain();g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(0.2,t0+0.06);g.gain.exponentialRampToValueAtTime(0.0001,t0+0.5);o1.connect(g);o2.connect(g);g.connect(master);o1.start(t0);o2.start(t0);o1.stop(t0+0.55);o2.stop(t0+0.55);state.callRingOsc=[o1,o2];}state.callRingMaster=master;}catch{}}
@@ -1679,6 +1679,8 @@ async function renegotiateCall(){
   let stable=false;
   try{stable=state.callPc.signalingState==='stable';}catch{stable=false;}
   if(!stable){
+    state.__renegStuck=(state.__renegStuck||0)+1;
+    if(state.__renegStuck>10){try{console.warn('Renegotiation gave up: signaling stuck');}catch{} state.__renegStuck=0; return;}
     try{clearTimeout(state.callRenegTimer);}catch{}
     try{state.callRenegTimer=setTimeout(()=>{state.__renegAt=0;renegotiateCall().catch(()=>{});},1200);}catch{}
     return;
@@ -1689,6 +1691,7 @@ async function renegotiateCall(){
     const off=await state.callPc.createOffer();
     await state.callPc.setLocalDescription(off);
     await sendVoiceCallSignal(state.callPeerId,'reneg-offer',state.callId,{sdp:state.callPc.localDescription?.toJSON?.()||state.callPc.localDescription});
+    state.__renegStuck=0;
   }catch(e){try{console.warn('Video renegotiation failed:',e?.message||e);}catch{}}
   finally{state.callRenegBusy=false;}
 }
@@ -1747,7 +1750,8 @@ async function switchCallCamera(){
     try{if(oldRaw&&oldRaw!==oldTrack)oldRaw.stop();}catch{}
     try{if(oldTrack)oldTrack.stop();}catch{}
     try{state.callVideoTrack=null;state.callVideoRawTrack=null;state.callZoomCanvasTrack=null;}catch{}
-    try{const lv=$('#voice-call-local-video');if(lv){try{lv.pause&&lv.pause();}catch{}lv.srcObject=null;lv.hidden=true;}}catch{}
+    try{const lv=$('#voice-call-local-video');if(lv){try{lv.pause&&lv.pause();}catch{}/* keep last frame during switch: no black flash */}}catch{}
+    try{const _p0=$('#voice-call-panel');if(_p0)_p0.classList.add('is-switching');}catch{}
     updateCallVideoLayout();
     await new Promise(r=>setTimeout(r,1000));
     const deviceIdHint=(state.callCamDeviceIds&&state.callCamDeviceIds[targetFacing])||null;
@@ -1778,21 +1782,24 @@ async function switchCallCamera(){
     try{const lv=$('#voice-call-local-video');if(lv){lv.srcObject=new MediaStream([state.callVideoTrack]);lv.hidden=false;lv.muted=true;lv.playsInline=true;try{lv.setAttribute('playsinline','');}catch{}lv.play?.().catch(()=>{});}}catch{}
     try{nt.addEventListener?.('ended',()=>{if(state.callVideoTrack===nt){state.callVideoOn=false;showCallPanel(labelIdx(),'Camera stopped. Tap Video to reopen.');}});}catch{}
     try{flattenCallVideoFrame();}catch{}
+    try{const _p1=$('#voice-call-panel');if(_p1)_p1.classList.remove('is-switching');}catch{}
     showCallPanel(labelIdx(),targetFacing==='environment'?'Rear camera on.':'Front camera on.');
     updateCallVideoLayout();
   }catch(e){
     // Revert facing so button/label matches what is actually open, and mark video off for clean retry
     try{state.callCamFacing=prevFacing;}catch{}
     try{if(!state.callVideoTrack||state.callVideoTrack.readyState!=='live'){state.callVideoOn=false;state.callVideoTrack=null;state.callVideoRawTrack=null;}}catch{}
-    try{$('#voice-call-detail').textContent=e?.message||'Could not switch camera.';}catch{}
+    try{const _m=e?.message||'Could not switch camera.';$('#voice-call-detail').textContent=state.callVideoOn?_m:_m+' Tap Video to reopen.';}catch{}
     try{console.warn('Camera switch failed:',e?.name||'',e?.message||e);}catch{}
     updateCallVideoLayout();
   }finally{
     state.__videoBusy=false; state.__switching=false;
+    try{const _p2=$('#voice-call-panel');if(_p2)_p2.classList.remove('is-switching');}catch{}
     try{const swc=$('#voice-call-switch');if(swc)swc.removeAttribute('aria-disabled');}catch{}
   }
 }
 function swapCallView(){
+  {const _n=Date.now();if(state.__swapAt&&_n-state.__swapAt<250)return;state.__swapAt=_n;}
   // Always toggle preference so preview, single-video, and both-video layouts all respond visibly
   state.callVideoSwapped=!state.callVideoSwapped;
   try{
@@ -2299,8 +2306,9 @@ async function toggleCallVideo(){
 if(!window.__ethiogramPipKeyHook){window.__ethiogramPipKeyHook=true;document.addEventListener('keydown',e=>{try{const el=document.activeElement;if(el&&el.id==='voice-call-local-video'&&(e.key==='Enter'||e.key===' ')){e.preventDefault();swapCallView();}}catch{}});} if(!window.__ethiogramWakeLockHook){window.__ethiogramWakeLockHook=true;document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&state.callState==='connected'&&state.callSpeaker===false&&!state.callVideoOn&&!state.callProxNative)requestCallProximity();});}
 
 function stopCallMedia(){
+  try{clearTimeout(state.__callStartWatchdog);state.__callStartWatchdog=null;}catch{}
   try{clearTimeout(window.__cameraSafetyTimer);window.__cameraSafetyTimer=null;}catch{}
-  try{releaseAllCallTracks('stopCallMedia');}catch{}
+  try{state.__camReleasePromise=releaseAllCallTracks('stopCallMedia');}catch{}
   stopCallRing();releaseCallProximity();try{window.EthiogramVoice?.exitCallAudio?.();}catch{} try{stopCallZoomPipeline();}catch{} try{stopCallAutoQualityLoop();}catch{} try{teardownCallAudioEnhancer();}catch{} clearTimeout(state.callInviteTimer);clearTimeout(state.callDisconnectTimer);clearInterval(state.callDurationTimer);clearInterval(state.callQualityTimer);try{clearTimeout(state.callRenegTimer);}catch{}state.callRenegTimer=null;state.__renegAt=0;state.__videoBusy=false;state.callInviteTimer=state.callDisconnectTimer=state.callDurationTimer=state.callQualityTimer=null;state.callVideoSwapped=false;state.callRemoteVideoOn=false;try{const _q=$('#voice-call-quality');if(_q)_q.hidden=true;}catch{}try{state.callPc?.close();}catch{}state.callPc=null;if(state.callLocalStream){state.callLocalStream.getTracks().forEach(t=>t.stop());state.callLocalStream=null;}if(state.callRemoteStream){state.callRemoteStream.getTracks().forEach(t=>t.stop());state.callRemoteStream=null;}const a=$('#voice-call-remote');if(a){a.pause();a.srcObject=null;}state.callMuted=false;state.callCandidates=[];state.callVideoOn=false;state.callVideoSender=null;if(state.callVideoTrack){try{state.callVideoTrack.stop();}catch{}state.callVideoTrack=null;}try{if(state.callVideoRawTrack){try{state.callVideoRawTrack.stop();}catch{}state.callVideoRawTrack=null;}}catch{}try{const lv=$('#voice-call-local-video');if(lv){try{lv.pause?.();}catch{}lv.srcObject=null;lv.hidden=true;}}catch{}try{const rv=$('#voice-call-remote-video');if(rv){try{rv.pause?.();}catch{}rv.srcObject=null;rv.hidden=true;}}catch{}}
 async function sendCallPushNotification(kind,callId){try{if(!callId||!live)return;await supabase.functions.invoke('push-broadcast',{body:{call_notification:{call_id:callId,kind}}});}catch(e){console.warn('Call push failed:',e);}}
 async function sendVoiceCallSignal(peer,type,id,extra={}){for(let _a=0;_a<2;_a++){const c=state.callChannels.get(peer);if(!c||!state.callChannelReady.has(peer)||!state.user||!navigator.onLine){if(_a===0){try{await waitForCallChannel(peer,3000);}catch{}}continue;}try{const ok=(await c.send({type:'broadcast',event:'call-signal',payload:{type,callId:id,from:state.user.id,to:peer,at:Date.now(),...extra}}))==='ok';if(ok)return true;}catch(e){console.warn('Call signal failed:',e);}await new Promise(_r=>setTimeout(_r,700));}return false;}
@@ -2370,7 +2378,7 @@ async function handleVoiceCallSignal(p,peer){
  }
  if(p.callId!==state.callId||peer!==state.callPeerId)return;
  if(p.type==='accept'&&state.callState==='outgoing'&&state.callRole==='caller'){
-  clearTimeout(state.callInviteTimer);stopCallRing();state.callState='connecting';showCallPanel('Connecting…','Setting up private audio.');try{state.callLocalStream=await getCallMic();state.callLocalStream.getAudioTracks().forEach(t=>t.enabled=false);await createCallPc(peer);try{requestCallProximity();}catch{}const offer=await state.callPc.createOffer();await state.callPc.setLocalDescription(offer);if(!await sendVoiceCallSignal(peer,'offer',state.callId,{sdp:state.callPc.localDescription?.toJSON?.()||state.callPc.localDescription}))throw Error('Could not send setup. Check your connection.');}catch(e){showCallPanel('Call failed',e?.message||'Could not start the call.');await endVoiceCall('failed',e?.message||'Call setup failed.',true);}return;
+  clearTimeout(state.callInviteTimer);stopCallRing();state.callState='connecting';showCallPanel('Connecting…','Setting up private audio.');try{state.callLocalStream=await withTimeout(getCallMic(),20000,'Microphone');state.callLocalStream.getAudioTracks().forEach(t=>t.enabled=false);await createCallPc(peer);try{requestCallProximity();}catch{}const offer=await state.callPc.createOffer();await state.callPc.setLocalDescription(offer);if(!await sendVoiceCallSignal(peer,'offer',state.callId,{sdp:state.callPc.localDescription?.toJSON?.()||state.callPc.localDescription}))throw Error('Could not send setup. Check your connection.');}catch(e){showCallPanel('Call failed',e?.message||'Could not start the call.');await endVoiceCall('failed',e?.message||'Call setup failed.',true);}return;
  }
  if(p.type==='decline'){endVoiceCall(p.reason==='no_answer'?'missed':'declined',p.reason==='no_answer'?'No answer.':'Call declined.',false);return;}if(p.type==='busy'){endVoiceCall('busy','The other person is already on a call.',false);return;}if(p.type==='hangup'){endVoiceCall('ended','The other person ended the call.',false);return;}
  if(p.type==='offer'&&state.callRole==='callee'&&state.callState==='connecting'){if(p.sdp?.type!=='offer'||typeof p.sdp.sdp!=='string'||p.sdp.sdp.length>30000)return;try{await state.callPc.setRemoteDescription(new RTCSessionDescription(p.sdp));for(const c of state.callCandidates.splice(0))await state.callPc.addIceCandidate(new RTCIceCandidate(c));const a=await state.callPc.createAnswer();await state.callPc.setLocalDescription(a);if(!await sendVoiceCallSignal(peer,'answer',state.callId,{sdp:state.callPc.localDescription?.toJSON?.()||state.callPc.localDescription}))throw Error('Could not send setup.');}catch(e){showCallPanel('Call failed',e?.message||'Could not connect.');await endVoiceCall('failed','Call setup failed.',true);}return;}
@@ -2386,11 +2394,11 @@ async function startVoiceCall(peerOverride){
  if(state.blocked.has(peer)||state.blockedBy.has(peer)){notice('Calling is unavailable while either account has blocked the other.','error');return;}
  if(callIsActive()||state.__callStarting){notice('A call is already in progress.','error');return;}
  if(!window.RTCPeerConnection||!navigator.mediaDevices?.getUserMedia){notice('Voice calling needs a current browser with microphone and WebRTC support.','error');return;}
- state.__callStarting=true;
+ state.__callStarting=true; state.__endingCallId=null;
  state.callPeerId=peer;state.callRole='caller';state.callState='outgoing';
  try{
   showCallPanel('Calling…','Preparing the call.');
-  const call=await supabase.rpc('begin_direct_call',{p_peer_id:peer});
+  const call=await withTimeout(supabase.rpc('begin_direct_call',{p_peer_id:peer}),15000,'Call start');
   if(call.error||!call.data)throw Error('Calls are available only between people who mutually follow each other and already have a private chat.');
   state.callId=call.data;
   try{await renderCalls();}catch{}
@@ -2398,7 +2406,7 @@ async function startVoiceCall(peerOverride){
   showCallPanel('Requesting microphone…','You can cancel before the other person answers.');
   try{startCallChannel(peer);}catch{}
   if(!await waitForCallChannel(peer,12000)){if(state.callState!=='outgoing')throw Error('Call was already ended.');showCallPanel('Calling…','Ringing — push sent to the other device.');}
-  state.callLocalStream=await getCallMic();
+  state.callLocalStream=await withTimeout(getCallMic(),20000,'Microphone');
   if(state.callState!=='outgoing'||state.callPeerId!==peer){stopCallMedia();return;}
   state.callLocalStream.getAudioTracks().forEach(t=>t.enabled=false);
   try{requestCallProximity();}catch{}
@@ -2409,18 +2417,20 @@ async function startVoiceCall(peerOverride){
   try{startCallRing('outgoing');}catch{}
   if(!inviteOk&&state.callState==='outgoing')showCallPanel('Calling…','Ringing — push sent to the other device.');
   state.callInviteTimer=setTimeout(()=>{if(state.callState==='outgoing'&&state.callId)endVoiceCall('missed','No answer.',true);},45000);
+  try{clearTimeout(state.__callStartWatchdog);}catch{} state.__callStartWatchdog=setTimeout(()=>{if(state.callState==='outgoing'&&state.__callStarting)endVoiceCall('failed','Call setup timed out. Try again.',false);},30000);
  }catch(e){
   if(state.callState!=='outgoing'){return;}
   await endVoiceCall('failed',e?.message||'Could not start the call.',false);
   notice(e?.message||'Could not start the call.','error');
  }finally{state.__callStarting=false;}
 }
-async function acceptVoiceCall(){if(state.callState!=='incoming'||!state.callPeerId)return;hideIncomingCallDialog();stopCallRing();clearTimeout(state.callInviteTimer);state.callState='connecting';showCallPanel('Connecting…','Allow microphone access to join the call.');try{state.callLocalStream=await getCallMic();state.callLocalStream.getAudioTracks().forEach(t=>t.enabled=false);await createCallPc(state.callPeerId);try{requestCallProximity();}catch{}const {error:acceptError}=await supabase.rpc('transition_direct_call',{p_call_id:state.callId,p_status:'accepted'});if(acceptError)throw acceptError;try{await waitForCallChannel(state.callPeerId,8000);}catch{} if(!await sendVoiceCallSignal(state.callPeerId,'accept',state.callId))await endVoiceCall('failed','Could not reach the caller. Try again.',true);}catch(e){await sendVoiceCallSignal(state.callPeerId,'decline',state.callId,{reason:'microphone_unavailable'});showCallPanel('Could not join',e?.message||'Microphone access is unavailable.');await endVoiceCall('failed',e?.message||'Microphone access is unavailable.',false);notice(e?.message||'Microphone access is unavailable.','error');}}
+async function acceptVoiceCall(){if(state.callState!=='incoming'||!state.callPeerId)return;hideIncomingCallDialog();stopCallRing();clearTimeout(state.callInviteTimer);state.callState='connecting';showCallPanel('Connecting…','Allow microphone access to join the call.');try{state.callLocalStream=await withTimeout(getCallMic(),20000,'Microphone');state.callLocalStream.getAudioTracks().forEach(t=>t.enabled=false);await createCallPc(state.callPeerId);try{requestCallProximity();}catch{}const {error:acceptError}=await supabase.rpc('transition_direct_call',{p_call_id:state.callId,p_status:'accepted'});if(acceptError)throw acceptError;try{await waitForCallChannel(state.callPeerId,8000);}catch{} if(!await sendVoiceCallSignal(state.callPeerId,'accept',state.callId))await endVoiceCall('failed','Could not reach the caller. Try again.',true);}catch(e){await sendVoiceCallSignal(state.callPeerId,'decline',state.callId,{reason:'microphone_unavailable'});showCallPanel('Could not join',e?.message||'Microphone access is unavailable.');await endVoiceCall('failed',e?.message||'Microphone access is unavailable.',false);notice(e?.message||'Microphone access is unavailable.','error');}}
 async function declineVoiceCall(){if(state.callState!=='incoming'||!state.callPeerId)return;const peer=state.callPeerId,id=state.callId;hideIncomingCallDialog();await sendVoiceCallSignal(peer,'decline',id,{reason:'declined'});sendCallPushNotification('ended',id);await endVoiceCall('declined','Call declined.',false,true);}
-function toggleVoiceCallSpeaker(){if(!callIsActive())return;state.callSpeaker=state.callSpeaker===false?true:false;try{window.EthiogramVoice?.setSpeaker?.(state.callSpeaker);}catch{} try{const a=$('#voice-call-remote');if(a&&a.setSinkId)a.setSinkId(state.callSpeaker?'default':'').catch(()=>{});}catch{} try{requestCallProximity();}catch{} const _lbl=state.callState==='connected'?'Connected':state.callState==='outgoing'?'Calling…':'Connecting…';showCallPanel(_lbl,state.callSpeaker===false?'Speaker off — sound through earpiece.':'Speaker on.',state.callSpeaker);}
-function toggleVoiceCallMute(){if(!callIsActive())return;state.callMuted=!state.callMuted;try{state.callLocalStream?.getAudioTracks?.().forEach(t=>t.enabled=!state.callMuted&&(state.callState==='connected'||state.callState==='connecting'));}catch{} const _lbl=state.callState==='connected'?'Connected':state.callState==='outgoing'?'Calling…':'Connecting…';showCallPanel(_lbl,state.callMuted?'Muted.':'Unmuted.',state.callMuted);}
+function toggleVoiceCallSpeaker(){if(!callIsActive())return;{const _n=Date.now();if(state.__spkAt&&_n-state.__spkAt<250)return;state.__spkAt=_n;}state.callSpeaker=state.callSpeaker===false?true:false;try{window.EthiogramVoice?.setSpeaker?.(state.callSpeaker);}catch{} try{const a=$('#voice-call-remote');if(a&&a.setSinkId)a.setSinkId(state.callSpeaker?'default':'').catch(()=>{});}catch{} try{requestCallProximity();}catch{} const _lbl=state.callState==='connected'?'Connected':state.callState==='outgoing'?'Calling…':'Connecting…';showCallPanel(_lbl,state.callSpeaker===false?'Speaker off — sound through earpiece.':'Speaker on.',state.callSpeaker);}
+function toggleVoiceCallMute(){if(!callIsActive())return;{const _n=Date.now();if(state.__muteAt&&_n-state.__muteAt<250)return;state.__muteAt=_n;}state.callMuted=!state.callMuted;try{state.callLocalStream?.getAudioTracks?.().forEach(t=>t.enabled=!state.callMuted&&(state.callState==='connected'||state.callState==='connecting'));}catch{} const _lbl=state.callState==='connected'?'Connected':state.callState==='outgoing'?'Calling…':'Connecting…';showCallPanel(_lbl,state.callMuted?'Muted.':'Unmuted.',state.callMuted);}
 async function endVoiceCall(result='ended',message='Call ended.',send=true,closeImmediately=false){
  const peer=state.callPeerId,id=state.callId,active=callIsActive();
+ if(id&&active&&state.__endingCallId===id)return; if(id&&active)state.__endingCallId=id;
  if(!id&&!active){try{stopCallMedia();}catch{try{releaseAllCallTracks('early-no-id');}catch{}}hideIncomingCallDialog();hideCallPanel();try{nav('calls');}catch{}return;}
  if(id&&!active&&['ended','missed','declined','failed','busy'].includes(result)){try{stopCallMedia();}catch{try{releaseAllCallTracks('early-inactive');}catch{}}hideIncomingCallDialog();hideCallPanel();try{nav('calls');}catch{}return;}
  if(send&&peer&&id&&active)await sendVoiceCallSignal(peer,'hangup',id);
@@ -2430,6 +2440,7 @@ async function endVoiceCall(result='ended',message='Call ended.',send=true,close
  else if(id&&['declined','ended','failed'].includes(result)){try{await supabase.rpc('transition_direct_call',{p_call_id:id,p_status:result==='declined'?'declined':result==='ended'?'ended':'failed'});}catch(e){endErr=e;}if(peer&&id)sendCallPushNotification('ended',id);}
  hideIncomingCallDialog();
  stopCallMedia();
+ try{await state.__camReleasePromise;}catch{}
  state.callState=result;
  try{await renderCalls();}catch{}
  if(closeImmediately){
