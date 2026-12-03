@@ -359,12 +359,12 @@ body{background:var(--paper);color:var(--ink)}
  .mobile-menu{grid-area:menu;display:grid;place-items:center;width:38px;height:38px}
  .pill{display:none}
  .layout{padding-bottom:calc(82px + env(safe-area-inset-bottom))}
- .mobile-bottom-nav{position:fixed;z-index:20;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;min-height:62px;padding:7px 8px max(7px,env(safe-area-inset-bottom));border-top:1px solid #dedbd2;background:rgba(255,255,255,.97);box-shadow:0 -5px 18px rgba(37,38,79,.1);backdrop-filter:blur(12px)}
- .bottom-nav-item{position:relative;display:grid;place-items:center;width:100%;min-width:0;height:46px;min-height:46px;padding:0;border:0;border-radius:12px;background:transparent;color:#5e6179}
+ .mobile-bottom-nav{/* v68-nav-ethio-green Ethiopian-green gradient frosted glass, Home stays middle */position:fixed;z-index:20;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;min-height:62px;padding:7px 8px max(7px,env(safe-area-inset-bottom));border-top:1px solid rgba(255,255,255,.22);background:linear-gradient(112deg,rgba(21,123,83,.96) 0%,rgba(11,68,45,.97) 55%,rgba(18,52,38,.95) 100%);box-shadow:0 -8px 28px rgba(10,40,28,.28);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+ .bottom-nav-item{position:relative;display:grid;place-items:center;width:100%;min-width:0;height:56px;min-height:56px;padding:0;border:0;border-radius:14px;background:transparent;color:rgba(255,255,255,.68);transition:background-color .22s ease,color .22s ease,transform .22s ease,box-shadow .22s ease}
  .bottom-nav-item svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
  .bottom-nav-item[data-action="bottom-create"]{margin:0 auto;width:44px;height:44px;min-height:44px;border-radius:14px;background:var(--indigo);color:#fff}
- .bottom-nav-item.nav-item.active{background:#f0f1f7;color:var(--indigo)}
- .bottom-nav-item.nav-item.active:after{content:"";position:absolute;bottom:3px;left:calc(50% - 12px);width:24px;height:3px;border-radius:99px;background:var(--ethi-green)}
+ .bottom-nav-item.nav-item.active{background:rgba(255,255,255,.18);color:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.28),0 6px 20px rgba(0,0,0,.22),0 0 18px rgba(121,211,168,.55)}
+ .bottom-nav-item.nav-item.active:after{content:"";position:absolute;bottom:3px;left:calc(50% - 12px);width:24px;height:3px;border-radius:99px;background:#f9d74c}
  .bottom-nav-item:disabled{opacity:.4;cursor:not-allowed}
  .bottom-nav-item:focus-visible{outline:3px solid var(--ethi-yellow);outline-offset:1px}
  .member-profile-meta h1{font-size:23px}
@@ -1029,3 +1029,8 @@ body.comments-panel-open{overflow:hidden}
 #otp-status{min-height:1.2em}
 @media (max-width:380px){.otp-box{width:42px;height:50px;font-size:20px}.otp-boxes{gap:6px}}
 @media (prefers-reduced-motion:reduce){.auth-method-btn{transition:none}}
+
+/* v68-call-diag: transient diagnostic line during Connecting (honest state, never fake Connected) */
+.voice-call-diag{font-size:11px;line-height:1.4;color:rgba(255,255,255,.88);opacity:.95;margin-top:5px;display:block}
+.voice-call-retry{margin:8px auto 0}
+@media(prefers-color-scheme:dark){.mobile-bottom-nav{background:linear-gradient(112deg,rgba(12,52,36,.97),rgba(6,32,22,.98) 100%);} .bottom-nav-item{color:rgba(255,255,255,.62)} .bottom-nav-item.nav-item.active{color:#fff}}
