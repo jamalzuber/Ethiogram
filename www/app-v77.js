@@ -416,7 +416,7 @@ function escapeHtml(s=''){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;',
 function safeHandle(s=''){ return String(s).toLowerCase().replace(/[^a-z0-9_]/g,'').slice(0,24); }
 function stamp(iso){ const d=new Date(iso); if(Number.isNaN(d.getTime())) return ''; return new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}).format(d); }
 function notice(msg, kind=''){ const n=$('#notice'); n.textContent=msg; n.className=`notice ${kind}`; n.hidden=false; clearTimeout(notice.timer); notice.timer=setTimeout(()=>n.hidden=true,6500); }
-function initials(p){ return (p?.display_name||p?.username||'?').trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase(); }
+function initials(p){ return (p?.display_name||p?.username||'Ethiogram').trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase(); }
 function publicMediaUrl(path){ return live && path ? supabase.storage.from(MEDIA_BUCKET).getPublicUrl(path).data.publicUrl : ''; }
 function avatarMarkup(p,large=false){ const cls=large?'avatar lg':'avatar'; const id=large?' id="profile-avatar-preview"':''; if(p?.avatar_path&&live){const url=publicMediaUrl(p.avatar_path);return `<div${id} class="${cls} avatar-image"><img src="${escapeHtml(url)}" alt="${escapeHtml(p.display_name||'Profile photo')}" loading="lazy" decoding="async"></div>`;} return `<div${id} class="${cls}">${escapeHtml(initials(p))}</div>`; }
 function mediaMarkup(post){ if(!post?.media_path||!live)return ''; const url=publicMediaUrl(post.media_path); if(post.media_type==='video'){const mime=post.media_path.toLowerCase().endsWith('.webm')?'video/webm':'video/mp4';return `<video class="post-media" controls preload="metadata" playsinline aria-label="Video post"><source src="${escapeHtml(url)}" type="${mime}"></video>`;} return `<button class="photo-open" type="button" data-action="open-photo" aria-label="Open photo in full-screen viewer"><img class="post-media" src="${escapeHtml(url)}" alt="Photo shared in post" loading="lazy" decoding="async"></button>`; }
@@ -3068,7 +3068,8 @@ async function storyFetch(){
     if(live && supabase){
       const { data, error } = await supabase.from('stories').select('*').order('created_at', { ascending:true }).limit(200);
       if(error) throw error;
-      storyCache = (data||[]).map(storyNorm).filter(s=>s.media && s.authorId);
+      const __nowIso = new Date().toISOString();
+      storyCache = (data||[]).map(storyNorm).filter(s=>s.media && s.authorId && (!s.expiresAt || s.expiresAt > __nowIso));
       if(state.user){
         const { data: views } = await supabase.from('story_views').select('story_id').eq('viewer_id', state.user.id).limit(500);
         storySeen = new Set((views||[]).map(v=>v.story_id));
@@ -3116,7 +3117,9 @@ function renderStories(){
   const myStories = myId ? (byAuthor.get(myId)||[]) : [];
   let people = [...state.profiles.values()].filter(p=>p.id!==myId && !state.blocked.has(p.id) && !state.blockedBy.has(p.id));
   const withStory = people.filter(p=>(byAuthor.get(p.id)||[]).length>0);
-  const withoutStory = people.filter(p=>!(byAuthor.get(p.id)||[]).length);
+  // v77 owner 18:13: stories row shows ONLY own circle + users with an ACTIVE unexpired story.
+  // Users without an active story (no entry in byAuthor, which only holds expires_at>now) must NOT appear.
+  const withoutStory = [];
   withStory.sort((a,b)=>{
     const fa = state.following.has(a.id)?0:1, fb = state.following.has(b.id)?0:1;
     if(fa!==fb) return fa-fb;
@@ -3124,7 +3127,7 @@ function renderStories(){
     return lb-la;
   });
   people = [...withStory, ...withoutStory].slice(0, 30);
-  const ownAvatar = me ? avatarMarkup(me) : '<div class="avatar">?</div>';
+  const ownAvatar = me ? avatarMarkup(me) : '<div class="avatar avatar-image"><img src="icon-192.png" alt="Ethiogram"></div>';
   let html = '';
   if(storyLoading && !storyCache.length){
     html += '<div class="story-skeleton" aria-hidden="true"><span class="story-ring"><span class="story-skel"></span></span><span class="story-name">Loading</span></div>';
@@ -3137,8 +3140,8 @@ function renderStories(){
   for(const p of people){
     const list = byAuthor.get(p.id)||[];
     const has = list.length>0;
-    const first = (p.display_name||p.username||'Member').trim() || 'Member';
-    html += `<button type="button" class="story-circle" data-action="story-open" data-id="${escapeHtml(p.id)}" aria-label="${has?('View '+escapeHtml(p.display_name||p.username||'member')+' story'):('No story from '+escapeHtml(p.display_name||p.username||'member'))}"><span class="story-ring ${storyRingClass(p.id, list)}">${avatarMarkup(p)}</span><span class="story-name">${escapeHtml(first)}</span></button>`;
+    const first = (p.display_name||p.username||'Member').trim() || 'Member'; // full name label (CSS truncates)
+    html += `<button type="button" class="story-circle" data-action="story-open" data-id="${escapeHtml(p.id)}" aria-label="${has?('View '+escapeHtml(p.display_name||p.username||'member')+' story'):('No story from '+escapeHtml(p.display_name||p.username||'member'))}"><span class="story-ring ${storyRingClass(p.id, list)}">${avatarMarkup(p)}</span><span class="story-name" title="${escapeHtml(first)}">${escapeHtml(first)}</span></button>`;
   }
   if(!people.length && !myStories.length && !storyLoading){
     html += '<span class="muted small story-empty-hint">Stories from people you follow will appear here.</span>';
@@ -3504,7 +3507,7 @@ function composerSync(){
 }
 function syncComposeAvatar(){
   const host = $('#compose-avatar'); if(!host) return;
-  host.innerHTML = state.profile ? avatarMarkup(state.profile) : '<div class="avatar">?</div>';
+  host.innerHTML = state.profile ? avatarMarkup(state.profile) : '<div class="avatar avatar-image"><img src="icon-192.png" alt="Ethiogram"></div>';
 }
 document.addEventListener('keydown', (e)=>{ if(e.key!=='Escape')return; if(state.commentsPanelOpen){closeCommentsPanel();return;} if(state.screen==='messages'){goMessagesBack();} });
 function clearPostMedia(){const input=$('#post-media');input.value='';$('#post-media-preview').hidden=true;$('#post-preview-frame').replaceChildren();$('#post-media-label').setAttribute('aria-label','Add photo or video');$('#post-media-label').title='Add photo or video';$('#post-media-name').textContent='';if(state.postPreviewUrl){URL.revokeObjectURL(state.postPreviewUrl);state.postPreviewUrl=null;}}

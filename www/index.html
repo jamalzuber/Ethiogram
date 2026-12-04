@@ -68,7 +68,7 @@
         </nav>
         <div class="account-box">
           <div id="account-label" class="muted small">Not signed in</div>
-          <div class="muted small app-build">Ethiogram v53</div>
+          
           <button id="auth-open" class="button button-secondary full">Sign in / Create account</button>
           <button id="signout-button" class="text-button full" hidden>Sign out</button>
         </div>
@@ -76,13 +76,13 @@
 
       <main id="main-content" class="main-content" tabindex="-1">
         <section class="view" data-screen="feed">
-          <div class="page-heading fb-home-heading"><div><h1>Home</h1><p class="muted fb-home-sub">Stories, posts and people — Facebook-style, light blue.</p></div></div>
+          <div class="page-heading fb-home-heading"><div><h1>Home</h1></div></div>
           <div class="feed-tabs" role="tablist" aria-label="Feed filter"><button class="tab active" data-feed="public" role="tab">Everyone</button><button class="tab" data-feed="following" role="tab">Following</button></div>
           <div id="stories-row" class="stories-row" aria-label="Stories" role="region"></div>
           <input id="story-file" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm" aria-label="Add a story photo or video">
           <form id="compose-form" class="compose compose-v64 card">
             <div class="compose-top">
-              <span id="compose-avatar" class="compose-avatar" aria-hidden="true"><div class="avatar">?</div></span>
+              <span id="compose-avatar" class="compose-avatar" aria-hidden="true"><img class="brand-logo" src="icon-192.png" alt=""></span>
               <div class="compose-main">
                 <label for="post-text" class="compose-label">What’s on your mind?</label>
                 <textarea id="post-text" maxlength="2000" rows="2" placeholder="Share an idea, a moment, or something you learned…"></textarea>
@@ -115,7 +115,7 @@
           <button type="button" class="text-button profile-back" data-action="profile-settings-back">‹ Back to My profile</button>
           <div class="page-heading"><div><p class="eyebrow">YOUR CORNER</p><h1>Edit my profile</h1><p class="muted">Your profile is public to visitors of Ethiogram.</p></div></div>
           <form id="profile-form" class="card form-card">
-            <div class="avatar-editor"><div class="avatar-preview-wrap"><div id="profile-avatar-preview" class="avatar lg">?</div><button id="remove-avatar-photo" type="button" class="text-button preview-remove" data-action="remove-avatar-photo" hidden>Remove photo</button></div><div><label id="avatar-file-label" class="button button-secondary file-button" for="profile-avatar-file">Choose profile photo</label><input id="profile-avatar-file" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp,image/gif"><p class="field-hint">Optional · JPG, PNG, WebP or GIF, up to 20 MB. Your photo is public.</p></div></div>
+            <div class="avatar-editor"><div class="avatar-preview-wrap"><div id="profile-avatar-preview" class="avatar lg avatar-image"><img src="icon-192.png" alt="Ethiogram"></div><button id="remove-avatar-photo" type="button" class="text-button preview-remove" data-action="remove-avatar-photo" hidden>Remove photo</button></div><div><label id="avatar-file-label" class="button button-secondary file-button" for="profile-avatar-file">Choose profile photo</label><input id="profile-avatar-file" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp,image/gif"><p class="field-hint">Optional · JPG, PNG, WebP or GIF, up to 20 MB. Your photo is public.</p></div></div>
             <label>Display name<input id="profile-name" maxlength="60" required placeholder="Your name"></label>
             <label>Username<input id="profile-handle" maxlength="24" required pattern="[A-Za-z0-9_]{3,24}" placeholder="your_handle"><span class="field-hint">3–24 letters, numbers, or underscores.</span></label>
             <label>Short bio<textarea id="profile-bio" maxlength="180" rows="3" placeholder="A little about you (optional)"></textarea><span class="field-hint">Keep it general; don’t post private contact or medical details.</span></label>

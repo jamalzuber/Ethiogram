@@ -1148,7 +1148,6 @@ body.chat-thread-open{overflow:hidden}
 .brand-logo-wrap{padding:0!important;background:transparent!important;border-radius:12px!important;overflow:hidden;box-shadow:0 2px 8px rgba(11,58,94,.18)!important}
 .brand-logo{width:100%;height:100%;object-fit:cover;display:block;border-radius:12px}
 .fb-home-heading h1{font-size:28px!important;letter-spacing:-.8px}
-.fb-home-sub{font-size:13px;color:var(--fb-muted);margin-top:2px}
 .main-content{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
 .layout{padding-bottom:calc(92px + env(safe-area-inset-bottom))!important}
 .view[data-screen="feed"] .feed-tabs{position:sticky;top:62px;background:var(--fb-bg);z-index:6;padding-top:6px}
