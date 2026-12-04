@@ -51,13 +51,23 @@ jobs:
             echo "title=${{ github.event.client_payload.title }}" >> "$GITHUB_OUTPUT"
             echo "description=${{ github.event.client_payload.description }}" >> "$GITHUB_OUTPUT"
             echo "target=${{ github.event.client_payload.target }}" >> "$GITHUB_OUTPUT"
-            echo "webhook_in=${{ github.event.client_payload.webhook }}" >> "$GITHUB_OUTPUT"
+            echo "webhook_raw=${{ github.event.client_payload.webhook }}" >> "$GITHUB_OUTPUT"
           else
             echo "id=${{ inputs.id }}" >> "$GITHUB_OUTPUT"
             echo "title=${{ inputs.title }}" >> "$GITHUB_OUTPUT"
             echo "description=${{ inputs.description }}" >> "$GITHUB_OUTPUT"
             echo "target=${{ inputs.target }}" >> "$GITHUB_OUTPUT"
-            echo "webhook_in=${{ inputs.webhook }}" >> "$GITHUB_OUTPUT"
+            echo "webhook_raw=${{ inputs.webhook }}" >> "$GITHUB_OUTPUT"
+          fi
+          # Normalize webhook: ignore stale http / missing-prefix values from old Edge Functions
+          RAW="$GITHUB_OUTPUT"
+          # read back webhook_raw via cat? use env file parse - simpler: re-read from output file
+          WH="$(grep '^webhook_raw=' "$GITHUB_OUTPUT" | cut -d= -f2-)"
+          if [[ "$WH" == *"/functions/v1/builder"* ]] && [[ "$WH" == https://* ]]; then
+            echo "webhook_in=$WH" >> "$GITHUB_OUTPUT"
+          else
+            echo "webhook_in=" >> "$GITHUB_OUTPUT"
+            echo "Ignoring stale webhook_in (need https .../functions/v1/builder): $WH — will use BUILDER_WEBHOOK secret or default."
           fi
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -71,7 +81,7 @@ jobs:
           DESC: ${{ steps.payload.outputs.description }}
           TARGET: ${{ steps.payload.outputs.target }}
           PLAN: ${{ toJson(github.event.client_payload.plan) }}
-          BUILDER_WEBHOOK: ${{ steps.payload.outputs.webhook_in != '' && steps.payload.outputs.webhook_in || secrets.BUILDER_WEBHOOK }}
+          BUILDER_WEBHOOK: ${{ steps.payload.outputs.webhook_in != '' && steps.payload.outputs.webhook_in || secrets.BUILDER_WEBHOOK != '' && secrets.BUILDER_WEBHOOK || 'https://cpsfuapyvxmapqsonjrm.supabase.co/functions/v1/builder' }}
           BUILDER_SECRET: ${{ secrets.BUILDER_SECRET }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: node scripts/builder-generate.mjs
@@ -79,7 +89,7 @@ jobs:
       - name: Run tests (gate — deploy is skipped unless this passes)
         env:
           ID: ${{ steps.payload.outputs.id }}
-          BUILDER_WEBHOOK: ${{ steps.payload.outputs.webhook_in != '' && steps.payload.outputs.webhook_in || secrets.BUILDER_WEBHOOK }}
+          BUILDER_WEBHOOK: ${{ steps.payload.outputs.webhook_in != '' && steps.payload.outputs.webhook_in || secrets.BUILDER_WEBHOOK != '' && secrets.BUILDER_WEBHOOK || 'https://cpsfuapyvxmapqsonjrm.supabase.co/functions/v1/builder' }}
           BUILDER_SECRET: ${{ secrets.BUILDER_SECRET }}
         run: node scripts/builder-test.mjs
 
@@ -98,12 +108,12 @@ jobs:
       - name: Report deployed (back to Edge Function)
         if: success()
         env:
-          BUILDER_WEBHOOK: ${{ steps.payload.outputs.webhook_in != '' && steps.payload.outputs.webhook_in || secrets.BUILDER_WEBHOOK }}
+          BUILDER_WEBHOOK: ${{ steps.payload.outputs.webhook_in != '' && steps.payload.outputs.webhook_in || secrets.BUILDER_WEBHOOK != '' && secrets.BUILDER_WEBHOOK || 'https://cpsfuapyvxmapqsonjrm.supabase.co/functions/v1/builder' }}
           BUILDER_SECRET: ${{ secrets.BUILDER_SECRET }}
           ID: ${{ steps.payload.outputs.id }}
           PAGES_PROJECT_ID: ${{ secrets.PAGES_PROJECT_ID }}
         run: |
-          curl -s -X POST "$BUILDER_WEBHOOK/complete" \
+          curl -sL -X POST "$BUILDER_WEBHOOK/complete" \
             -H "Content-Type: application/json" \
             ${BUILDER_SECRET:+-H "x-builder-secret: $BUILDER_SECRET"} \
             -d "{\"id\":\"$ID\",\"deployUrl\":\"https://${PAGES_PROJECT_ID}.pages.dev\",\"log\":\"Actions deploy ok\"}"
@@ -111,11 +121,11 @@ jobs:
       - name: Report failure (nothing deployed, request stays In progress)
         if: failure()
         env:
-          BUILDER_WEBHOOK: ${{ steps.payload.outputs.webhook_in != '' && steps.payload.outputs.webhook_in || secrets.BUILDER_WEBHOOK }}
+          BUILDER_WEBHOOK: ${{ steps.payload.outputs.webhook_in != '' && steps.payload.outputs.webhook_in || secrets.BUILDER_WEBHOOK != '' && secrets.BUILDER_WEBHOOK || 'https://cpsfuapyvxmapqsonjrm.supabase.co/functions/v1/builder' }}
           BUILDER_SECRET: ${{ secrets.BUILDER_SECRET }}
           ID: ${{ steps.payload.outputs.id }}
         run: |
-          curl -s -X POST "$BUILDER_WEBHOOK/fail" \
+          curl -sL -X POST "$BUILDER_WEBHOOK/fail" \
             -H "Content-Type: application/json" \
             ${BUILDER_SECRET:+-H "x-builder-secret: $BUILDER_SECRET"} \
             -d "{\"id\":\"$ID\",\"log\":\"Actions run failed — see test log in phone app.\"}"
