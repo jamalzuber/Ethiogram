@@ -98,7 +98,7 @@
       <main id="main-content" class="main-content" tabindex="-1">
         <section class="view" data-screen="feed">
           <div class="page-heading fb-home-heading"><div><h1>Home</h1></div></div>
-          <div class="feed-tabs" role="tablist" aria-label="Feed filter"><button class="tab active" data-feed="public" role="tab">Everyone</button><button class="tab" data-feed="following" role="tab">Following</button></div>
+          <div class="feed-tabs" role="tablist" aria-label="Feed filter"><button class="tab active" data-feed="public" role="tab">Everyone</button><button class="tab" data-feed="following" role="tab">Following</button></div><div id="feed-catchup" class="feed-catchup" hidden><span>✓ You’re all caught up</span><button type="button" class="text-button" data-action="seen-catchup">Mark seen</button></div><div id="topic-follow-bar" class="topic-bar" aria-label="Topics to follow"></div>
           <div id="stories-row" class="stories-row" aria-label="Stories" role="region"></div>
           <input id="story-file" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm" aria-label="Add a story photo or video">
           <form id="compose-form" class="compose compose-v64 card">
@@ -115,7 +115,7 @@
               <span id="post-media-name" class="muted small compose-name" aria-live="polite"></span>
               <button type="button" class="compose-media-btn compose-feel-btn" id="compose-feel-btn"><span aria-hidden="true">😊</span><span>Feeling / Activity</span></button><button class="button button-primary compose-submit" type="submit" disabled>Post</button>
             </div>
-            <div id="feeling-picker" class="feeling-picker" hidden><span class="muted small">Feeling / Activity:</span><div class="feeling-row"></div></div>
+            <div id="feeling-picker" class="feeling-picker" hidden><span class="muted small">Feeling / Activity:</span><div class="feeling-row"></div></div><div class="composer-extras card"><div class="composer-extra-row"><button type="button" class="text-button" id="toggle-poll">＋ Poll</button><button type="button" class="text-button" id="toggle-loc">📍 Location</button><button type="button" class="text-button" id="toggle-tag">🏷 Tag people</button><select id="composer-privacy" aria-label="Post privacy"><option value="public">🌐 Public</option><option value="followers">👥 Followers</option><option value="me">🔒 Only me</option></select></div><div id="poll-builder" hidden><input id="poll-q" placeholder="Poll question" maxlength="80"><div id="poll-opts"><input class="poll-opt" placeholder="Option 1" maxlength="40"><input class="poll-opt" placeholder="Option 2" maxlength="40"><input class="poll-opt" placeholder="Option 3 (optional)" maxlength="40"></div><span class="muted small">Poll needs 2 options. Poll posts have no photo.</span></div><input id="composer-location" placeholder="📍 Check in location (e.g. Addis Ababa)" maxlength="80" hidden><input id="composer-tag" placeholder="🏷 Tag people: @name, @name" maxlength="120" hidden></div>
             <div id="post-media-preview" class="media-preview" hidden><div id="post-preview-frame" class="preview-frame"></div><button type="button" class="text-button preview-remove" data-action="remove-post-media">Remove selected media</button></div>
             <p class="field-hint">Posts and uploaded media are public. <span id="offline-queue-note" class="offline-note" hidden></span></p>
           </form>
@@ -125,10 +125,10 @@
         <section class="view" data-screen="discover" hidden>
           <div class="page-heading"><div><p class="eyebrow">PEOPLE & IDEAS</p><h1>Discover</h1><p class="muted">Find people in the community and choose who to follow.</p></div></div>
           <div class="ptr-bar" id="ptr-bar-discover" hidden><span class="ptr-spinner" aria-hidden="true"></span><span>Refreshing…</span></div><label class="search-box ptr-target" data-ptr="discover"><span>⌕</span><input id="people-search" type="search" placeholder="Search names or handles" autocomplete="off"></label><button type="button" class="button button-secondary" id="refresh-discover" style="margin-top:8px;width:100%" aria-label="Refresh Discover">↻ Refresh</button>
-          <div id="people-list" class="people-grid"></div>
+          <div class="search-tools"><div class="discover-filters" role="group" aria-label="Search filters"><button type="button" class="discover-filter active" data-filter="all">All</button><button type="button" class="discover-filter" data-filter="people">People</button><button type="button" class="discover-filter" data-filter="posts">Posts</button><button type="button" class="discover-filter" data-filter="groups">Groups</button><button type="button" class="discover-filter" data-filter="events">Events</button><button type="button" class="button button-secondary" id="voice-search-btn" aria-label="Voice search">🎤 Voice</button></div><div id="recent-searches" class="recent-searches" aria-live="polite"></div></div><div id="people-list" class="people-grid"></div>
           <div class="card discover-card"><h2>Trending tags</h2><div id="discover-trending" class="trend-row"><span class="muted small">Loading…</span></div></div>
           <div class="card discover-card"><h2>Suggested people</h2><div id="discover-suggested"><span class="muted small">Loading…</span></div></div>
-          <div class="card discover-card"><h2>Posts</h2><div id="discover-posts" class="post-list"><span class="muted small">Loading…</span></div></div>
+          <div class="card discover-card"><h2>Friend suggestions</h2><div id="friend-suggestions"><span class="muted small">Loading…</span></div></div><div class="card discover-card"><h2>Birthdays this week</h2><div id="birthdays-list"><span class="muted small">Loading…</span></div></div><div class="card discover-card"><h2>Memories</h2><div id="memories-list"><span class="muted small">Loading…</span></div></div><div class="card discover-card"><h2>Posts</h2><div id="discover-posts" class="post-list"><span class="muted small">Loading…</span></div></div>
         </section>
 
         <section class="view" data-screen="profile" hidden>
@@ -146,7 +146,7 @@
             <label>Short bio<textarea id="profile-bio" maxlength="180" rows="3" placeholder="A little about you (optional)"></textarea><span class="field-hint">Keep it general; don’t post private contact or medical details.</span></label>
             <label>Work<input id="profile-work" maxlength="80" placeholder="e.g. Pediatrics resident"></label>
             <label>Education<input id="profile-education" maxlength="80" placeholder="e.g. MD, Yekatit 12"></label>
-            <label>Location<input id="profile-location" maxlength="80" placeholder="e.g. Addis Ababa"></label>
+            <label>Location<input id="profile-location" maxlength="80" placeholder="e.g. Addis Ababa"></label><label>Birthday<input id="profile-birthday" type="date"></label><label>Avatar frame<select id="avatar-frame-select"><option value="">No frame</option><option value="gold">Gold</option><option value="blue">Light blue</option><option value="rainbow">Ethiopia colors</option><option value="rose">Rose</option></select></label>
             <div class="avatar-editor"><div id="profile-cover-preview" class="fb-cover-preview"><img src="icon-192.png" alt="Ethiogram"></div><div><label class="button button-secondary file-button" for="profile-cover-file">Choose cover photo</label><input id="profile-cover-file" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp"><p class="field-hint">Optional · Wide photo for the top of your profile. Saved on this device + syncs when the owner runs v77 migration.</p><button type="button" class="text-button" data-action="remove-cover-photo">Remove cover</button></div></div>
             <button class="button button-primary" type="submit">Save profile</button>
           </form>
@@ -748,5 +748,5 @@
   <h2>Group</h2>
   <div id="chat-group-body"></div>
 </dialog>
-</body>
+<dialog id="share-dialog" class="dialog"><div class="dialog-card share-card"><h2>Share profile</h2><img id="ux-qr-img" width="180" height="180" alt="Scan to open profile" style="border:1px solid #cfe8f7;border-radius:16px"><canvas id="ux-qr-canvas" width="180" height="180" aria-label="Profile QR code" hidden></canvas><p class="muted small" id="share-link-text"></p><div class="share-actions"><button type="button" class="button button-primary" id="share-copy-link">Copy link</button><button type="button" class="button button-secondary" id="share-native">Share…</button><button type="button" class="button button-secondary" id="share-close">Close</button></div></div></dialog><dialog id="feedback-dialog" class="dialog"><div class="dialog-card"><h2>Report a bug / Feedback</h2><form id="feedback-form" class="form-card"><label>Kind<select id="feedback-kind"><option value="bug">Bug</option><option value="feedback">Feedback</option><option value="report">Report</option></select></label><label>Details<textarea id="feedback-text" required maxlength="1000" rows="4" placeholder="What happened? Screen?"></textarea></label><button class="button button-primary full" type="submit">Send</button></form></div></dialog></body>
 </html>
