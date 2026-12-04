@@ -1124,3 +1124,14 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .voice-call-panel .call-control-end,.voice-call-panel .call-control-decline{background:linear-gradient(180deg,rgba(255,255,255,.42) 0%,rgba(255,255,255,.10) 42%,rgba(255,255,255,.02) 58%,rgba(0,0,0,.18) 100%),linear-gradient(180deg,#FF7A7A 0%,#E5484D 55%,#B91C1C 100%)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.65),inset 0 -2px 6px rgba(0,0,0,.22),0 4px 0 #7F1D1D,0 8px 20px rgba(127,29,29,.38)!important;color:#fff!important}
 .voice-call-panel .call-control-end:active,.voice-call-panel .call-control-decline:active{box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -1px 4px rgba(0,0,0,.28),0 1px 0 #7F1D1D,0 4px 10px rgba(127,29,29,.3)!important}
 .voice-call-panel .call-control-end .call-ic svg,.voice-call-panel .call-control-decline .call-ic svg{width:24px;height:24px}
+
+/* v76 owner 17:42: fullscreen chat panel + back stack (chat -> chat list -> previous Home/Profile) */
+.messages-view:has(.messages-layout.has-active-thread){animation:none}
+.messages-layout.has-active-thread{position:fixed;inset:0;z-index:90;height:var(--messages-panel-height,100dvh);min-height:0;max-height:none;border-radius:0;border:0;background:#fff;animation:chatSlideIn .28s cubic-bezier(.22,.9,.32,1)}
+.messages-layout.has-active-thread .message-inbox{display:none!important}
+.messages-layout.has-active-thread .message-thread{display:flex;width:100%;height:100%;min-height:0;padding:0;background:#fff}
+.messages-layout.has-active-thread .thread-heading{padding-top:calc(10px + env(safe-area-inset-top))}
+.messages-layout.has-active-thread .message-form{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+body.chat-thread-open{overflow:hidden}
+@keyframes chatSlideIn{from{opacity:.4;transform:translateX(28px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.messages-layout.has-active-thread{animation:none}}
