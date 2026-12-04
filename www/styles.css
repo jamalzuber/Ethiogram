@@ -1529,3 +1529,45 @@ body.dark .chat-tool, body.dark .chat-folder, body.dark .msg-actions button, bod
 #ux-qr-canvas{border:1px solid #cfe8f7;border-radius:16px;background:#fff}
 .share-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 .event-row{display:block;padding:6px 0;border-bottom:1px solid #e9f4fd}
+
+/* v77 profile/call/messaging extras */
+.completeness{padding:10px 12px;border:1px solid #bfe0f7;border-radius:12px;background:#e9f4fd;margin:8px 0}
+.completeness-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.completeness-bar{height:8px;background:#fff;border-radius:999px;overflow:hidden;margin-top:6px}
+.completeness-bar i{display:block;height:100%;background:linear-gradient(90deg,#62B5F0,#2f8fd6);border-radius:999px}
+.intro-box{margin:10px 0}
+.mood-card,.prompt-card,.featured-extra,.activity-card{margin-top:10px}
+.prompt-row{padding:8px 0;border-bottom:1px solid #e6f0f8}
+.prompt-row p{margin:4px 0 0}
+.friend-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #eef4fa}
+.album-card{margin:10px 0;padding:10px;border:1px solid #e6f0f8;border-radius:12px}
+.album-form,.checkin-form{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.checkin-row{display:flex;gap:10px;align-items:center;padding:8px 0}
+.call-blur-bar{display:flex;gap:8px;flex-wrap:wrap;padding:8px;background:rgba(255,255,255,.9);border-radius:12px;margin:8px}
+.call-inchat{background:#fff;border-radius:12px;padding:8px;margin:8px}
+.call-inchat-list{display:flex;flex-direction:column;gap:6px;max-height:140px;overflow:auto}
+.call-inchat-bubble{background:#e9f4fd;padding:6px 10px;border-radius:12px;align-self:flex-start}
+.call-inchat-bubble.mine{background:#62B5F0;color:#fff;align-self:flex-end}
+.call-inchat-row{display:flex;gap:6px;margin-top:6px}
+.call-reactions{display:flex;gap:6px;margin-top:6px}
+.floating-react{position:absolute;inset:auto 12px 120px auto;font-size:22px;animation:floatUp 1.2s ease forwards}
+@keyframes floatUp{from{transform:translateY(0);opacity:1}to{transform:translateY(-40px);opacity:0}}
+.call-waiting{position:absolute;top:70px;right:10px;left:10px;z-index:20;background:#fff;border:1px solid #bfe0f7;border-radius:12px;padding:10px;box-shadow:0 8px 24px rgba(0,0,0,.15)}
+.call-rating-stars{display:flex;gap:6px;margin:8px 0}
+.call-rating-stars button{font-size:28px;background:none;border:0;color:#2f8fd6;cursor:pointer}
+.fav-row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.fav-chip{display:flex;align-items:center;gap:6px;background:#e9f4fd;border:1px solid #bfe0f7;border-radius:999px;padding:4px 8px 4px 4px}
+.call-filter-chips{display:flex;gap:6px}
+.chat-tools-row{display:flex;gap:6px;flex-wrap:wrap;padding:8px 10px;background:#e9f4fd;border-bottom:1px solid #bfe0f7}
+.wallpaper-blue{background:#d9efff!important}
+.wallpaper-green{background:#dcf5e3!important}
+.wallpaper-dark{background:#162033!important}
+.voice-controls{display:flex;gap:6px;margin-top:4px}
+.wave{display:flex;gap:2px;align-items:flex-end;height:18px;margin-bottom:4px}
+.wave i{flex:1;background:#62B5F0;border-radius:2px;min-height:4px}
+.wave i:nth-child(odd){height:12px}
+.wave i:nth-child(even){height:6px}
+.chat-selection-bar{display:flex;gap:8px;align-items:center;padding:8px;background:#62B5F0;color:#fff}
+.message-bubble.selected{outline:3px solid #2f8fd6}
+.chat-locked{padding:24px;text-align:center}
+#chat-translate-bar{padding:8px 10px;background:#fff7e0;border-bottom:1px solid #f0d48a}
