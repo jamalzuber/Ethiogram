@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#25264f">
+<title>Android AI Builder — Standalone</title>
+<style>
+:root{--bg:#f4f5fb;--card:#fff;--ink:#20213a;--muted:#6b6d8a;--accent:#4c3df5;--accent2:#2dd4bf;--ok:#0a9d6e;--warn:#c77d0a;--bad:#c0392b;--line:#e5e6f0}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+.wrap{max-width:720px;margin:0 auto;padding:20px 16px 48px}
+.hero{background:linear-gradient(135deg,#25264f,#4c3df5);color:#fff;border-radius:20px;padding:22px}
+.hero h1{margin:0 0 6px;font-size:24px}
+.hero p{margin:0 0 14px;opacity:.92}
+.badge{display:inline-block;background:rgba(255,255,255,.18);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:16px}
+label{font-weight:700;font-size:14px}
+.inputRow{display:flex;gap:8px;margin-top:8px}
+input[type=text]{flex:1;padding:12px;border-radius:12px;border:1px solid var(--line);font-size:16px}
+button{border:0;border-radius:12px;padding:12px 16px;font-weight:700;cursor:pointer}
+.primary{background:var(--accent);color:#fff}
+.primary:disabled{opacity:.5}
+.ghost{background:#fff;border:1px solid var(--line);color:var(--ink)}
+.small{font-size:13px;color:var(--muted)}
+.examples{margin-top:8px;font-size:13px;color:var(--muted)}
+.backend{background:#0f1228;color:#e8e9ff;border-radius:16px;padding:16px;margin-top:16px}
+.backend .url{word-break:break-all;font-size:13px;opacity:.85}
+ol{margin:8px 0 0;padding-left:20px}
+.job{border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:12px}
+.jobHead{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pill{font-size:12px;font-weight:700;border-radius:999px;padding:4px 10px;background:#eceefb;color:var(--muted)}
+.pill.generating,.pill.testing,.pill.queued{background:#fff3d6;color:var(--warn)}
+.pill.deployed{background:#dcf5ea;color:var(--ok)}
+.pill.failed{background:#fbe4e1;color:var(--bad)}
+.jobCmd{font-size:14px;margin:6px 0}
+.jobLog{white-space:pre-wrap;background:#f7f8ff;border-radius:10px;padding:10px;font-size:12px;color:#3d3e5e;max-height:180px;overflow:auto}
+.apkLink,.openLink{font-weight:700;color:var(--accent);word-break:break-all}
+.jobActions{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap}
+.empty{border:1px dashed var(--line);border-radius:14px;padding:16px;text-align:center;color:var(--muted)}
+.notice{margin-top:10px;background:#e9f9f3;border-radius:10px;padding:10px;font-size:14px}
+.error{margin-top:10px;background:#fdecea;border-radius:10px;padding:10px;font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="hero">
+    <h1>Android AI Builder</h1>
+    <p>Type a command, get a build — the finished app runs on its own, no Wabi needed.</p>
+    <span class="badge">Standalone build — no Wabi needed</span>
+  </section>
+
+  <section class="card">
+    <label for="cmd">What should I build?</label>
+    <div class="inputRow">
+      <input id="cmd" type="text" placeholder="make a clinic app" autocomplete="off">
+      <button id="buildBtn" class="primary" type="button">Build APK</button>
+    </div>
+    <div class="examples">Try: clinic app • shop tool • school tracker • prayer app</div>
+    <div id="notice" class="notice" hidden></div>
+    <div id="error" class="error" hidden></div>
+  </section>
+
+  <section class="backend">
+    <strong>Backend — connected</strong>
+    <div>Supabase builder + GitHub jamalzuber/Ethiogram + Cloudflare ethiogram-public</div>
+    <div class="url">https://cpsfuapyvxmapqsonjrm.supabase.co/functions/v1/builder</div>
+    <div style="margin-top:10px">How it works</div>
+    <ol>
+      <li>Type a command and tap Build APK</li>
+      <li>The builder runs on your Supabase/GitHub/Cloudflare backend — no Wabi in the middle</li>
+      <li>When done, open the deployed app from the link below</li>
+      <li>Install it: on Android, use Add to Home Screen from Chrome, or install the APK file for the builder itself</li>
+    </ol>
+    <div class="small" style="color:#c7c9e8;margin-top:8px">This builder APK itself is a real native Android app: install it once, then it works without opening Wabi.</div>
+  </section>
+
+  <section class="card">
+    <strong id="jobsTitle">My builds (0)</strong>
+    <div id="jobs"></div>
+  </section>
+</div>
+
+<script>
+"use strict";
+const BUILDER = "https://cpsfuapyvxmapqsonjrm.supabase.co/functions/v1/builder";
+const LS_KEY = "standalone-builder-jobs-v1";
+const ACTIVE = new Set(["queued","generating","testing"]);
+const statusLabel = {queued:"Queued",generating:"Building",testing:"Testing",deployed:"Ready",failed:"Failed"};
+
+function $(id){return document.getElementById(id);}
+function loadJobs(){ try{return JSON.parse(localStorage.getItem(LS_KEY)||"[]");}catch{return [];} }
+function saveJobs(jobs){ try{localStorage.setItem(LS_KEY, JSON.stringify(jobs.slice(0,30)));}catch{} }
+function deriveTitle(command){
+  const cleaned = command.trim().replace(/^make\s+(a\s+)?/i,"").replace(/\s*app$/i,"").trim() || command.trim();
+  return cleaned.charAt(0).toUpperCase()+cleaned.slice(1);
+}
+function genId(){
+  return Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,9);
+}
+function esc(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+
+let jobs = loadJobs();
+function render(){
+  $("jobsTitle").textContent = "My builds ("+jobs.length+")";
+  const box = $("jobs");
+  if(!jobs.length){ box.innerHTML = '<div class="empty">No builds yet. Type a command like “make a clinic app” and tap Build APK.</div>'; return; }
+  box.innerHTML = jobs.map(j=>`
+    <article class="job">
+      <div class="jobHead"><strong>${esc(j.title)}</strong><span class="pill ${esc(j.status)}">${esc(statusLabel[j.status]||j.status)}</span></div>
+      <div class="jobCmd">${esc(j.command)}</div>
+      ${j.deployUrl ? `<a class="openLink" href="${esc(j.deployUrl)}" target="_blank" rel="noreferrer">Open deployed app — tap to use</a>`
+        : j.status==="deployed" ? `<div class="small">Ready — waiting for app link from builder</div>`
+        : ACTIVE.has(j.status) ? `<div class="small">Building… the link will appear here</div>`
+        : j.status==="failed" ? `<div class="small">Build did not finish — check the log, then try Build APK again</div>`
+        : `<div class="small">Queued</div>`}
+      <div class="jobLog">${esc(j.log)}</div>
+      <div class="jobActions">
+        ${ACTIVE.has(j.status)?`<button type="button" class="ghost" data-refresh="${esc(j.id)}">Check status</button>`:""}
+        <button type="button" class="ghost" data-delete="${esc(j.id)}">Remove</button>
+      </div>
+    </article>`).join("");
+  box.querySelectorAll("[data-delete]").forEach(b=>b.onclick=()=>{jobs=jobs.filter(j=>j.id!==b.dataset.delete); saveJobs(jobs); render();});
+  box.querySelectorAll("[data-refresh]").forEach(b=>b.onclick=()=>refreshJob(b.dataset.refresh));
+}
+function updateJob(id, patch){ jobs = jobs.map(j=>j.id===id?{...j,...patch}:j); saveJobs(jobs); render(); }
+function notice(msg){ const n=$("notice"); n.textContent=msg; n.hidden=false; }
+function showError(msg){ const e=$("error"); e.textContent=msg; e.hidden=false; }
+function hideMsg(){ $("notice").hidden=true; $("error").hidden=true; }
+
+async function ship(job){
+  const res = await fetch(BUILDER+"/ship", {
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({id: job.id, title: job.title, description: job.command, target:"App"})
+  });
+  const data = await res.json().catch(()=>({}));
+  return {ok: res.ok, data};
+}
+async function fetchStatus(id){
+  const res = await fetch(BUILDER+"/status?id="+encodeURIComponent(id));
+  return res.json();
+}
+async function poll(jobId){
+  let tries = 0;
+  while(tries < 40){
+    tries++;
+    await new Promise(r=>setTimeout(r,5000));
+    try{
+      const s = await fetchStatus(jobId);
+      const job = jobs.find(j=>j.id===jobId);
+      if(!job) return;
+      const deployUrl = s.deployUrl || "";
+      const log = [s.genLog||"", s.testLog||"", s.deployLog||""].filter(Boolean).join("\n") || job.log;
+      if(deployUrl || s.shipStatus==="deployed"){ updateJob(jobId,{status:"deployed",deployUrl,log}); notice("Ready: "+job.title+" — open it from the link on the card."); return; }
+      if(s.shipStatus==="failed"){ updateJob(jobId,{status:"failed",log}); notice("Build did not finish for "+job.title+" — check the log."); return; }
+      if(s.shipStatus){ updateJob(jobId,{status:s.shipStatus, log}); }
+    }catch(e){ /* keep polling */ }
+  }
+}
+async function refreshJob(id){
+  const job = jobs.find(j=>j.id===id);
+  if(!job) return;
+  updateJob(id,{log: job.log+"\n\nChecking status…"});
+  try{
+    const s = await fetchStatus(id);
+    const deployUrl = s.deployUrl || "";
+    const log = [s.genLog||"", s.testLog||"", s.deployLog||""].filter(Boolean).join("\n") || job.log;
+    if(deployUrl || s.shipStatus==="deployed"){ updateJob(id,{status:"deployed",deployUrl,log}); }
+    else if(s.shipStatus==="failed"){ updateJob(id,{status:"failed",log}); }
+    else if(s.shipStatus){ updateJob(id,{status:s.shipStatus, log}); poll(id); }
+  }catch{ updateJob(id,{log: job.log+"\n\nStatus check failed (offline?) — try again."}); }
+}
+async function submit(){
+  hideMsg();
+  const cmd = $("cmd").value.trim();
+  if(!cmd){ showError("Type a command first, like \"make a clinic app\""); return; }
+  const btn = $("buildBtn"); btn.disabled = true; btn.textContent = "Sending…";
+  const job = {
+    id: genId(), command: cmd, title: deriveTitle(cmd), status:"queued", deployUrl:"",
+    log: "Queued at "+new Date().toLocaleString()+" — sending to Supabase builder…", createdAt: new Date().toISOString()
+  };
+  jobs = [job, ...jobs].slice(0,30); saveJobs(jobs); render();
+  $("cmd").value = "";
+  try{
+    const {ok,data} = await ship(job);
+    if(!ok){ updateJob(job.id,{status:"failed",log:"Builder refused: "+(data.error||"unknown error")}); showError("Builder refused the job — check the log."); return; }
+    updateJob(job.id,{status:"generating", log: job.log+"\n\nSent to builder — generating. The app link will appear here when testing passes."});
+    notice("Builder started: "+job.title+" — the link will appear here when it's ready. The finished app runs standalone, no Wabi needed.");
+    poll(job.id);
+  }catch(e){
+    updateJob(job.id,{status:"queued", log: job.log+"\n\nCould not reach the builder (offline?). Tap Check status when back online."});
+    showError("Could not reach the builder — check your connection, then tap Check status on the card.");
+  }finally{ btn.disabled = false; btn.textContent = "Build APK"; }
+}
+$("buildBtn").addEventListener("click", submit);
+$("cmd").addEventListener("keydown", e=>{ if(e.key==="Enter") submit(); });
+render();
+jobs.forEach(j=>{ if(ACTIVE.has(j.status)) poll(j.id); });
+</script>
+</body>
+</html>

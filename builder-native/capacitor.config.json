@@ -1,0 +1,10 @@
+{
+  "appId": "com.ethiogram.aibuilder",
+  "appName": "AI Builder",
+  "webDir": "../www/builder",
+  "backgroundColor": "#f4f5fb",
+  "server": {
+    "androidScheme": "https",
+    "cleartext": false
+  }
+}

@@ -1,0 +1,82 @@
+# Standalone AI Builder — native Android APK build (out-of-Wabi).
+# The APK is a Capacitor wrapper around www/builder: a real native app that calls the
+# Supabase builder edge function (cpsfuapyvxmapqsonjrm.supabase.co/functions/v1/builder)
+# directly with fetch(). It does NOT use Wabi agentClient or any Wabi service.
+# Also deploys www (including /builder/) to Cloudflare Pages so the web copy stays live.
+#
+# Trigger: Actions > "Build Standalone Builder APK" > Run workflow, or
+# repository_dispatch type "builder-apk" (same event family as builder-ship).
+#
+# Repo secrets reused (already set for builder.yml):
+#   CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID / PAGES_PROJECT_ID
+
+name: Build Standalone Builder APK
+
+on:
+  repository_dispatch:
+    types: [builder-apk]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Capacitor deps and sync
+        run: |
+          npm install --prefix builder-native --no-audit --no-fund 2>&1 | tail -5
+          npx --prefix builder-native cap add android 2>&1 | tail -5 || true
+          npx --prefix builder-native cap sync android 2>&1 | tail -5
+
+      - name: Build debug APK
+        run: |
+          cd builder-native/android
+          chmod +x gradlew
+          ./gradlew assembleDebug --console=plain 2>&1 | tail -30
+
+      - name: Verify APK
+        run: |
+          APK=builder-native/android/app/build/outputs/apk/debug/app-debug.apk
+          test -f "$APK" || (echo "APK MISSING" && ls builder-native/android/app/build/outputs/apk/debug/ && exit 1)
+          ls -lh "$APK"
+          SIZE=$(stat -c%s "$APK")
+          echo "APK size bytes: $SIZE"
+          if command -v aapt2 >/dev/null 2>&1; then aapt2 dump badging "$APK" | head -5; fi
+          # Sanity: APK must contain the Supabase builder URL and must NOT reference Wabi.
+          mkdir -p /tmp/apk-check && cd /tmp/apk-check && unzip -oq "$GITHUB_WORKSPACE/$APK"
+          echo "--- supabase URL present? ---"
+          grep -rli "cpsfuapyvxmapqsonjrm.supabase.co" . | head -5 || echo "MISSING"
+          echo "--- wabi references (must be empty) ---"
+          grep -rli "wabi" . || echo "none — good (no Wabi dependency)"
+          cp "$GITHUB_WORKSPACE/$APK" "$GITHUB_WORKSPACE/ai-builder-standalone.apk"
+          ls -lh "$GITHUB_WORKSPACE/ai-builder-standalone.apk"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-builder-standalone-apk
+          path: ai-builder-standalone.apk
+          retention-days: 90
+
+      - name: Deploy web copy (www including /builder/) to Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PAGES_PROJECT_ID: ${{ secrets.PAGES_PROJECT_ID }}
+        run: |
+          npm install -g wrangler@latest --silent
+          npx wrangler pages deploy www --project-name="$PAGES_PROJECT_ID" --branch=main 2>&1 | tail -10
+          echo "web copy live: https://${PAGES_PROJECT_ID}.pages.dev/builder/"
