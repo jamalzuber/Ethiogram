@@ -1096,3 +1096,26 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .app-loader-error{display:block!important;margin-top:16px;color:#06273d!important;font-size:14px;text-align:center}
 .app-loader-error button{background:#0b6aa5!important;border-color:#0b6aa5!important;color:#fff!important}
 .app-loader-error button:last-child{background:#ffffff!important;color:#0b6aa5!important;border-color:#ffffff!important}
+
+/* v76: 3D glossy call keys + light-blue #62B5F0 panel (owner 17:37) — CSS-only, handlers unchanged */
+.voice-call-panel{background:linear-gradient(165deg,#62B5F0 0%,#3E9BDE 52%,#2A7FC1 100%)!important}
+.voice-call-panel.is-incoming,.voice-call-panel.is-connected{background:linear-gradient(165deg,#62B5F0 0%,#3E9BDE 52%,#2A7FC1 100%)!important}
+.voice-call-panel .call-icon{position:relative;isolation:isolate;overflow:hidden;min-height:56px!important;min-width:76px;border:1px solid rgba(255,255,255,.55)!important;background:linear-gradient(180deg,rgba(255,255,255,.38) 0%,rgba(255,255,255,.14) 42%,rgba(255,255,255,.06) 58%,rgba(11,45,68,.10) 100%),linear-gradient(180deg,#8CCDF5 0%,#62B5F0 100%)!important;backdrop-filter:blur(10px) saturate(1.4);-webkit-backdrop-filter:blur(10px) saturate(1.4);color:#fff!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.65),inset 0 -2px 6px rgba(11,45,68,.18),0 4px 0 #2A7FC1,0 8px 20px rgba(11,45,68,.28)!important;transition:transform .22s ease,box-shadow .22s ease,background .22s ease!important;will-change:transform;touch-action:manipulation}
+.voice-call-panel .call-icon::before{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.55) 0%,rgba(255,255,255,0) 42%);pointer-events:none;z-index:0}
+.voice-call-panel .call-icon>*{position:relative;z-index:1}
+.voice-call-panel .call-icon:hover{transform:translateY(-1px)}
+.voice-call-panel .call-icon:active{transform:translateY(3px) scale(.97);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -1px 4px rgba(11,45,68,.22),0 1px 0 #2A7FC1,0 4px 10px rgba(11,45,68,.22)!important}
+.voice-call-panel .call-icon:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.voice-call-panel .call-icon[aria-pressed="true"],.voice-call-panel .call-icon.is-on{background:linear-gradient(180deg,rgba(255,255,255,.30) 0%,rgba(255,255,255,.08) 45%,rgba(11,45,68,.14) 100%),linear-gradient(180deg,#2A7FC1 0%,#0B2D44 100%)!important;box-shadow:inset 0 2px 8px rgba(11,45,68,.45),inset 0 1px 0 rgba(255,255,255,.35),0 1px 0 #0B2D44,0 4px 10px rgba(11,45,68,.28)!important;color:#fff!important}
+.voice-call-panel .call-control-accept{background:linear-gradient(180deg,rgba(255,255,255,.45) 0%,rgba(255,255,255,.10) 42%,rgba(255,255,255,.02) 58%,rgba(11,45,68,.10) 100%),linear-gradient(180deg,#2DD4A7 0%,#12B76A 100%)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.65),inset 0 -2px 6px rgba(11,45,68,.15),0 4px 0 #0B6B3A,0 8px 20px rgba(11,45,68,.28)!important}
+.voice-call-panel .call-control-end,.voice-call-panel .call-control-decline{background:linear-gradient(180deg,rgba(255,255,255,.28) 0%,rgba(255,255,255,.06) 42%,rgba(255,255,255,.02) 58%,rgba(0,0,0,.18) 100%),linear-gradient(180deg,#1B4A6B 0%,#0B2D44 100%)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -2px 6px rgba(0,0,0,.35),0 4px 0 #062033,0 8px 20px rgba(11,45,68,.35)!important;color:#fff!important}
+.voice-call-panel .voice-call-retry{min-height:56px}
+.voice-call-dialog{border-radius:24px;background:linear-gradient(180deg,#fff 0%,#EAF6FF 100%)}
+.voice-call-dialog-actions .button-primary,.voice-call-dialog-actions .button-secondary{min-height:56px;border-radius:999px;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 3px 0 rgba(11,45,68,.18),0 6px 16px rgba(11,45,68,.18);transition:transform .22s ease,box-shadow .22s ease}
+.voice-call-dialog-actions .button-primary:active,.voice-call-dialog-actions .button-secondary:active{transform:translateY(2px) scale(.98);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 1px 0 rgba(11,45,68,.18)}
+@media(prefers-reduced-motion:reduce){.voice-call-panel .call-icon{transition:none}.voice-call-panel .call-icon:active{transform:none}}
+/* v76 fixup: ensure panel text stays white on new blue gradient (both top bar + fullscreen) */
+.voice-call-panel{color:#fff!important}
+.voice-call-panel .voice-call-copy strong,.voice-call-panel .voice-call-copy span,.voice-call-panel .voice-call-timer{color:#fff!important}
+.voice-call-panel .voice-call-avatar{background:rgba(255,255,255,.22)!important;color:#fff!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 6px 18px rgba(11,45,68,.25)!important}
+.voice-call-panel .voice-call-quality{background:rgba(11,45,68,.35)!important;color:#fff!important}
