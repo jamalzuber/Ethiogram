@@ -37,9 +37,12 @@ jobs:
 
       - name: Install Capacitor deps and sync
         run: |
-          npm install --prefix builder-native --no-audit --no-fund 2>&1 | tail -5
-          npx --prefix builder-native cap add android 2>&1 | tail -5 || true
-          npx --prefix builder-native cap sync android 2>&1 | tail -5
+          set -e
+          npm install --prefix builder-native --no-audit --no-fund
+          cd builder-native
+          npx cap add android
+          npx cap sync android
+          ls android
 
       - name: Build debug APK
         run: |
