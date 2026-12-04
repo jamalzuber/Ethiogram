@@ -1,6 +1,6 @@
-const CACHE='ethiogram-shell-v70';
-const CORE=['./','./index.html','./styles.css','./manifest.webmanifest','./icon.svg'];
-const SHELL=new Set(['/','/index.html','/styles.css','./manifest.webmanifest','/icon.svg']);
+const CACHE='ethiogram-shell-v74';
+const CORE=['./','./index.html','./styles.css','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png','./apple-touch-icon.png','./loader-logo.png'];
+const SHELL=new Set(['/','/index.html','/styles.css','./manifest.webmanifest','/icon.svg','/icon-192.png','/icon-512.png','/apple-touch-icon.png','/loader-logo.png']);
 self.addEventListener('message',event=>{ if(event.data&&event.data.type==='SKIP_WAITING') self.skipWaiting(); });
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
@@ -9,7 +9,7 @@ self.addEventListener('push',event=>{
   try{data={...data,...JSON.parse(event.data.text())};}catch(e){}
   const kind=String(data.kind||''); callId=data.call_id||data.callId||'';
   const isIncoming=(kind==='incoming_call'||kind==='incoming'); const isMissed=(kind==='missed_call'||kind==='missed');
-  const opts={body:data.body,icon:'./icon.svg',badge:'./icon.svg',tag:(callId?'ethiogram-call-'+callId:'ethiogram'),data:{url:data.url||(callId?('./#calls?call='+callId):'./#notifications')},vibrate:isIncoming?[300,150,300,150,300]:[150,80,150],requireInteraction:isIncoming,silent:false};
+  const opts={body:data.body,icon:'./icon-192.png',badge:'./icon-192.png',tag:(callId?'ethiogram-call-'+callId:'ethiogram'),data:{url:data.url||(callId?('./#calls?call='+callId):'./#notifications')},vibrate:isIncoming?[300,150,300,150,300]:[150,80,150],requireInteraction:isIncoming,silent:false};
   if(isIncoming) opts.title=data.title||'Incoming audio call'; else if(isMissed) opts.title=data.title||'Missed call'; else opts.title=data.title;
   event.waitUntil(self.registration.showNotification(opts.title,opts));
 });
@@ -30,7 +30,7 @@ self.addEventListener('fetch',event=>{
   if(request.method!=='GET'||url.origin!==location.origin)return;
   // v32: cache-first for versioned static assets (their URLs carry ?v=ethiogram-v32, so a new
   // release is a new cache key); network-first with cache fallback for navigations/shell.
-  if(url.pathname.endsWith('/app.js')||url.pathname.endsWith('/app-v45.js')||url.pathname.endsWith('/app-v46.js')||url.pathname.endsWith('/app-v48.js')||url.pathname.endsWith('/app-v49.js')||url.pathname.endsWith('/app-v50.js')||url.pathname.endsWith('/app-v51.js')||url.pathname.endsWith('/app-v52.js')||url.pathname.endsWith('/app-v53.js')||url.pathname.endsWith('/app-v55.js')||url.pathname.endsWith('/app-v58.js')||url.pathname.endsWith('/app-v61.js')||url.pathname.endsWith('/app-v66.js')||url.pathname.endsWith('/app-v67.js')||url.pathname.endsWith('/app-v70.js')||url.pathname.endsWith('/styles.css')||url.pathname.endsWith('/config.js')||url.pathname.endsWith('/icon.svg')||url.pathname.endsWith('/manifest.webmanifest')){
+  if(url.pathname.endsWith('/app.js')||url.pathname.endsWith('/app-v45.js')||url.pathname.endsWith('/app-v46.js')||url.pathname.endsWith('/app-v48.js')||url.pathname.endsWith('/app-v49.js')||url.pathname.endsWith('/app-v50.js')||url.pathname.endsWith('/app-v51.js')||url.pathname.endsWith('/app-v52.js')||url.pathname.endsWith('/app-v53.js')||url.pathname.endsWith('/app-v55.js')||url.pathname.endsWith('/app-v58.js')||url.pathname.endsWith('/app-v61.js')||url.pathname.endsWith('/app-v66.js')||url.pathname.endsWith('/app-v67.js')||url.pathname.endsWith('/app-v70.js')||url.pathname.endsWith('/app-v72.js')||url.pathname.endsWith('/app-v74.js')||url.pathname.endsWith('/styles.css')||url.pathname.endsWith('/config.js')||url.pathname.endsWith('/icon.svg')||url.pathname.endsWith('/icon-192.png')||url.pathname.endsWith('/icon-512.png')||url.pathname.endsWith('/apple-touch-icon.png')||url.pathname.endsWith('/loader-logo.png')||url.pathname.endsWith('/manifest.webmanifest')){
     event.respondWith(caches.match(request).then(cached=>cached||fetch(request).then(response=>{
       if(response.ok){const copy=response.clone();caches.open(CACHE).then(cache=>cache.put(request,copy));}
       return response;
