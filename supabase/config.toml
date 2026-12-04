@@ -9,3 +9,6 @@ verify_jwt = false
 
 [functions.gateway-report]
 verify_jwt = false
+
+[functions.builder]
+verify_jwt = false

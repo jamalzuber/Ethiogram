@@ -1,12 +1,14 @@
-# Ethiogram Builder v12 — GitHub Actions runner: generate → test → deploy (only if tests pass).
-# Triggered by the Supabase Edge Function "builder" via repository_dispatch (event: builder-ship),
-# or manually via Actions > Run workflow (workflow_dispatch) for a smoke test.
+# Ethiogram Builder — generate → test → deploy / APK build
+# Triggered by Supabase Edge Function "builder" via repository_dispatch (event: builder-ship),
+# or manually via Actions > Run workflow.
 #
-# Repo secrets required (Settings > Secrets and variables > Actions):
-#   BUILDER_WEBHOOK     Edge Function base URL, e.g. https://<ref>.supabase.co/functions/v1/builder
-#   BUILDER_SECRET      (optional — must match the Edge Function secret if set)
-#   CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID / PAGES_PROJECT_ID   (deploy step; server-side only)
-#   ANTHROPIC_API_KEY   (optional — without it, deterministic template generation runs; see scripts/builder-generate.mjs)
+# Branches:
+#  - target=Platform : Ethiogram feature block into www/index.html, deploy to Cloudflare ethiogram-public (existing behavior).
+#  - target=App      : INDEPENDENT APK — generate standalone app in generated-apps/<id>/www, build Capacitor APK,
+#                      upload as GitHub Release tag=<id> asset, POST /complete with apkUrl. Does NOT touch ethiogram-public.
+#
+# Secrets: BUILDER_WEBHOOK, BUILDER_SECRET, CLOUDFLARE_*, ANTHROPIC_API_KEY (optional)
+# Permissions: contents:write so App builds can cut GitHub Releases with APK assets.
 
 name: Builder — generate, test, deploy
 
@@ -41,7 +43,9 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
+    permissions:
+      contents: write
     steps:
       - name: Parse payload
         id: payload
@@ -59,9 +63,6 @@ jobs:
             echo "target=${{ inputs.target }}" >> "$GITHUB_OUTPUT"
             echo "webhook_raw=${{ inputs.webhook }}" >> "$GITHUB_OUTPUT"
           fi
-          # Normalize webhook: ignore stale http / missing-prefix values from old Edge Functions
-          RAW="$GITHUB_OUTPUT"
-          # read back webhook_raw via cat? use env file parse - simpler: re-read from output file
           WH="$(grep '^webhook_raw=' "$GITHUB_OUTPUT" | cut -d= -f2-)"
           if [[ "$WH" == *"/functions/v1/builder"* ]] && [[ "$WH" == https://* ]]; then
             echo "webhook_in=$WH" >> "$GITHUB_OUTPUT"
@@ -73,8 +74,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
 
-      - name: Generate code
+      - name: Generate code (Platform)
+        if: success() && steps.payload.outputs.target != 'App'
         env:
           ID: ${{ steps.payload.outputs.id }}
           TITLE: ${{ steps.payload.outputs.title }}
@@ -86,15 +92,35 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: node scripts/builder-generate.mjs
 
-      - name: Run tests (gate — deploy is skipped unless this passes)
+      - name: Generate independent app (App)
+        if: success() && steps.payload.outputs.target == 'App'
+        env:
+          ID: ${{ steps.payload.outputs.id }}
+          TITLE: ${{ steps.payload.outputs.title }}
+          DESC: ${{ steps.payload.outputs.description }}
+          TARGET: ${{ steps.payload.outputs.target }}
+          BUILDER_WEBHOOK: ${{ steps.payload.outputs.webhook_in != '' && steps.payload.outputs.webhook_in || secrets.BUILDER_WEBHOOK != '' && secrets.BUILDER_WEBHOOK || 'https://cpsfuapyvxmapqsonjrm.supabase.co/functions/v1/builder' }}
+          BUILDER_SECRET: ${{ secrets.BUILDER_SECRET }}
+        run: node scripts/builder-apk-generate.mjs
+
+      - name: Run tests — Platform (gate)
+        if: success() && steps.payload.outputs.target != 'App'
         env:
           ID: ${{ steps.payload.outputs.id }}
           BUILDER_WEBHOOK: ${{ steps.payload.outputs.webhook_in != '' && steps.payload.outputs.webhook_in || secrets.BUILDER_WEBHOOK != '' && secrets.BUILDER_WEBHOOK || 'https://cpsfuapyvxmapqsonjrm.supabase.co/functions/v1/builder' }}
           BUILDER_SECRET: ${{ secrets.BUILDER_SECRET }}
         run: node scripts/builder-test.mjs
 
-      - name: Deploy to Cloudflare Pages
-        if: success()
+      - name: Run tests — App (gate)
+        if: success() && steps.payload.outputs.target == 'App'
+        env:
+          ID: ${{ steps.payload.outputs.id }}
+          BUILDER_WEBHOOK: ${{ steps.payload.outputs.webhook_in != '' && steps.payload.outputs.webhook_in || secrets.BUILDER_WEBHOOK != '' && secrets.BUILDER_WEBHOOK || 'https://cpsfuapyvxmapqsonjrm.supabase.co/functions/v1/builder' }}
+          BUILDER_SECRET: ${{ secrets.BUILDER_SECRET }}
+        run: node scripts/builder-apk-test.mjs
+
+      - name: Deploy to Cloudflare Pages (Platform only)
+        if: success() && steps.payload.outputs.target != 'App'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -105,18 +131,101 @@ jobs:
           npx wrangler pages deploy "$DIR" --project-name="$PAGES_PROJECT_ID" --branch=main 2>&1 | tee deploy.log
           echo "deploy_url=https://${PAGES_PROJECT_ID}.pages.dev" >> "$GITHUB_OUTPUT"
 
-      - name: Report deployed (back to Edge Function)
-        if: success()
+      - name: Build independent APK (App only)
+        id: apkbuild
+        if: success() && steps.payload.outputs.target == 'App'
         env:
+          GH_TOKEN: ${{ github.token }}
+          ID: ${{ steps.payload.outputs.id }}
+          TITLE: ${{ steps.payload.outputs.title }}
+        run: |
+          set -e
+          APPDIR="generated-apps/$ID"
+          test -d "$APPDIR/www" || (echo "generated app missing: $APPDIR" && exit 1)
+          MAN=$(cat "builder-manifest/$ID.json")
+          PKG=$(python3 -c "import json; print(json.load(open(\"builder-manifest/$ID.json\")).get(\"packageName\",\"com.jamalzuber.app\"))")
+          SLUG=$(python3 -c "import json; print(json.load(open(\"builder-manifest/$ID.json\")).get(\"slug\",\"app\"))")
+          echo "Package: $PKG  Slug: $SLUG"
+          cd "$APPDIR"
+          npm install --no-audit --no-fund
+          npx cap add android
+          npx cap sync android
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --console=plain 2>&1 | tail -30
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          test -f "$APK" || (echo "APK MISSING" && ls -R app/build/outputs/ && exit 1)
+          SIZE=$(stat -c%s "$APK")
+          echo "APK size bytes: $SIZE"
+          if [ "$SIZE" -lt 500000 ]; then echo "APK too small (<500KB)"; exit 1; fi
+          FILENAME="${SLUG}-${ID}.apk"
+          cp "$APK" "../../$FILENAME"
+          cd "$GITHUB_WORKSPACE"
+          ls -lh "$FILENAME"
+          echo "filename=$FILENAME" >> "$GITHUB_OUTPUT"
+          echo "apk_size=$SIZE" >> "$GITHUB_OUTPUT"
+          echo "package_name=$PKG" >> "$GITHUB_OUTPUT"
+          # Create/reuse release tag = job id with APK asset
+          TITLE_SAFE=$(echo "$TITLE" | head -c 80)
+          if gh release view "$ID" >/dev/null 2>&1; then
+            gh release upload "$ID" "$FILENAME" --clobber
+          else
+            gh release create "$ID" "$FILENAME" --title "Independent APK: $TITLE_SAFE" --notes "Independent Android APK for job $ID. Package: $PKG. Generated by builder.apk pipeline, no Ethiogram branding."
+          fi
+          APK_URL="https://github.com/jamalzuber/Ethiogram/releases/download/$ID/$FILENAME"
+          echo "apk_url=$APK_URL" >> "$GITHUB_OUTPUT"
+          echo "APK URL: $APK_URL"
+
+      - name: Upload APK artifact
+        if: success() && steps.payload.outputs.target == 'App'
+        uses: actions/upload-artifact@v4
+        with:
+          name: independent-apk-${{ steps.payload.outputs.id }}
+          path: "*.apk"
+          retention-days: 90
+
+      - name: Report deployed — Platform
+        if: success() && steps.payload.outputs.target != 'App'
+        env:
+          DEPLOY_URL: https://${{ secrets.PAGES_PROJECT_ID }}.pages.dev
           BUILDER_WEBHOOK: ${{ steps.payload.outputs.webhook_in != '' && steps.payload.outputs.webhook_in || secrets.BUILDER_WEBHOOK != '' && secrets.BUILDER_WEBHOOK || 'https://cpsfuapyvxmapqsonjrm.supabase.co/functions/v1/builder' }}
           BUILDER_SECRET: ${{ secrets.BUILDER_SECRET }}
           ID: ${{ steps.payload.outputs.id }}
           PAGES_PROJECT_ID: ${{ secrets.PAGES_PROJECT_ID }}
         run: |
-          curl -sL -X POST "$BUILDER_WEBHOOK/complete" \
-            -H "Content-Type: application/json" \
-            ${BUILDER_SECRET:+-H "x-builder-secret: $BUILDER_SECRET"} \
-            -d "{\"id\":\"$ID\",\"deployUrl\":\"https://${PAGES_PROJECT_ID}.pages.dev\",\"log\":\"Actions deploy ok\"}"
+          DEPLOY_URL="https://${PAGES_PROJECT_ID}.pages.dev"
+          python3 - <<'PY'
+          import os, json, urllib.request
+          wh = os.environ['BUILDER_WEBHOOK']
+          sec = os.environ.get('BUILDER_SECRET','')
+          payload = {"id": os.environ['ID'], "deployUrl": os.environ.get('DEPLOY_URL',''), "apkUrl": os.environ.get('APK_URL',''), "log": "Actions deploy ok — web live at " + os.environ.get('DEPLOY_URL','')}
+          req = urllib.request.Request(wh + '/complete', data=json.dumps(payload).encode(), headers={'Content-Type':'application/json', **({'x-builder-secret': sec} if sec else {})}, method='POST')
+          print(urllib.request.urlopen(req, timeout=20).read().decode())
+          PY
+
+      - name: Report deployed — App (independent APK)
+        if: success() && steps.payload.outputs.target == 'App'
+        env:
+          BUILDER_WEBHOOK: ${{ steps.payload.outputs.webhook_in != '' && steps.payload.outputs.webhook_in || secrets.BUILDER_WEBHOOK != '' && secrets.BUILDER_WEBHOOK || 'https://cpsfuapyvxmapqsonjrm.supabase.co/functions/v1/builder' }}
+          BUILDER_SECRET: ${{ secrets.BUILDER_SECRET }}
+          ID: ${{ steps.payload.outputs.id }}
+          APK_URL: ${{ steps.apkbuild.outputs.apk_url }}
+          APK_SIZE: ${{ steps.apkbuild.outputs.apk_size }}
+          PKG: ${{ steps.apkbuild.outputs.package_name }}
+        run: |
+          python3 - <<'PY'
+          import os, json, urllib.request
+          wh = os.environ['BUILDER_WEBHOOK']
+          sec = os.environ.get('BUILDER_SECRET','')
+          apk = os.environ.get('APK_URL','')
+          pkg = os.environ.get('PKG','')
+          size = os.environ.get('APK_SIZE','')
+          log = f"Independent APK ready. Package: {pkg} Size: {size} bytes APK: {apk} (release tag {os.environ['ID']})"
+          payload = {"id": os.environ['ID'], "deployUrl": f"https://github.com/jamalzuber/Ethiogram/releases/tag/{os.environ['ID']}", "apkUrl": apk, "log": log}
+          req = urllib.request.Request(wh + '/complete', data=json.dumps(payload).encode(), headers={'Content-Type':'application/json', **({'x-builder-secret': sec} if sec else {})}, method='POST')
+          print(urllib.request.urlopen(req, timeout=20).read().decode())
+          print(log)
+          PY
 
       - name: Report failure (nothing deployed, request stays In progress)
         if: failure()
@@ -125,7 +234,13 @@ jobs:
           BUILDER_SECRET: ${{ secrets.BUILDER_SECRET }}
           ID: ${{ steps.payload.outputs.id }}
         run: |
-          curl -sL -X POST "$BUILDER_WEBHOOK/fail" \
-            -H "Content-Type: application/json" \
-            ${BUILDER_SECRET:+-H "x-builder-secret: $BUILDER_SECRET"} \
-            -d "{\"id\":\"$ID\",\"log\":\"Actions run failed — see test log in phone app.\"}"
+          python3 - <<'PY'
+          import os, json, urllib.request
+          wh=os.environ['BUILDER_WEBHOOK']; sec=os.environ.get('BUILDER_SECRET','')
+          payload={"id":os.environ['ID'],"log":"Actions run failed — see test/APK log in phone app."}
+          try:
+              req=urllib.request.Request(wh+'/fail',data=json.dumps(payload).encode(),headers={'Content-Type':'application/json', **({'x-builder-secret': sec} if sec else {})},method='POST')
+              print(urllib.request.urlopen(req,timeout=20).read().decode())
+          except Exception as e:
+              print('fail post error', e)
+          PY
