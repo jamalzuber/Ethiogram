@@ -142,6 +142,8 @@ jobs:
           BUILDER_WEBHOOK: ${{ steps.payload.outputs.webhook_in != '' && steps.payload.outputs.webhook_in || secrets.BUILDER_WEBHOOK != '' && secrets.BUILDER_WEBHOOK || 'https://cpsfuapyvxmapqsonjrm.supabase.co/functions/v1/builder' }}
           BUILDER_SECRET: ${{ secrets.BUILDER_SECRET }}
         run: |
+          [ -f package.json ] || npm init -y >/dev/null
+          npm install --no-save --silent jsdom@24
           for i in 1 2 3; do
             echo "test attempt $i/3 (fix loop: if this fails we regenerate+retest)"
             if node scripts/builder-apk-test.mjs; then echo "tests ok on attempt $i"; exit 0; fi

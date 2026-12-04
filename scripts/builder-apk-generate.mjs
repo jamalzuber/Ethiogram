@@ -1,15 +1,13 @@
 #!/usr/bin/env node
-// Builder independent APK generator — runs in GitHub Actions when TARGET == App.
-// Creates a real functional standalone app in generated-apps/<id>/www/index.html
-// plus Capacitor config with app-specific package name.
-// Supports FIX MODE: "fix bugs in calculator", "fix crash when I press Save",
-// "check for bugs and fix them" — reuses original package name, increments version.
-// Reads: ID, TITLE, DESC, TARGET, BUILDER_WEBHOOK, BUILDER_SECRET, RUN_NUMBER (for versionCode)
-// Exits 1 for illegal/unsupported requests so workflow posts /fail.
-
+// Builder independent APK generator v3 QUALITY — command-specific REAL apps.
+// Each command produces a distinct multi-screen app (calculator/shop/clinic/todo/generic tracker)
+// with CRUD, search, persistence, validation, empty states, bottom navigation, per-app theme.
+// Shared infra only: Capacitor wrapper, safe error screen, Report bug.
+// Reads: ID, TITLE, DESC, TARGET, BUILDER_WEBHOOK, BUILDER_SECRET, RUN_NUMBER
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { livestreamHTML } from './livetv-template.mjs';
 
 const ID = (process.env.ID || 'app').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 24) || 'app';
 const TITLE_RAW = (process.env.TITLE || ID).slice(0, 80);
@@ -19,168 +17,170 @@ const WEBHOOK = process.env.BUILDER_WEBHOOK || '';
 const SECRET = process.env.BUILDER_SECRET || '';
 const RUN_NUMBER = (process.env.RUN_NUMBER || '1').replace(/\D/g, '') || '1';
 const VERSION_CODE = parseInt(RUN_NUMBER, 10) || 1;
-// versionName: 1.0.<run_number> so fix builds visibly bump
-const VERSION_NAME = `1.0.${RUN_NUMBER}`;
-
-const lines = [];
-const log = (s) => { lines.push(s); console.log(s); };
+const VERSION_NAME = '1.0.' + RUN_NUMBER;
+const log = (s) => console.log(s);
 async function progress(logText, phase = 'generating') {
   if (!WEBHOOK) return;
-  try {
-    await fetch(`${WEBHOOK}/progress`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...(SECRET ? { 'x-builder-secret': SECRET } : {}) },
-      body: JSON.stringify({ id: ID, phase, log: logText }),
-    });
-  } catch {}
+  try { await fetch(WEBHOOK + '/progress', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(SECRET ? { 'x-builder-secret': SECRET } : {}) }, body: JSON.stringify({ id: ID, phase, log: logText }) }); } catch {}
 }
-
-if (TARGET !== 'App') {
-  log(`TARGET=${TARGET} is not App — skipping independent APK generation (Platform path will handle it).`);
-  if (!fs.existsSync('builder-manifest')) fs.mkdirSync('builder-manifest', { recursive: true });
-  process.exit(0);
-}
-
-const hay = `${TITLE_RAW} ${DESC}`.toLowerCase();
+if (TARGET !== 'App') { log('TARGET not App — skipping APK generation.'); process.exit(0); }
+const hay = (TITLE_RAW + ' ' + DESC).toLowerCase();
 const illegalPatterns = [
   { re: /bypass.*(billing|telebirr|ethio telecom)|free (wifi|internet|data).*bypass|steal|zero.?rating.*bypass/i, why: 'Bypassing billing is not supported' },
   { re: /supers?port|super sport|dstv|pirat|illegal stream|free.*iptv.*pirated/i, why: 'Pirated live streams are not supported' },
 ];
-for (const p of illegalPatterns) {
-  if (p.re.test(hay)) {
-    log(`UNSUPPORTED: ${p.why}. Request: ${TITLE_RAW}`);
-    await progress(`unsupported: ${p.why}`, 'generating');
-    process.exit(1);
-  }
-}
+for (const p of illegalPatterns) { if (p.re.test(hay)) { log('UNSUPPORTED: ' + p.why + '. Request: ' + TITLE_RAW); await progress('unsupported: ' + p.why); process.exit(1); } }
 
-// FIX MODE detection — fixes reuse the original app's package name
 const isFix = /\bfix\b|\bbugs?\b|\bcrash\b|check for bugs/i.test(hay);
 let baseForSlug = TITLE_RAW;
 if (isFix) {
-  baseForSlug = TITLE_RAW
-    .replace(/check for bugs and fix them( in)?( the)?/i, '')
-    .replace(/fix (bugs?|crashes?)( in)?( the)?(app)?/i, '')
-    .replace(/^fix\s+/i, '')
-    .replace(/\s*app$/i, '')
-    .trim();
-  // "fix crash when I press Save in shop" -> try to find known app word
+  baseForSlug = TITLE_RAW.replace(/check for bugs and fix them( in)?( the)?/i, '').replace(/fix (bugs?|crashes?)( in)?( the)?(app)?/i, '').replace(/^fix\s+/i, '').replace(/\s*app$/i, '').trim();
   const known = ['calculator','shop','clinic','school','prayer','todo','tracker','note'];
   const found = known.find(k => hay.includes(k));
-  if (found && !/calculat|shop|clinic|school|prayer|todo|tracker/.test(baseForSlug.toLowerCase())) {
-    baseForSlug = found;
-  }
-  log(`FIX MODE: detected fix command. Reusing original app "${baseForSlug}" (same package, version bump).`);
+  if (found && !/calculat|shop|clinic|school|prayer|todo|tracker/.test(baseForSlug.toLowerCase())) baseForSlug = found;
+  log('FIX MODE: reusing original app "' + baseForSlug + '" (same package, version bump).');
 }
 let slug = baseForSlug.toLowerCase().replace(/^make\s+(a\s+)?/i, '').replace(/\s*app$/i, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 20) || 'app';
-slug = slug || 'app';
 const appNameRaw = baseForSlug.replace(/^make\s+(a\s+)?/i, '').replace(/\s*app$/i, '').trim() || 'My App';
 const displayName = appNameRaw.charAt(0).toUpperCase() + appNameRaw.slice(1);
-const packageName = `com.jamalzuber.${slug.replace(/-/g, '').slice(0, 20) || 'app'}`;
+const packageName = 'com.jamalzuber.' + (slug.replace(/-/g, '').slice(0, 20) || 'app');
 const mode = isFix ? 'fix' : 'independent-apk';
 const outDir = path.join('generated-apps', ID, 'www');
 fs.mkdirSync(outDir, { recursive: true });
 fs.mkdirSync(path.join('generated-apps', ID), { recursive: true });
+log('Generating QUALITY app "' + displayName + '" (' + ID + ', ' + packageName + ', ' + mode + ', v' + VERSION_CODE + ')');
+await progress('generate started for "' + displayName + '" (' + ID + ', ' + packageName + ')');
 
-log(`Generating INDEPENDENT app "${displayName}" (${ID}, package ${packageName}, mode=${mode}, versionCode=${VERSION_CODE}, versionName=${VERSION_NAME})`);
-await progress(`generate started for ${mode} app "${displayName}" (${ID}, ${packageName}, v${VERSION_CODE})`);
+function appType() {
+  if (/live tv|livestream|live stream|streaming|tv streamer|tv app|live channels?|channel/.test(hay)) return 'livestream';
+  if (/calculat/.test(hay)) return 'calculator';
+  if (/clinic|patient|hospital|medical/.test(hay)) return 'clinic';
+  if (/shop|store|buy|sell|commerce/.test(hay)) return 'shop';
+  if (/todo|task/.test(hay)) return 'todo';
+  return 'generic';
+}
+const TYPE = appType();
+const ACCENTS = { calculator: '#0f766e', clinic: '#0369a1', shop: '#b45309', todo: '#15803d', generic: '#4c3df5', livestream: '#0f172a' };
+const ACCENT = ACCENTS[TYPE] || '#4c3df5';
 
-// --- Templates (all real functional, localStorage only, no server, no Ethiogram branding) ---
-// Stability wrapper injected into EVERY generated app:
-const stability = `<script>
-/* Stability: never blank-crash — show safe error screen, keep last error for Report bug */
-(function(){
-  function showError(msg){
-    try{localStorage.setItem('app_last_error', String(msg).slice(0,500)+' @ '+new Date().toISOString());}catch(e){}
-    var d=document.createElement('div');
-    d.style.cssText='position:fixed;inset:0;background:#fff;color:#111;padding:24px;z-index:9999;overflow:auto';
-    d.innerHTML='<h2>Something went wrong</h2><p>The app hit an error — your saved data is still on this phone.</p><pre style="white-space:pre-wrap;background:#f6f7fb;padding:10px;border-radius:8px">'+String(msg).slice(0,500)+'</pre><button onclick="location.reload()" style="padding:12px;border-radius:10px;background:#4c3df5;color:#fff;font-weight:700">Reload app</button>';
-    document.body.appendChild(d);
-  }
-  window.addEventListener('error', function(ev){ if(ev && ev.message) showError(ev.message); });
-  window.addEventListener('unhandledrejection', function(ev){ if(ev && ev.reason) showError(ev.reason && ev.reason.message || ev.reason); });
-})();
-</script>`;
+const stability = '<script>(function(){function showError(msg){try{localStorage.setItem("app_last_error",String(msg).slice(0,500)+" @ "+new Date().toISOString());}catch(e){}var d=document.createElement("div");d.style.cssText="position:fixed;inset:0;background:#fff;color:#111;padding:24px;z-index:9999;overflow:auto";d.innerHTML="<h2>Something went wrong</h2><p>The app hit an error - your saved data is still on this phone.</p><pre style=\\"white-space:pre-wrap;background:#f6f7fb;padding:10px;border-radius:8px\\">"+String(msg).slice(0,500)+"</pre><button onclick=\\"location.reload()\\" style=\\"padding:12px;border-radius:10px;background:' + ACCENT + ';color:#fff;font-weight:700;border:0\\">Reload app</button>";document.body.appendChild(d);}window.addEventListener("error",function(ev){if(ev&&ev.message)showError(ev.message);});window.addEventListener("unhandledrejection",function(ev){if(ev&&ev.reason)showError(ev.reason&&ev.reason.message||ev.reason);});})();</script>';
 
-const head = (title) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><style>body{font-family:system-ui,Arial,sans-serif;margin:0;padding:20px;background:#f6f7fb;color:#111}h1{font-size:22px}button{padding:10px;border-radius:10px;border:0;background:#4c3df5;color:#fff;font-weight:700;cursor:pointer}input,select{padding:10px;border-radius:10px;border:1px solid #ddd;margin:4px} .card{background:#fff;border-radius:14px;padding:14px;margin:12px 0} .row{display:flex;gap:8px;flex-wrap:wrap} .small{font-size:13px;color:#666} .footer{margin-top:20px;padding:12px;background:#fff;border-radius:12px}</style></head><body><h1>${title}</h1>`;
-const footer = (pkg, vc, vn) => `<div class="footer"><div class="small">${displayName} v${vn} (${pkg}) — fully offline, no server needed.</div><button id="reportBug" style="margin-top:8px;background:#fff;color:#111;border:1px solid #ddd">🐞 Report bug</button><div class="small" style="margin-top:6px">If something breaks, tap Report bug to copy details, then paste it in the Builder as a fix command.</div></div>
-<script>
-document.getElementById('reportBug').onclick=function(){
-  var last='';try{last=localStorage.getItem('app_last_error')||'';}catch(e){}
-  var txt='${displayName} bug report\\nChibi: '+new Date().toLocaleString()+'\\nVersion: ${vn} (${pkg})\\nLast error: '+(last||'none')+'\\nDevice: '+navigator.userAgent+'\\n\\nDescribe what happened: ';
-  try{navigator.clipboard.writeText(txt);}catch(e){}
-  alert('Bug details copied — paste them in the Builder as a fix command like \"fix bugs in ${displayName}: <describe>\".');
-};
-</script>`;
+function css() {
+  return 'body{font-family:system-ui,Arial,sans-serif;margin:0;padding:0 0 84px;background:#f4f6fb;color:#111}'+
+  '.app-header{background:' + ACCENT + ';color:#fff;padding:18px 16px 22px;border-radius:0 0 18px 18px;box-shadow:0 4px 14px rgba(0,0,0,.15)}'+
+  '.app-header h1{margin:0;font-size:22px;line-height:1.2}.app-header p{margin:6px 0 0;opacity:.92;font-size:13px}'+
+  '.wrap{padding:14px}.card{background:#fff;border-radius:16px;padding:14px;margin:10px 0;box-shadow:0 2px 8px rgba(0,0,0,.06)}'+
+  '.card h3{margin:0 0 6px;font-size:16px}.card .meta{font-size:13px;color:#555;margin:4px 0}'+
+  'input,select,textarea{width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:1px solid #d7dce6;margin:5px 0 9px;font-size:15px;background:#fff}'+
+  'button{padding:11px 14px;border-radius:12px;border:0;background:' + ACCENT + ';color:#fff;font-weight:700;cursor:pointer;font-size:14px}'+
+  'button.secondary{background:#fff;color:' + ACCENT + ';border:1.5px solid ' + ACCENT + '}button.danger{background:#fff;color:#b91c1c;border:1.5px solid #fca5a5}button.ghost{background:#eef2f7;color:#111}'+
+  '.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}.small{font-size:13px;color:#666}.empty{padding:22px 10px;text-align:center;color:#777}'+
+  '.bottom-nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #e5e9f2;display:flex;box-shadow:0 -3px 12px rgba(0,0,0,.08);z-index:50}'+
+  '.nav-btn{flex:1;background:none;color:#667085;font-weight:600;padding:10px 4px;border-radius:0;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:3px}'+
+  '.nav-btn.active{color:' + ACCENT + '}.nav-ico{font-size:20px}.screen{display:none}.screen.active{display:block}'+
+  '.stats{display:flex;gap:8px}.stat{flex:1;background:#fff;border-radius:14px;padding:12px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.06)}.stat b{display:block;font-size:20px;color:' + ACCENT + '}.stat span{font-size:12px;color:#666}'+
+  '.badge{background:#ef4444;color:#fff;border-radius:999px;font-size:11px;padding:1px 7px;margin-left:4px}';
+}
+function head(title) { return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + title + '</title><style>' + css() + '</style></head><body><header class="app-header"><h1>' + title + '</h1><p>Works offline - your data stays on this phone.</p></header>'; }
+function footer() { return '<div class="wrap"><div class="card small" style="text-align:center"><button id="reportBug" class="secondary">🐞 Report bug</button><div style="margin-top:8px">' + displayName + ' v' + VERSION_NAME + ' (' + packageName + ')</div><div>If something breaks, tap Report bug, then paste the details in Builder as a fix command.</div></div></div><script>document.getElementById("reportBug").addEventListener("click",function(){var last="";try{last=localStorage.getItem("app_last_error")||"";}catch(e){}var txt="' + displayName + ' bug report\\nWhen: "+new Date().toLocaleString()+"\\nVersion: ' + VERSION_NAME + ' (' + packageName + ')\\nLast error: "+(last||"none")+"\\nDevice: "+navigator.userAgent+"\\n\\nWhat happened: ";try{navigator.clipboard.writeText(txt);}catch(e){}alert("Bug details copied. Paste them in the Builder as a fix command.");});</script>'; }
+const NAVJS = 'function showScreen(n){document.querySelectorAll(".screen").forEach(function(s){s.classList.toggle("active",s.getAttribute("data-screen")===n)});document.querySelectorAll(".nav-btn").forEach(function(b){b.classList.toggle("active",b.getAttribute("data-nav")===n)});window.scrollTo(0,0); }document.querySelectorAll(".nav-btn").forEach(function(b){b.addEventListener("click",function(){showScreen(b.getAttribute("data-nav"));});});';
 
-let body = '';
-if (/calculat/.test(hay)) {
-  body = `<div class="card"><div style="font-size:28px;min-height:40px" id="disp">0</div><div class="small" id="expr"></div><div class="row" id="pad"></div></div><script>
-let cur='0',prev=null,op=null,wait=false;const d=document.getElementById('disp'),e=document.getElementById('expr');
-function safe(v,fallback){const n=parseFloat(v);return isNaN(n)?fallback:n;}
-function render(){try{d.textContent=cur||'0';e.textContent=(prev!==null&&op?prev+' '+op:'');}catch(err){}}
-function press(k){try{
-if(/\\d/.test(k)){if(wait){cur=k;wait=false}else{cur=cur==='0'?k:(cur+k)}}
-else if(k==='C'){cur='0';prev=null;op=null}
-else if(k==='.'){if(!cur.includes('.'))cur+='.'}
-else if(k==='←'){cur=cur&&cur.length>1?cur.slice(0,-1):'0'}
-else if(k==='='){if(prev!==null&&op){const a=safe(prev,0),b=safe(cur,0);let r=0;if(op==='+')r=a+b;if(op==='-')r=a-b;if(op==='×')r=a*b;if(op==='÷')r=b?a/b:0;if(!isFinite(r))r=0;cur=String(Math.round(r*1e10)/1e10);prev=null;op=null;wait=true}}
-else{const v=safe(cur,0);if(prev!==null&&op){const a=safe(prev,0);let r=a;if(op==='+')r=a+v;if(op==='-')r=a-v;if(op==='×')r=a*v;if(op==='÷')r=v?a/v:0;if(!isFinite(r))r=0;prev=String(r)}else prev=String(v);op=k;wait=true}
-render()}catch(err){}}
-const keys=['C','←','÷','7','8','9','×','4','5','6','-','1','2','3','+','0','.','='];
-const pad=document.getElementById('pad'); pad.innerHTML=''; keys.forEach(function(k){const b=document.createElement('button');b.style.flex='1';b.style.minWidth='60px';b.textContent=k;b.onclick=function(){press(k)};pad.appendChild(b);});
-render()</script>`;
-} else if (/shop|store|buy|sell|commerce/.test(hay)) {
-  body = `<div class="card"><input id="name" placeholder="Product name"><input id="price" type="number" placeholder="Price"><button id="add">Add</button><div id="list"></div><div style="font-weight:700" id="total"></div><button id="clear">Clear all</button></div><script>
-const K='app-shop-v1';let items=[];try{items=JSON.parse(localStorage.getItem(K)||'[]')||[];}catch(e){items=[]}
-function save(){try{localStorage.setItem(K,JSON.stringify(items));}catch(e){} render()}
-function render(){try{const list=document.getElementById('list'); list.innerHTML=''; if(!items.length){const d=document.createElement('div');d.className='small';d.textContent='No products yet.';list.appendChild(d);} items.forEach(function(it,i){const d=document.createElement('div');d.className='card';d.appendChild(document.createTextNode((it&&it.name||'Item')+' — '+(it&&it.price||0)+' '));const b=document.createElement('button');b.textContent='Remove';b.onclick=function(){items.splice(i,1);save()};d.appendChild(b);list.appendChild(d);}); document.getElementById('total').textContent='Total: '+items.reduce(function(s,it){return s+(+((it&&it.price)||0))},0);}catch(err){}}
-document.getElementById('add').onclick=function(){const n=(document.getElementById('name').value||'').trim();const p=+document.getElementById('price').value;if(!n||isNaN(p)||p<0){alert('Enter a name and a valid price');return}items.push({name:n.slice(0,80),price:p});document.getElementById('name').value='';document.getElementById('price').value='';save()};
-document.getElementById('clear').onclick=function(){items=[];save()};render()</script>`;
-} else if (/clinic|patient|hospital|medical/.test(hay)) {
-  body = `<div class="card"><input id="name" placeholder="Patient name"><input id="note" placeholder="Note"><button id="add">Add patient</button><div id="list"></div></div><script>
-const K='app-clinic-v1';let items=[];try{items=JSON.parse(localStorage.getItem(K)||'[]')||[];}catch(e){items=[]}
-function save(){try{localStorage.setItem(K,JSON.stringify(items));}catch(e){}render()}
-function render(){try{const list=document.getElementById('list');list.innerHTML='';if(!items.length){const d=document.createElement('div');d.className='small';d.textContent='No patients yet.';list.appendChild(d)}items.forEach(function(it,i){const d=document.createElement('div');d.className='card';d.appendChild(document.createTextNode((it&&it.name)||'Patient'));const s=document.createElement('div');s.className='small';s.textContent=(it&&it.note)||'';d.appendChild(s);const b=document.createElement('button');b.textContent='Done';b.onclick=function(){items.splice(i,1);save()};d.appendChild(b);list.appendChild(d)});}catch(err){}}
-document.getElementById('add').onclick=function(){const n=(document.getElementById('name').value||'').trim();if(!n){alert('Enter patient name');return}items.push({name:n.slice(0,80),note:(document.getElementById('note').value||'').trim().slice(0,200)});document.getElementById('name').value='';document.getElementById('note').value='';save()};render()</script>`;
-} else if (/todo|task|prayer|school|tracker|note/.test(hay)) {
-  body = `<div class="card"><input id="t" placeholder="Add item"><button id="add">Add</button><div id="list"></div></div><script>
-const K='app-list-v1';let items=[];try{items=JSON.parse(localStorage.getItem(K)||'[]')||[];}catch(e){items=[]}
-function save(){try{localStorage.setItem(K,JSON.stringify(items));}catch(e){}render()}
-function render(){try{const list=document.getElementById('list');list.innerHTML='';if(!items.length){const d=document.createElement('div');d.className='small';d.textContent='Empty — add your first item.';list.appendChild(d)}items.forEach(function(it,i){const d=document.createElement('div');d.className='card';const lab=document.createElement('label');const cb=document.createElement('input');cb.type='checkbox';cb.checked=!!(it&&it.done);cb.onchange=function(){it.done=cb.checked;save()};lab.appendChild(cb);lab.appendChild(document.createTextNode(' '+((it&&it.t)||'Item')));d.appendChild(lab);const b=document.createElement('button');b.textContent='Delete';b.onclick=function(){items.splice(i,1);save()};d.appendChild(b);list.appendChild(d)});}catch(err){}}
-document.getElementById('add').onclick=function(){const v=(document.getElementById('t').value||'').trim();if(!v){alert('Type something first');return}items.push({t:v.slice(0,200),done:false});document.getElementById('t').value='';save()};render()</script>`;
+let body = '', features = [], screens = [];
+
+if (TYPE === 'livestream') {
+  screens = ['Live', 'Categories', 'Favorites', 'Add Stream'];
+  features = ['live HLS/MP4 player with play/pause volume fullscreen PiP','add your own stream url name category now-playing','edit/delete channel','search + category filter','favorites','recent channels','dark TV UI','loading + stream-failed error states'];
+  body = livestreamHTML(displayName, packageName, VERSION_NAME, ACCENT);
+} else if (TYPE === 'calculator') {
+  screens = ['Calculator','History'];
+  features = ['full keypad','operators + - x / %','negate +/-','backspace','clear','history','memory MC/MR/M+/M-','division by zero safe','history restore'];
+  body = '<div class="wrap screen active" data-screen="calc"><div class="card"><div id="expr" class="small" style="min-height:18px">&nbsp;</div><div id="disp" style="font-size:38px;font-weight:800;min-height:48px;text-align:right;word-break:break-all">0</div><div class="row" style="margin-top:10px"><button class="ghost" id="memMC">MC</button><button class="ghost" id="memMR">MR</button><button class="ghost" id="memMPlus">M+</button><button class="ghost" id="memMMinus">M-</button></div><div id="pad" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px"></div></div></div>'
+  + '<div class="wrap screen" data-screen="history"><div class="card"><div class="row"><h3 style="flex:2;margin:6px 0">History</h3><button class="danger" id="clearHistory">Clear</button></div><div id="historyList"></div></div></div>'
+  + '<nav class="bottom-nav"><button class="nav-btn active" data-nav="calc"><span class="nav-ico">🧮</span>Calculator</button><button class="nav-btn" data-nav="history"><span class="nav-ico">🕘</span>History</button></nav>'
+  + '<script>' + NAVJS + 'var cur="0",prev=null,op=null,wait=false,mem=0,hist=[];try{hist=JSON.parse(localStorage.getItem("app-calc-history")||"[]")||[];mem=parseFloat(localStorage.getItem("app-calc-mem")||"0")||0;}catch(e){}'
+  + 'var disp=document.getElementById("disp"),expr=document.getElementById("expr"),pad=document.getElementById("pad");'
+  + 'function save(){try{localStorage.setItem("app-calc-history",JSON.stringify(hist));localStorage.setItem("app-calc-mem",String(mem));}catch(e){}}'
+  + 'function render(){disp.textContent=cur||"0";expr.textContent=(prev!==null&&op)?(prev+" "+op):"";renderHist();}'
+  + 'function renderHist(){var box=document.getElementById("historyList");box.innerHTML="";if(!hist.length){box.innerHTML="<div class=\\"empty\\">No calculations yet.<br>Results will appear here.</div>";return;}hist.slice().reverse().forEach(function(h){var d=document.createElement("div");d.className="card";d.style.cursor="pointer";d.textContent=h;d.addEventListener("click",function(){cur=h.split("=").pop().trim()||"0";wait=true;render();});box.appendChild(d);});}'
+  + 'function compute(a,b,o){var x=parseFloat(a),y=parseFloat(b);if(isNaN(x))x=0;if(isNaN(y))y=0;var r=0;if(o==="+")r=x+y;else if(o==="-")r=x-y;else if(o==="×")r=x*y;else if(o==="÷")r=y===0?0:x/y;if(!isFinite(r)||isNaN(r))r=0;return Math.round(r*1e10)/1e10;}'
+  + 'function press(k){if(/^[0-9]$/.test(k)){if(wait){cur=k;wait=false;}else{cur=cur==="0"?k:cur+k;}}else if(k==="C"){cur="0";prev=null;op=null;wait=false;}else if(k==="⌫"){cur=cur&&cur.length>1?cur.slice(0,-1):"0";}else if(k==="."){if(wait){cur="0.";wait=false;}else if(cur.indexOf(".")<0)cur+=".";}else if(k==="%"){cur=String(Math.round((parseFloat(cur)||0)/100*1e10)/1e10);}else if(k==="+/-"){cur=cur.startsWith("-")?cur.slice(1):"-"+cur;}else if(k==="="){if(prev!==null&&op){var r=compute(prev,cur,op);hist.push(prev+" "+op+" "+cur+" = "+r);cur=String(r);prev=null;op=null;wait=true;save();}}else{var v=parseFloat(cur)||0;if(prev!==null&&op){prev=String(compute(prev,cur,op));}else{prev=String(v);}op=k;wait=true;}render();}'
+  + 'var keys=["C","⌫","%","÷","7","8","9","×","4","5","6","-","1","2","3","+","+/-","0",".","="];keys.forEach(function(k){var b=document.createElement("button");b.textContent=k;b.style.padding="16px 4px";b.style.fontSize="18px";if(k==="="){b.style.gridColumn="span 1";}b.addEventListener("click",function(){press(k);});pad.appendChild(b);});'
+  + 'document.getElementById("memMC").addEventListener("click",function(){mem=0;save();alert("Memory cleared");});document.getElementById("memMR").addEventListener("click",function(){cur=String(mem);wait=true;render();});document.getElementById("memMPlus").addEventListener("click",function(){mem=mem+(parseFloat(cur)||0);save();alert("Added to memory: "+mem);});document.getElementById("memMMinus").addEventListener("click",function(){mem=mem-(parseFloat(cur)||0);save();alert("Memory: "+mem);});'
+  + 'document.getElementById("clearHistory").addEventListener("click",function(){hist=[];save();render();});render();</script>';
+} else if (TYPE === 'shop') {
+  screens = ['Products','Cart','Sales'];
+  features = ['add product name/price/stock/category','edit/delete product','search + category filter','cart quantity +/-, remove','cart total','checkout decrements stock + sales history','stock value stats','persistent data'];
+  body = '<div class="wrap screen active" data-screen="products"><div class="stats"><div class="stat"><b id="stCount">0</b><span>Products</span></div><div class="stat"><b id="stStock">0</b><span>Units in stock</span></div><div class="stat"><b id="stValue">0</b><span>Stock value</span></div></div>'
+  + '<div class="card"><h3>Add product</h3><input id="pName" placeholder="Product name"><input id="pPrice" type="number" min="0" step="0.01" placeholder="Price"><input id="pStock" type="number" min="0" step="1" placeholder="Stock quantity"><select id="pCat"><option>Food</option><option>Drink</option><option>Household</option><option>Other</option></select><button id="addProduct" style="width:100%">+ Add product</button></div>'
+  + '<div class="card"><input id="search" placeholder="Search products..."><select id="catFilter"><option value="">All categories</option><option>Food</option><option>Drink</option><option>Household</option><option>Other</option></select></div><div id="productList"></div></div>'
+  + '<div class="wrap screen" data-screen="cart"><div class="card"><h3>Cart</h3><div id="cartList"></div><div style="font-weight:800;font-size:18px;margin-top:10px" id="cartTotal">Total: 0</div><button id="checkout" style="width:100%;margin-top:10px">Checkout</button><div class="small" style="margin-top:6px">Checkout reduces stock and saves the sale.</div></div></div>'
+  + '<div class="wrap screen" data-screen="sales"><div class="card"><h3>Sales history</h3><div id="salesList"></div></div></div>'
+  + '<nav class="bottom-nav"><button class="nav-btn active" data-nav="products"><span class="nav-ico">🛒</span>Products</button><button class="nav-btn" data-nav="cart"><span class="nav-ico">🧺</span>Cart<span class="badge" id="cartBadge" style="display:none">0</span></button><button class="nav-btn" data-nav="sales"><span class="nav-ico">🧾</span>Sales</button></nav>'
+  + '<script>' + NAVJS + 'var products=[],cart=[],sales=[];try{products=JSON.parse(localStorage.getItem("app-shop-products")||"[]")||[];cart=JSON.parse(localStorage.getItem("app-shop-cart")||"[]")||[];sales=JSON.parse(localStorage.getItem("app-shop-sales")||"[]")||[];}catch(e){}'
+  + 'var K="app-shop-products",KC="app-shop-cart",KS="app-shop-sales";function save(){try{localStorage.setItem(K,JSON.stringify(products));localStorage.setItem(KC,JSON.stringify(cart));localStorage.setItem(KS,JSON.stringify(sales));}catch(e){}render();}'
+  + 'var editIdx=-1;function fmt(n){return Number(n||0).toFixed(2);}'
+  + 'function render(){var q=(document.getElementById("search").value||"").toLowerCase(),cat=document.getElementById("catFilter").value;var box=document.getElementById("productList");box.innerHTML="";var shown=products.map(function(p,i){return {p:p,i:i};}).filter(function(x){return (!q||x.p.name.toLowerCase().includes(q))&&(!cat||x.p.cat===cat);});if(!shown.length){box.innerHTML="<div class=\\"card empty\\">No products found.<br>Add your first product above.</div>";}shown.forEach(function(x){var p=x.p,i=x.i;var d=document.createElement("div");d.className="card";var h=document.createElement("h3");h.textContent=p.name;d.appendChild(h);var m=document.createElement("div");m.className="meta";m.textContent=fmt(p.price)+"  •  Stock: "+p.stock+"  •  "+p.cat;d.appendChild(m);var row=document.createElement("div");row.className="row";var add=document.createElement("button");add.textContent="Add to cart";add.disabled=p.stock<=0;add.addEventListener("click",function(){var c=cart.find(function(c){return c.idx===i;});if(c)c.qty++;else cart.push({idx:i,qty:1});save();});var ed=document.createElement("button");ed.className="secondary";ed.textContent="Edit";ed.addEventListener("click",function(){editIdx=i;document.getElementById("pName").value=p.name;document.getElementById("pPrice").value=p.price;document.getElementById("pStock").value=p.stock;document.getElementById("pCat").value=p.cat;document.getElementById("addProduct").textContent="Save changes";window.scrollTo(0,0);});var del=document.createElement("button");del.className="danger";del.textContent="Delete";del.addEventListener("click",function(){products.splice(i,1);cart=cart.filter(function(c){return c.idx!==i;});cart.forEach(function(c){if(c.idx>i)c.idx--;});save();});row.appendChild(add);row.appendChild(ed);row.appendChild(del);d.appendChild(row);box.appendChild(d);});'
+  + 'document.getElementById("stCount").textContent=products.length;document.getElementById("stStock").textContent=products.reduce(function(s,p){return s+(+p.stock||0);},0);document.getElementById("stValue").textContent=fmt(products.reduce(function(s,p){return s+(+p.price||0)*(+p.stock||0);},0));'
+  + 'var cb=document.getElementById("cartBadge");var cq=cart.reduce(function(s,c){return s+ +c.qty;},0);cb.textContent=cq;cb.style.display=cq?"inline-block":"none";renderCart();renderSales();}'
+  + 'function renderCart(){var box=document.getElementById("cartList");box.innerHTML="";var total=0;if(!cart.length){box.innerHTML="<div class=\\"empty\\">Cart is empty.</div>";}cart.forEach(function(c,ci){var p=products[c.idx];if(!p)return;total+=(+p.price)*(+c.qty);var d=document.createElement("div");d.className="card";d.textContent=p.name+" x "+c.qty+" = "+fmt((+p.price)*(+c.qty));var row=document.createElement("div");row.className="row";row.style.marginTop="6px";var minus=document.createElement("button");minus.className="ghost";minus.textContent="-";minus.addEventListener("click",function(){c.qty--;if(c.qty<=0)cart.splice(ci,1);save();});var plus=document.createElement("button");plus.className="ghost";plus.textContent="+";plus.addEventListener("click",function(){if(p.stock>=c.qty+1)c.qty++;save();});var rem=document.createElement("button");rem.className="danger";rem.textContent="Remove";rem.addEventListener("click",function(){cart.splice(ci,1);save();});row.appendChild(minus);row.appendChild(plus);row.appendChild(rem);d.appendChild(row);box.appendChild(d);});document.getElementById("cartTotal").textContent="Total: "+fmt(total);}'
+  + 'function renderSales(){var box=document.getElementById("salesList");box.innerHTML="";if(!sales.length){box.innerHTML="<div class=\\"empty\\">No sales yet.</div>";return;}sales.slice().reverse().forEach(function(s){var d=document.createElement("div");d.className="card";d.textContent=s;box.appendChild(d);});}'
+  + 'document.getElementById("addProduct").addEventListener("click",function(){var n=document.getElementById("pName").value.trim(),pr=parseFloat(document.getElementById("pPrice").value),st=parseInt(document.getElementById("pStock").value,10),cat=document.getElementById("pCat").value;if(!n){alert("Enter product name");return;}if(isNaN(pr)||pr<0){alert("Enter a valid price");return;}if(isNaN(st)||st<0){alert("Enter valid stock");return;}var rec={name:n,price:pr,stock:st,cat:cat};if(editIdx>=0){products[editIdx]=rec;editIdx=-1;document.getElementById("addProduct").textContent="+ Add product";}else products.push(rec);document.getElementById("pName").value="";document.getElementById("pPrice").value="";document.getElementById("pStock").value="";save();});'
+  + 'document.getElementById("search").addEventListener("input",render);document.getElementById("catFilter").addEventListener("change",render);'
+  + 'document.getElementById("checkout").addEventListener("click",function(){if(!cart.length){alert("Cart is empty");return;}var total=0;cart.forEach(function(c){var p=products[c.idx];if(!p)return;p.stock=Math.max(0,(+p.stock)-(+c.qty));total+=(+p.price)*(+c.qty);});sales.push(new Date().toLocaleString()+" - Sale total: "+fmt(total)+" ("+cart.reduce(function(s,c){return s+ +c.qty;},0)+" items)");cart=[];save();alert("Checkout complete. Sale saved.");});render();</script>';
+} else if (TYPE === 'clinic') {
+  screens = ['Patients','Appointments','Stats'];
+  features = ['add/edit/delete/search patient','patient detail + appointments','add/delete appointment with date/time/patient/reason','stats total patients/appointments/upcoming','persistent data','validation'];
+  body = '<div class="wrap screen active" data-screen="patients"><div class="card"><h3>Add patient</h3><input id="ptName" placeholder="Full name"><input id="ptAge" type="number" min="0" placeholder="Age"><input id="ptPhone" placeholder="Phone"><select id="ptGender"><option>Female</option><option>Male</option><option>Other</option></select><input id="ptCond" placeholder="Condition / note"><button id="addPatient" style="width:100%">+ Add patient</button></div><div class="card"><input id="search" placeholder="Search patients..."></div><div id="patientList"></div></div>'
+  + '<div class="wrap screen" data-screen="appts"><div class="card"><h3>Book appointment</h3><select id="apPatient"></select><input id="apDate" type="date"><input id="apTime" type="time"><input id="apReason" placeholder="Reason"><button id="addAppt" style="width:100%">+ Book appointment</button></div><div id="apptList"></div></div>'
+  + '<div class="wrap screen" data-screen="stats"><div class="stats"><div class="stat"><b id="stPatients">0</b><span>Patients</span></div><div class="stat"><b id="stAppts">0</b><span>Appointments</span></div><div class="stat"><b id="stUpcoming">0</b><span>Upcoming</span></div></div><div class="card"><h3>Patient detail</h3><div id="detail"><div class="empty">Tap a patient to see details.</div></div></div></div>'
+  + '<nav class="bottom-nav"><button class="nav-btn active" data-nav="patients"><span class="nav-ico">👥</span>Patients</button><button class="nav-btn" data-nav="appts"><span class="nav-ico">📅</span>Appointments</button><button class="nav-btn" data-nav="stats"><span class="nav-ico">📊</span>Stats</button></nav>'
+  + '<script>' + NAVJS + 'var patients=[],appts=[];try{patients=JSON.parse(localStorage.getItem("app-clinic-patients")||"[]")||[];appts=JSON.parse(localStorage.getItem("app-clinic-appts")||"[]")||[];}catch(e){}'
+  + 'function save(){try{localStorage.setItem("app-clinic-patients",JSON.stringify(patients));localStorage.setItem("app-clinic-appts",JSON.stringify(appts));}catch(e){}render();}var editIdx=-1,selIdx=-1;'
+  + 'function render(){var q=(document.getElementById("search").value||"").toLowerCase();var box=document.getElementById("patientList");box.innerHTML="";var shown=patients.map(function(p,i){return{p:p,i:i};}).filter(function(x){return !q||x.p.name.toLowerCase().includes(q)||(x.p.cond||"").toLowerCase().includes(q);});if(!shown.length){box.innerHTML="<div class=\\"card empty\\">No patients found.<br>Add your first patient above.</div>";}shown.forEach(function(x){var p=x.p,i=x.i;var d=document.createElement("div");d.className="card";d.style.cursor="pointer";var h=document.createElement("h3");h.textContent=p.name;d.appendChild(h);var m=document.createElement("div");m.className="meta";m.textContent="Age "+p.age+" • "+p.gender+" • "+p.phone;d.appendChild(m);var n=document.createElement("div");n.className="small";n.textContent=p.cond||"";d.appendChild(n);var row=document.createElement("div");row.className="row";row.style.marginTop="6px";var ed=document.createElement("button");ed.className="secondary";ed.textContent="Edit";ed.addEventListener("click",function(ev){ev.stopPropagation();editIdx=i;document.getElementById("ptName").value=p.name;document.getElementById("ptAge").value=p.age;document.getElementById("ptPhone").value=p.phone;document.getElementById("ptGender").value=p.gender;document.getElementById("ptCond").value=p.cond;document.getElementById("addPatient").textContent="Save changes";window.scrollTo(0,0);});var del=document.createElement("button");del.className="danger";del.textContent="Delete";del.addEventListener("click",function(ev){ev.stopPropagation();patients.splice(i,1);appts=appts.filter(function(a){return a.pidx!==i;});appts.forEach(function(a){if(a.pidx>i)a.pidx--;});if(selIdx===i)selIdx=-1;save();});var det=document.createElement("button");det.textContent="Details";det.addEventListener("click",function(ev){ev.stopPropagation();selIdx=i;renderDetail();showScreen("stats");});row.appendChild(det);row.appendChild(ed);row.appendChild(del);d.appendChild(row);d.addEventListener("click",function(){selIdx=i;renderDetail();showScreen("stats");});box.appendChild(d);});'
+  + 'var sel=document.getElementById("apPatient");sel.innerHTML="";patients.forEach(function(p,i){var o=document.createElement("option");o.value=i;o.textContent=p.name;sel.appendChild(o);});if(!patients.length){var o=document.createElement("option");o.value="";o.textContent="No patients yet";sel.appendChild(o);}'
+  + 'renderAppts();renderStats();renderDetail();}'
+  + 'function renderAppts(){var box=document.getElementById("apptList");box.innerHTML="";var sorted=appts.slice().sort(function(a,b){return (a.date+a.time).localeCompare(b.date+b.time);});if(!sorted.length){box.innerHTML="<div class=\\"card empty\\">No appointments yet.</div>";return;}sorted.forEach(function(a){var p=patients[a.pidx];var d=document.createElement("div");d.className="card";var h=document.createElement("h3");h.textContent=p?p.name:"(removed patient)";d.appendChild(h);var m=document.createElement("div");m.className="meta";m.textContent=a.date+" "+a.time+" - "+(a.reason||"");d.appendChild(m);var del=document.createElement("button");del.className="danger";del.textContent="Delete";del.addEventListener("click",function(){var ix=appts.indexOf(a);if(ix>=0)appts.splice(ix,1);save();});d.appendChild(del);box.appendChild(d);});}'
+  + 'function renderStats(){document.getElementById("stPatients").textContent=patients.length;document.getElementById("stAppts").textContent=appts.length;var today=new Date().toISOString().slice(0,10);document.getElementById("stUpcoming").textContent=appts.filter(function(a){return a.date>=today;}).length;}'
+  + 'function renderDetail(){var box=document.getElementById("detail");if(selIdx<0||!patients[selIdx]){box.innerHTML="<div class=\\"empty\\">Tap a patient to see details.</div>";return;}var p=patients[selIdx];var mine=appts.filter(function(a){return a.pidx===selIdx;}).sort(function(a,b){return (a.date+a.time).localeCompare(b.date+b.time);});box.innerHTML="";var h=document.createElement("h3");h.textContent=p.name;box.appendChild(h);["Age: "+p.age,"Gender: "+p.gender,"Phone: "+p.phone,"Condition: "+(p.cond||"-"),"Appointments: "+mine.length].forEach(function(t){var d=document.createElement("div");d.className="meta";d.textContent=t;box.appendChild(d);});mine.forEach(function(a){var d=document.createElement("div");d.className="small";d.textContent="• "+a.date+" "+a.time+" "+(a.reason||"");box.appendChild(d);});}'
+  + 'document.getElementById("addPatient").addEventListener("click",function(){var n=document.getElementById("ptName").value.trim(),age=parseInt(document.getElementById("ptAge").value,10),ph=document.getElementById("ptPhone").value.trim(),g=document.getElementById("ptGender").value,cond=document.getElementById("ptCond").value.trim();if(!n){alert("Enter patient name");return;}if(isNaN(age)||age<0||age>120){alert("Enter valid age");return;}var rec={name:n,age:age,phone:ph,gender:g,cond:cond};if(editIdx>=0){patients[editIdx]=rec;editIdx=-1;document.getElementById("addPatient").textContent="+ Add patient";}else patients.push(rec);["ptName","ptAge","ptPhone","ptCond"].forEach(function(id){document.getElementById(id).value="";});save();});'
+  + 'document.getElementById("search").addEventListener("input",render);'
+  + 'document.getElementById("addAppt").addEventListener("click",function(){var pi=parseInt(document.getElementById("apPatient").value,10),dt=document.getElementById("apDate").value,tm=document.getElementById("apTime").value,rs=document.getElementById("apReason").value.trim();if(isNaN(pi)||!patients[pi]){alert("Add a patient first");return;}if(!dt){alert("Pick a date");return;}appts.push({pidx:pi,date:dt,time:tm||"",reason:rs});document.getElementById("apReason").value="";save();});render();</script>';
+} else if (TYPE === 'todo') {
+  screens = ['Tasks','Done'];
+  features = ['add/edit/complete/delete task','filter All/Active/Done','search tasks','task stats','persistent data'];
+  body = '<div class="wrap screen active" data-screen="tasks"><div class="stats"><div class="stat"><b id="stTotal">0</b><span>Total</span></div><div class="stat"><b id="stActive">0</b><span>Active</span></div><div class="stat"><b id="stDone">0</b><span>Done</span></div></div><div class="card"><input id="taskText" placeholder="What needs doing?"><button id="addTask" style="width:100%">+ Add task</button></div><div class="card"><input id="search" placeholder="Search tasks..."><select id="filter"><option value="all">All</option><option value="active">Active</option><option value="done">Done</option></select></div><div id="taskList"></div></div>'
+  + '<div class="wrap screen" data-screen="done"><div class="card"><h3>Completed</h3><div id="doneList"></div></div></div>'
+  + '<nav class="bottom-nav"><button class="nav-btn active" data-nav="tasks"><span class="nav-ico">✅</span>Tasks</button><button class="nav-btn" data-nav="done"><span class="nav-ico">🏁</span>Done</button></nav>'
+  + '<script>' + NAVJS + 'var tasks=[];try{tasks=JSON.parse(localStorage.getItem("app-todo-tasks")||"[]")||[];}catch(e){}function save(){try{localStorage.setItem("app-todo-tasks",JSON.stringify(tasks));}catch(e){}render();}var editIdx=-1;'
+  + 'function render(){var q=(document.getElementById("search").value||"").toLowerCase(),f=document.getElementById("filter").value;var box=document.getElementById("taskList");box.innerHTML="";var shown=tasks.map(function(t,i){return{t:t,i:i};}).filter(function(x){if(q&&!x.t.text.toLowerCase().includes(q))return false;if(f==="active"&&x.t.done)return false;if(f==="done"&&!x.t.done)return false;return true;});if(!shown.length){box.innerHTML="<div class=\\"card empty\\">Nothing here.<br>Add a task above.</div>";}shown.forEach(function(x){var t=x.t,i=x.i;var d=document.createElement("div");d.className="card";var lab=document.createElement("label");var cb=document.createElement("input");cb.type="checkbox";cb.checked=!!t.done;cb.style.width="auto";cb.addEventListener("change",function(){t.done=cb.checked;save();});lab.appendChild(cb);lab.appendChild(document.createTextNode(" "+t.text));if(t.done){lab.style.textDecoration="line-through";lab.style.color="#888";}d.appendChild(lab);var row=document.createElement("div");row.className="row";row.style.marginTop="6px";var ed=document.createElement("button");ed.className="secondary";ed.textContent="Edit";ed.addEventListener("click",function(){editIdx=i;document.getElementById("taskText").value=t.text;document.getElementById("addTask").textContent="Save task";window.scrollTo(0,0);});var del=document.createElement("button");del.className="danger";del.textContent="Delete";del.addEventListener("click",function(){tasks.splice(i,1);save();});row.appendChild(ed);row.appendChild(del);d.appendChild(row);box.appendChild(d);});'
+  + 'document.getElementById("stTotal").textContent=tasks.length;document.getElementById("stActive").textContent=tasks.filter(function(t){return !t.done;}).length;document.getElementById("stDone").textContent=tasks.filter(function(t){return t.done;}).length;var db=document.getElementById("doneList");db.innerHTML="";var done=tasks.filter(function(t){return t.done;});if(!done.length){db.innerHTML="<div class=\\"empty\\">No completed tasks yet.</div>";}done.forEach(function(t){var d=document.createElement("div");d.className="card";var lab=document.createElement("label");var cb=document.createElement("input");cb.type="checkbox";cb.checked=true;cb.style.width="auto";cb.addEventListener("change",function(){t.done=false;save();});lab.appendChild(cb);lab.appendChild(document.createTextNode(" "+t.text));d.appendChild(lab);db.appendChild(d);});}'
+  + 'document.getElementById("addTask").addEventListener("click",function(){var v=document.getElementById("taskText").value.trim();if(!v){alert("Type a task first");return;}if(editIdx>=0){tasks[editIdx].text=v;editIdx=-1;document.getElementById("addTask").textContent="+ Add task";}else tasks.push({text:v,done:false});document.getElementById("taskText").value="";save();});document.getElementById("search").addEventListener("input",render);document.getElementById("filter").addEventListener("change",render);render();</script>';
 } else {
-  body = `<div class="card"><input id="t" placeholder="Add item"><button id="add">Add</button><div id="list"></div><div class="small">${displayName} — fully offline, no server needed.</div></div><script>
-const K='app-generic-v1';let items=[];try{items=JSON.parse(localStorage.getItem(K)||'[]')||[];}catch(e){items=[]}
-function save(){try{localStorage.setItem(K,JSON.stringify(items));}catch(e){}render()}
-function render(){try{const list=document.getElementById('list');list.innerHTML='';if(!items.length){const d=document.createElement('div');d.className='small';d.textContent='Empty — add your first item.';list.appendChild(d)}items.forEach(function(it,i){const d=document.createElement('div');d.className='card';d.appendChild(document.createTextNode(String(it||'Item')+' '));const b=document.createElement('button');b.textContent='Delete';b.onclick=function(){items.splice(i,1);save()};d.appendChild(b);list.appendChild(d)});}catch(err){}}
-document.getElementById('add').onclick=function(){const v=(document.getElementById('t').value||'').trim();if(!v){alert('Type something first');return}items.push(v.slice(0,200));document.getElementById('t').value='';save()};render()</script>`;
+  const noun = (displayName || 'Item').replace(/^(Make|My)\s+/i,'').trim() || 'Items';
+  screens = ['Items','Stats'];
+  features = ['add/edit/delete item with category/amount/note','search + category filter','stats count/total','persistent data','validation'];
+  body = '<div class="wrap screen active" data-screen="items"><div class="stats"><div class="stat"><b id="stCount">0</b><span>Items</span></div><div class="stat"><b id="stTotal">0</b><span>Total amount</span></div><div class="stat"><b id="stCats">0</b><span>Categories</span></div></div>'
+  + '<div class="card"><h3>Add ' + noun + '</h3><input id="iTitle" placeholder="Title"><input id="iAmt" type="number" min="0" step="0.01" placeholder="Amount / quantity"><select id="iCat"><option>General</option><option>Important</option><option>Personal</option><option>Work</option></select><input id="iNote" placeholder="Note (optional)"><button id="addItem" style="width:100%">+ Add item</button></div>'
+  + '<div class="card"><input id="search" placeholder="Search ' + noun + '..."><select id="catFilter"><option value="">All categories</option><option>General</option><option>Important</option><option>Personal</option><option>Work</option></select></div><div id="itemList"></div></div>'
+  + '<div class="wrap screen" data-screen="stats"><div class="card"><h3>Summary</h3><div id="summary"></div></div></div>'
+  + '<nav class="bottom-nav"><button class="nav-btn active" data-nav="items"><span class="nav-ico">📋</span>Items</button><button class="nav-btn" data-nav="stats"><span class="nav-ico">📊</span>Stats</button></nav>'
+  + '<script>' + NAVJS + 'var items=[];try{items=JSON.parse(localStorage.getItem("app-generic-items")||"[]")||[];}catch(e){}function save(){try{localStorage.setItem("app-generic-items",JSON.stringify(items));}catch(e){}render();}var editIdx=-1;function fmt(n){return Number(n||0).toFixed(2);}'
+  + 'function render(){var q=(document.getElementById("search").value||"").toLowerCase(),cat=document.getElementById("catFilter").value;var box=document.getElementById("itemList");box.innerHTML="";var shown=items.map(function(it,i){return{it:it,i:i};}).filter(function(x){return (!q||x.it.title.toLowerCase().includes(q)||(x.it.note||"").toLowerCase().includes(q))&&(!cat||x.it.cat===cat);});if(!shown.length){box.innerHTML="<div class=\\"card empty\\">No items found.<br>Add your first item above.</div>";}shown.forEach(function(x){var it=x.it,i=x.i;var d=document.createElement("div");d.className="card";var h=document.createElement("h3");h.textContent=it.title;d.appendChild(h);var m=document.createElement("div");m.className="meta";m.textContent=fmt(it.amt)+" • "+it.cat;d.appendChild(m);if(it.note){var n=document.createElement("div");n.className="small";n.textContent=it.note;d.appendChild(n);}var row=document.createElement("div");row.className="row";row.style.marginTop="6px";var ed=document.createElement("button");ed.className="secondary";ed.textContent="Edit";ed.addEventListener("click",function(){editIdx=i;document.getElementById("iTitle").value=it.title;document.getElementById("iAmt").value=it.amt;document.getElementById("iCat").value=it.cat;document.getElementById("iNote").value=it.note||"";document.getElementById("addItem").textContent="Save changes";window.scrollTo(0,0);});var del=document.createElement("button");del.className="danger";del.textContent="Delete";del.addEventListener("click",function(){items.splice(i,1);save();});row.appendChild(ed);row.appendChild(del);d.appendChild(row);box.appendChild(d);});'
+  + 'document.getElementById("stCount").textContent=items.length;document.getElementById("stTotal").textContent=fmt(items.reduce(function(s,it){return s+(+it.amt||0);},0));var cats={};items.forEach(function(it){cats[it.cat]=1;});document.getElementById("stCats").textContent=Object.keys(cats).length;var sb=document.getElementById("summary");sb.innerHTML="";if(!items.length){sb.innerHTML="<div class=\\"empty\\">No data yet.</div>";}else{Object.keys(cats).forEach(function(c){var d=document.createElement("div");d.className="meta";var sub=items.filter(function(it){return it.cat===c;});d.textContent=c+": "+sub.length+" items, total "+fmt(sub.reduce(function(s,it){return s+(+it.amt||0);},0));sb.appendChild(d);});}}'
+  + 'document.getElementById("addItem").addEventListener("click",function(){var t=document.getElementById("iTitle").value.trim(),a=parseFloat(document.getElementById("iAmt").value),c=document.getElementById("iCat").value,n=document.getElementById("iNote").value.trim();if(!t){alert("Enter a title");return;}if(isNaN(a)||a<0){alert("Enter valid amount");return;}var rec={title:t,amt:a,cat:c,note:n};if(editIdx>=0){items[editIdx]=rec;editIdx=-1;document.getElementById("addItem").textContent="+ Add item";}else items.push(rec);document.getElementById("iTitle").value="";document.getElementById("iAmt").value="";document.getElementById("iNote").value="";save();});document.getElementById("search").addEventListener("input",render);document.getElementById("catFilter").addEventListener("change",render);render();</script>';
 }
-const html = head(displayName) + stability + body + footer(packageName, VERSION_CODE, VERSION_NAME) + `</body></html>`;
+
+const html = head(displayName) + stability + body + footer() + '</body></html>';
+if (/ethiogram/i.test(html)) { log('GENERATE FAIL: ethiogram branding leaked'); process.exit(1); }
+if (/lorem|TODO.*feature logic|land the real implementation/i.test(html)) { log('GENERATE FAIL: placeholder text'); process.exit(1); }
+if (!html.includes('bottom-nav') || !html.includes('app_last_error') || !html.includes('reportBug')) { log('GENERATE FAIL: missing nav/stability/report'); process.exit(1); }
 fs.writeFileSync(path.join(outDir, 'index.html'), html);
-
-// Manifests
 if (!fs.existsSync('builder-manifest')) fs.mkdirSync('builder-manifest', { recursive: true });
-fs.writeFileSync(path.join('builder-manifest', `${ID}.json`), JSON.stringify({ id: ID, title: TITLE_RAW, description: DESC, target: TARGET, packageName, slug, versionCode: VERSION_CODE, versionName: VERSION_NAME, isFix, generatedAt: new Date().toISOString(), mode }, null, 2));
-
-// Capacitor config + package for this app (version stamped here, applied to Android build.gradle in workflow)
+fs.writeFileSync(path.join('builder-manifest', ID + '.json'), JSON.stringify({ id: ID, title: TITLE_RAW, description: DESC, target: TARGET, packageName, slug, versionCode: VERSION_CODE, versionName: VERSION_NAME, isFix, appType: TYPE, features, screens, accent: ACCENT, generatedAt: new Date().toISOString(), mode }, null, 2));
 const capDir = path.join('generated-apps', ID);
-fs.writeFileSync(path.join(capDir, 'capacitor.config.json'), JSON.stringify({ appId: packageName, appName: displayName.slice(0, 20) || 'My App', webDir: 'www', backgroundColor: '#f6f7fb', server: { androidScheme: 'https', cleartext: false } }, null, 2));
+fs.writeFileSync(path.join(capDir, 'capacitor.config.json'), JSON.stringify({ appId: packageName, appName: displayName.slice(0, 20) || 'My App', webDir: 'www', backgroundColor: '#f4f6fb', server: { androidScheme: 'https', cleartext: false } }, null, 2));
 fs.writeFileSync(path.join(capDir, 'package.json'), JSON.stringify({ name: slug, version: VERSION_NAME, versionCode: VERSION_CODE, private: true, dependencies: { '@capacitor/android': '^7.0.0', '@capacitor/core': '^7.0.0' }, devDependencies: { '@capacitor/cli': '^7.0.0' } }, null, 2));
-
-// Self-check JS parses (all script blocks incl. stability + footer)
 const scripts = [...html.matchAll(/<script(?![^>]*\bsrc\b)[^>]*>([\s\S]*?)<\/script>/g)].map(x => x[1]);
-for (let i = 0; i < scripts.length; i++) {
-  const tmp = `.builder-apk-check-${i}.js`;
-  fs.writeFileSync(tmp, scripts[i]);
-  const r = spawnSync('node', ['--check', tmp], { encoding: 'utf8' });
-  fs.rmSync(tmp, { force: true });
-  if (r.status !== 0) { log(`GENERATE FAIL: generated JS does not parse (script #${i}): ${(r.stderr || '').slice(0, 200)}`); await progress('generate failed: node --check on independent app'); process.exit(1); }
-}
-// Stability checks
-if (!html.includes('app_last_error')) { log('GENERATE FAIL: stability handler missing'); process.exit(1); }
-if (!html.includes('reportBug')) { log('GENERATE FAIL: Report bug button missing'); process.exit(1); }
-if (/ethiogram/i.test(html)) { log('GENERATE FAIL: ethiogram branding leaked into independent app'); process.exit(1); }
-log(`Generated independent app parses (${scripts.length} script block(s)). Package: ${packageName} Name: ${displayName} Version: ${VERSION_CODE}/${VERSION_NAME} Mode: ${mode}`);
-log(`GENERATE OK (${mode} mode)`);
-await progress(`generate OK: ${mode} app "${displayName}" package=${packageName} version=${VERSION_CODE}/${VERSION_NAME} mode=${mode}`);
+for (let i = 0; i < scripts.length; i++) { const tmp = '.builder-apk-check-' + i + '.js'; fs.writeFileSync(tmp, scripts[i]); const r = spawnSync('node', ['--check', tmp], { encoding: 'utf8' }); fs.rmSync(tmp, { force: true }); if (r.status !== 0) { log('GENERATE FAIL: JS parse script #' + i + ': ' + (r.stderr || '').slice(0, 300)); process.exit(1); } }
+log('QUALITY GENERATE OK: type=' + TYPE + ' screens=' + screens.join('/') + ' features=' + features.join(', ') + ' package=' + packageName + ' v' + VERSION_CODE);
+await progress('generate OK quality: "' + displayName + '" type=' + TYPE + ' package=' + packageName + ' v' + VERSION_CODE);
