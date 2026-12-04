@@ -1142,3 +1142,30 @@ body.chat-thread-open{overflow:hidden}
 .missed-call-badge-heading{position:static;display:inline-block;vertical-align:middle;margin-left:6px;min-width:22px;height:22px;line-height:20px;font-size:12px}
 @keyframes missed-badge-pop{0%{transform:scale(.4)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
 @media (prefers-reduced-motion: reduce){.missed-call-badge{animation:none}}
+
+/* ===== v77: Facebook-standard Home, new light-blue logo, deep UI/UX polish (owner 18:06) ===== */
+:root{--fb-bg:#eef7fe;--fb-card:#ffffff;--fb-border:#d3e9f9;--fb-primary:#1f9fe0;--fb-primary-dark:#0b6aa5;--fb-text:#0b2d44;--fb-muted:#4d7288;--fb-chip:#f0f7fe}
+.brand-logo-wrap{padding:0!important;background:transparent!important;border-radius:12px!important;overflow:hidden;box-shadow:0 2px 8px rgba(11,58,94,.18)!important}
+.brand-logo{width:100%;height:100%;object-fit:cover;display:block;border-radius:12px}
+.fb-home-heading h1{font-size:28px!important;letter-spacing:-.8px}
+.fb-home-sub{font-size:13px;color:var(--fb-muted);margin-top:2px}
+.main-content{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+.layout{padding-bottom:calc(92px + env(safe-area-inset-bottom))!important}
+.view[data-screen="feed"] .feed-tabs{position:sticky;top:62px;background:var(--fb-bg);z-index:6;padding-top:6px}
+.stories-row .story-item{min-width:72px}
+.stories-row .story-ring{width:68px;height:68px;padding:3px;background:linear-gradient(135deg,#b3e0fa,#d3e9f9)}
+.stories-row .story-ring.has-story{background:linear-gradient(135deg,#1f9fe0,#62B5F0 55%,#0b6aa5)}
+.stories-row .story-name{max-width:72px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--fb-text);text-align:center}
+.compose-v64{border-radius:16px!important;border:1px solid var(--fb-border)!important;box-shadow:0 4px 18px rgba(15,125,194,.10)!important;padding:14px!important}
+.compose-v64 textarea{background:var(--fb-chip)!important;border-radius:999px!important;min-height:44px!important;padding:11px 16px!important}
+.compose-v64:focus-within textarea{background:#fff!important}
+.compose-actions,.media-picker-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.compose-feel-btn{background:#fff!important;border:1px solid var(--fb-border)!important;color:var(--fb-primary-dark)!important}
+.compose-submit{margin-left:auto}
+.post-card{border-radius:16px!important;border:1px solid var(--fb-border)!important;box-shadow:0 4px 18px rgba(15,125,194,.08)!important;padding:16px!important}
+.post-card:before{display:none}
+.post-actions .action-button{border-radius:999px;padding:8px 12px}
+.post-actions .action-button:hover{background:var(--fb-chip);color:var(--fb-primary-dark)}
+body.keyboard-open .mobile-bottom-nav{transform:translateY(110%);transition:transform .22s ease}
+.mobile-bottom-nav{transition:transform .22s ease}
+@media (prefers-reduced-motion: reduce){body.keyboard-open .mobile-bottom-nav,.mobile-bottom-nav{transition:none}}

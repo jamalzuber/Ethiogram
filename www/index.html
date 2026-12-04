@@ -17,14 +17,14 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="dns-prefetch" href="https://esm.sh">
   <link rel="dns-prefetch" href="https://fonts.gstatic.com">
-  <link rel="preload" href="styles.css?v=ethiogram-v76" as="style">
+  <link rel="preload" href="styles.css?v=ethiogram-v77" as="style">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
-  <link rel="stylesheet" href="styles.css?v=ethiogram-v76">
+  <link rel="stylesheet" href="styles.css?v=ethiogram-v77">
   <title>Ethiogram — community, in your own words</title>
   <script src="config.js"></script>
-  <script type="module" src="app-v76.js?v=ethiogram-v76"></script>
+  <script type="module" src="app-v77.js?v=ethiogram-v77"></script>
 </head>
 <body>
   <div id="app-loader" class="app-loader" role="status" aria-live="polite" aria-label="Loading Ethiogram">
@@ -34,10 +34,10 @@
       <span class="app-loader-sub">Loading\u2026</span>
     </div>
   </div>
-  <script>(function(){function fresh(){return location.pathname+'?v=ethiogram-v76&retry='+Date.now()+'&nosw=1'+location.hash;}function bail(){var l=document.getElementById('app-loader');if(!l)return;l.hidden=false;l.classList.remove('app-loader-hide');var sub=l.querySelector('.app-loader-sub');if(sub)sub.textContent='Still loading... check your connection';if(!document.getElementById('app-boot-error')){var d=document.createElement('div');d.id='app-boot-error';d.style.cssText='margin-top:14px;text-align:center';d.innerHTML='<p style="margin:0 0 10px">Ethiogram is taking too long to load.</p><button type="button" id="boot-retry">Try again</button> <button type="button" id="boot-reset">Clear cache &amp; retry</button>';l.appendChild(d);document.getElementById('boot-retry').addEventListener('click',function(){location.replace(fresh());});document.getElementById('boot-reset').addEventListener('click',function(){var url=fresh();function done(){location.replace(url);}try{if('serviceWorker' in navigator&&navigator.serviceWorker.getRegistrations){navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister().catch(function(){});}));}).then(function(){if('caches' in window)return caches.keys();return [];}).then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k).catch(function(){});}));}).then(done,done);}else done();}catch(e){done();}});}}setTimeout(function(){if(!window.__ethiogramBooted)bail();},10000);var iv=setInterval(function(){if(window.__ethiogramBooted){clearInterval(iv);var l=document.getElementById('app-loader');if(l&&!l.dataset.appLoaded){l.classList.add('app-loader-hide');setTimeout(function(){l.hidden=true;},600);}}},1000);})();</script>
+  <script>(function(){function fresh(){return location.pathname+'?v=ethiogram-v77&retry='+Date.now()+'&nosw=1'+location.hash;}function bail(){var l=document.getElementById('app-loader');if(!l)return;l.hidden=false;l.classList.remove('app-loader-hide');var sub=l.querySelector('.app-loader-sub');if(sub)sub.textContent='Still loading... check your connection';if(!document.getElementById('app-boot-error')){var d=document.createElement('div');d.id='app-boot-error';d.style.cssText='margin-top:14px;text-align:center';d.innerHTML='<p style="margin:0 0 10px">Ethiogram is taking too long to load.</p><button type="button" id="boot-retry">Try again</button> <button type="button" id="boot-reset">Clear cache &amp; retry</button>';l.appendChild(d);document.getElementById('boot-retry').addEventListener('click',function(){location.replace(fresh());});document.getElementById('boot-reset').addEventListener('click',function(){var url=fresh();function done(){location.replace(url);}try{if('serviceWorker' in navigator&&navigator.serviceWorker.getRegistrations){navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister().catch(function(){});}));}).then(function(){if('caches' in window)return caches.keys();return [];}).then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k).catch(function(){});}));}).then(done,done);}else done();}catch(e){done();}});}}setTimeout(function(){if(!window.__ethiogramBooted)bail();},10000);var iv=setInterval(function(){if(window.__ethiogramBooted){clearInterval(iv);var l=document.getElementById('app-loader');if(l&&!l.dataset.appLoaded){l.classList.add('app-loader-hide');setTimeout(function(){l.hidden=true;},600);}}},1000);})();</script>
   <div class="app-shell">
     <header class="topbar">
-      <a class="brand" href="#feed" aria-label="Ethiogram home"><span class="brand-mark" aria-hidden="true"><span>E</span></span><span class="brand-copy"><span>Ethiogram</span><small>Community, in your own words</small></span></a>
+      <a class="brand" href="#feed" aria-label="Ethiogram home"><span class="brand-mark brand-logo-wrap" aria-hidden="true"><img class="brand-logo" src="icon-192.png" alt="Ethiogram logo" width="40" height="40"></span><span class="brand-copy"><span>Ethiogram</span><small>Community, in your own words</small></span></a>
       <nav class="header-shortcuts" aria-label="Top navigation">
         <button class="header-shortcut nav-item active" data-view="feed" type="button" aria-label="Home" title="Home"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></button>
         <button class="header-shortcut nav-item" data-view="messages" type="button" aria-label="Messages" title="Messages"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-9l-5 3v-3H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm2 5h12M6 13h8"/></svg><span class="message-badge" aria-hidden="true" hidden></span></button>
@@ -76,7 +76,7 @@
 
       <main id="main-content" class="main-content" tabindex="-1">
         <section class="view" data-screen="feed">
-          <div class="page-heading"><div><h1>Home</h1></div></div>
+          <div class="page-heading fb-home-heading"><div><h1>Home</h1><p class="muted fb-home-sub">Stories, posts and people — Facebook-style, light blue.</p></div></div>
           <div class="feed-tabs" role="tablist" aria-label="Feed filter"><button class="tab active" data-feed="public" role="tab">Everyone</button><button class="tab" data-feed="following" role="tab">Following</button></div>
           <div id="stories-row" class="stories-row" aria-label="Stories" role="region"></div>
           <input id="story-file" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm" aria-label="Add a story photo or video">
@@ -92,7 +92,7 @@
               <label id="post-media-label" class="compose-media-btn" for="post-media" aria-label="Add photo or video" title="Add photo or video"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Zm8 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm0-1.7a2.3 2.3 0 1 1 0-4.6 2.3 2.3 0 0 1 0 4.6Z"/></svg><span>Photo / Video</span></label>
               <input id="post-media" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm">
               <span id="post-media-name" class="muted small compose-name" aria-live="polite"></span>
-              <button class="button button-primary compose-submit" type="submit" disabled>Post</button>
+              <button type="button" class="compose-media-btn compose-feel-btn" id="compose-feel-btn"><span aria-hidden="true">😊</span><span>Feeling / Activity</span></button><button class="button button-primary compose-submit" type="submit" disabled>Post</button>
             </div>
             <div id="post-media-preview" class="media-preview" hidden><div id="post-preview-frame" class="preview-frame"></div><button type="button" class="text-button preview-remove" data-action="remove-post-media">Remove selected media</button></div>
             <p class="field-hint">Posts and uploaded media are public.</p>
