@@ -1,0 +1,11 @@
+[functions.otp-send]
+verify_jwt = false
+
+[functions.otp-verify]
+verify_jwt = false
+
+[functions.gateway-claim]
+verify_jwt = false
+
+[functions.gateway-report]
+verify_jwt = false
