@@ -48,7 +48,7 @@ ol{margin:8px 0 0;padding-left:20px}
   <section class="hero">
     <h1>Android AI Builder</h1>
     <p>Type a command, get a real installable APK — each app is independent, nothing to do with Ethiogram.</p>
-    <span class="badge">Independent APK per command — no Wabi needed</span>
+    <span class="badge">Independent APK per command — with bug-fix mode, no Wabi needed</span>
   </section>
 
   <section class="card">
@@ -58,6 +58,8 @@ ol{margin:8px 0 0;padding-left:20px}
       <button id="buildBtn" class="primary" type="button">Build APK</button>
     </div>
     <div class="examples">Try: calculator app • shop tool • clinic app • todo app • school tracker</div>
+    <div class="small" style="margin-top:8px">🐞 <strong>Fix mode:</strong> tap <em>Fix bugs / crashes</em> or <em>Check for bugs and fix</em> on any of your apps below — it fills a fix command like “fix bugs in calculator:” and rebuilds that same app (same package name, version bumped). Nothing else changes — the builder follows exactly what you typed.</div>
+    <div class="small">Every generated app shows a <strong>safe “Something went wrong” screen instead of crashing</strong> and has a <strong>🐞 Report bug button</strong> (copies bug details to paste here). The builder can’t see a crash on your phone on its own — fixes happen when you send a fix command, e.g. “fix crash when I press Save” or “check for bugs and fix them”. During each build the builder tries up to 3 times (generate → test) and only ships when tests pass.</div>
     <div id="notice" class="notice" hidden></div>
     <div id="error" class="error" hidden></div>
   </section>
@@ -71,6 +73,7 @@ ol{margin:8px 0 0;padding-left:20px}
       <li>Type a command like “make a calculator app” and tap Build APK</li>
       <li>The builder generates code, tests it, and builds a real Android APK in GitHub Actions</li>
       <li>When done, tap Download APK on the card to install it — each APK has its own package name, independent of Ethiogram and of this builder</li>
+      <li><strong>Fix bugs / crashes:</strong> on any app card, tap “Fix bugs / crashes” or “Check for bugs and fix” — the builder rebuilds that app with the same package name and a higher version, re-running the full test loop (up to 3 attempts each)</li>
       <li>No Wabi in the middle — this builder talks straight to Supabase/GitHub</li>
     </ol>
     <div class="small" style="color:#c7c9e8;margin-top:8px">This builder APK itself is a real native Android app: install it once, then it works without opening Wabi.</div>
@@ -120,11 +123,14 @@ function render(){
       <div class="jobLog">${esc(j.log)}</div>
       <div class="jobActions">
         ${ACTIVE.has(j.status)||j.status==="deployed"?`<button type="button" class="ghost" data-refresh="${esc(j.id)}">Check status</button>`:""}
+        <button type="button" class="ghost" data-fix="check" data-id="${esc(j.id)}">🔍 Check for bugs and fix</button>
+        <button type="button" class="ghost" data-fix="fix" data-id="${esc(j.id)}">🐞 Fix bugs / crashes</button>
         <button type="button" class="ghost" data-delete="${esc(j.id)}">Remove</button>
       </div>
     </article>`).join("");
   box.querySelectorAll("[data-delete]").forEach(b=>b.onclick=()=>{jobs=jobs.filter(j=>j.id!==b.dataset.delete); saveJobs(jobs); render();});
   box.querySelectorAll("[data-refresh]").forEach(b=>b.onclick=()=>refreshJob(b.dataset.refresh));
+  box.querySelectorAll("[data-fix]").forEach(b=>b.onclick=()=>fixJob(b.dataset.id, b.dataset.fix));
 }
 function updateJob(id, patch){ jobs = jobs.map(j=>j.id===id?{...j,...patch}:j); saveJobs(jobs); render(); }
 function notice(msg){ const n=$("notice"); n.textContent=msg; n.hidden=false; }
@@ -198,6 +204,21 @@ async function refreshJob(id){
     else if(s.shipStatus==="failed"){ updateJob(id,{status:"failed",log}); }
     else if(s.shipStatus){ updateJob(id,{status:s.shipStatus, log}); poll(id); }
   }catch{ updateJob(id,{log: job.log+"\n\nStatus check failed (offline?) — try again."}); }
+}
+function fixJob(id, kind){
+  hideMsg();
+  const job = jobs.find(j=>j.id===id);
+  if(!job) return;
+  // Build a fix command naming the same app — backend detects fix mode, reuses same package, bumps version
+  const appName = (job.title||job.command||'app').replace(/^make\s+(a\s+)?/i,'').replace(/\s*app$/i,'').trim() || 'app';
+  const base = appName.charAt(0).toUpperCase()+appName.slice(1);
+  const fixCmd = kind==="check" ? `check for bugs and fix them in ${base.toLowerCase()}` : `fix bugs in ${base.toLowerCase()}: `;
+  $("cmd").value = fixCmd;
+  notice((kind==="check" ? "🔍 Check for bugs and fix: " : "🐞 Fix bugs / crashes: ") + base + " — fix command filled above. It rebuilds that same app (same package, higher version) on the next Build APK tap.");
+  window.scrollTo({top:0, behavior:"smooth"});
+  $("cmd").focus();
+  // Auto-submit so one tap rebuilds — follows exactly the typed command
+  submit();
 }
 async function submit(){
   hideMsg();

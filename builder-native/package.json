@@ -1,8 +1,8 @@
 {
   "name": "ai-builder-standalone",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
-  "description": "Standalone Android AI Builder \u2014 native Capacitor wrapper around www/builder. Calls the Supabase builder edge function directly (no Wabi).",
+  "description": "Standalone Android AI Builder 2.1.0 \u2014 independent APK per command + fix mode (same package, version bump, safe error screen, Report bug). Native Capacitor wrapper around www/builder. Calls Supabase builder directly (no Wabi).",
   "scripts": {
     "sync": "npx cap sync android",
     "build:apk": "npx cap sync android && cd android && ./gradlew assembleDebug"

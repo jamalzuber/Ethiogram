@@ -74,10 +74,22 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            package.json
+            builder-native/package.json
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
+          cache: gradle
+      - name: Cache Gradle home
+        uses: actions/cache@v4
+        with:
+          path: ~/.gradle
+          key: gradle-${{ runner.os }}-${{ hashFiles('generated-apps/**/android/app/build.gradle') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
 
       - name: Generate code (Platform)
         if: success() && steps.payload.outputs.target != 'App'
@@ -99,9 +111,18 @@ jobs:
           TITLE: ${{ steps.payload.outputs.title }}
           DESC: ${{ steps.payload.outputs.description }}
           TARGET: ${{ steps.payload.outputs.target }}
+          RUN_NUMBER: ${{ github.run_number }}
           BUILDER_WEBHOOK: ${{ steps.payload.outputs.webhook_in != '' && steps.payload.outputs.webhook_in || secrets.BUILDER_WEBHOOK != '' && secrets.BUILDER_WEBHOOK || 'https://cpsfuapyvxmapqsonjrm.supabase.co/functions/v1/builder' }}
           BUILDER_SECRET: ${{ secrets.BUILDER_SECRET }}
-        run: node scripts/builder-apk-generate.mjs
+        run: |
+          for i in 1 2 3; do
+            echo "generate attempt $i/3"
+            if node scripts/builder-apk-generate.mjs; then echo "generate ok on attempt $i"; exit 0; fi
+            echo "generate failed attempt $i — will retry if attempts remain"
+            sleep 3
+          done
+          echo "generate failed after 3 attempts"
+          exit 1
 
       - name: Run tests — Platform (gate)
         if: success() && steps.payload.outputs.target != 'App'
@@ -114,10 +135,23 @@ jobs:
       - name: Run tests — App (gate)
         if: success() && steps.payload.outputs.target == 'App'
         env:
+          RUN_NUMBER: ${{ github.run_number }}
           ID: ${{ steps.payload.outputs.id }}
+          TITLE: ${{ steps.payload.outputs.title }}
+          DESC: ${{ steps.payload.outputs.description }}
+          TARGET: ${{ steps.payload.outputs.target }}
           BUILDER_WEBHOOK: ${{ steps.payload.outputs.webhook_in != '' && steps.payload.outputs.webhook_in || secrets.BUILDER_WEBHOOK != '' && secrets.BUILDER_WEBHOOK || 'https://cpsfuapyvxmapqsonjrm.supabase.co/functions/v1/builder' }}
           BUILDER_SECRET: ${{ secrets.BUILDER_SECRET }}
-        run: node scripts/builder-apk-test.mjs
+        run: |
+          for i in 1 2 3; do
+            echo "test attempt $i/3 (fix loop: if this fails we regenerate+retest)"
+            if node scripts/builder-apk-test.mjs; then echo "tests ok on attempt $i"; exit 0; fi
+            echo "tests failed attempt $i — regenerating and retesting"
+            node scripts/builder-apk-generate.mjs || true
+            sleep 3
+          done
+          echo "tests failed after 3 attempts"
+          exit 1
 
       - name: Deploy to Cloudflare Pages (Platform only)
         if: success() && steps.payload.outputs.target != 'App'
@@ -150,6 +184,23 @@ jobs:
           npm install --no-audit --no-fund
           npx cap add android
           npx cap sync android
+          # Stamp versionCode/versionName so fix builds bump the version (same package, higher code)
+          python3 - <<'PYEOF'
+          import pathlib, json, os
+          ws = os.environ["GITHUB_WORKSPACE"]
+          jid = os.environ["ID"]
+          man = json.load(open(os.path.join(ws, "builder-manifest", jid + ".json")))
+          vc = int(man.get("versionCode", 1))
+          vn = str(man.get("versionName", "1.0"))
+          gradle = pathlib.Path("android/app/build.gradle")
+          # Capacitor 7 uses build.gradle (no kts) — patch defaultConfig
+          import re
+          txt = gradle.read_text() if gradle.exists() else ""
+          txt = re.sub(r"versionCode \d+", f"versionCode {vc}", txt)
+          txt = re.sub(r'versionName "[^"]*"', f'versionName "{vn}"', txt)
+          gradle.write_text(txt)
+          print(f"stamped versionCode {vc} versionName {vn} package {man.get('packageName')}")
+          PYEOF
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug --console=plain 2>&1 | tail -30
@@ -159,7 +210,7 @@ jobs:
           echo "APK size bytes: $SIZE"
           if [ "$SIZE" -lt 500000 ]; then echo "APK too small (<500KB)"; exit 1; fi
           FILENAME="${SLUG}-${ID}.apk"
-          cp "$APK" "../../$FILENAME"
+          cp "$APK" "$GITHUB_WORKSPACE/$FILENAME"
           cd "$GITHUB_WORKSPACE"
           ls -lh "$FILENAME"
           echo "filename=$FILENAME" >> "$GITHUB_OUTPUT"

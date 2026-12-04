@@ -29,11 +29,21 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+          cache: npm
+          cache-dependency-path: builder-native/package.json
 
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
+          cache: gradle
+      - name: Cache Gradle home
+        uses: actions/cache@v4
+        with:
+          path: ~/.gradle
+          key: gradle-${{ runner.os }}-${{ hashFiles('builder-native/package.json') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
 
       - name: Install Capacitor deps and sync
         run: |
