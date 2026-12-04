@@ -1135,3 +1135,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 body.chat-thread-open{overflow:hidden}
 @keyframes chatSlideIn{from{opacity:.4;transform:translateX(28px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.messages-layout.has-active-thread{animation:none}}
+
+/* v76 owner 17:45: missed-call count badge on call log icon — red 3D pill, clears on opening Calls */
+.missed-call-badge{position:absolute;top:2px;right:calc(50% - 19px);min-width:18px;height:18px;padding:0 5px;border:1px solid #7F1D1D;border-radius:999px;background:linear-gradient(180deg,#FF7A7A 0%,#E5484D 55%,#B91C1C 100%);color:#fff;font:800 10px/16px system-ui,sans-serif;text-align:center;white-space:nowrap;z-index:3;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 0 rgba(0,0,0,.25),0 2px 6px rgba(185,28,28,.45);animation:missed-badge-pop .25s ease-out}
+.missed-call-badge[hidden]{display:none}
+.missed-call-badge-heading{position:static;display:inline-block;vertical-align:middle;margin-left:6px;min-width:22px;height:22px;line-height:20px;font-size:12px}
+@keyframes missed-badge-pop{0%{transform:scale(.4)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion: reduce){.missed-call-badge{animation:none}}
