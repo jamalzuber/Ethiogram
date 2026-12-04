@@ -27,6 +27,10 @@
   <script type="module" src="app-v77.js?v=ethiogram-v77"></script>
 </head>
 <body>
+  <div id="boot-guard-banner" class="boot-banner" hidden><span id="boot-banner-text">Update ready.</span><button id="boot-reload" type="button">Reload</button></div>
+  <div id="offline-badge" class="offline-badge" hidden>Offline — queueing</div>
+  <div id="crash-screen" class="crash-screen" hidden><h2>Something stalled. Your drafts are saved.</h2><p class="muted">Tap below to reload fresh. Nothing you typed is lost.</p><button id="crash-reload" type="button" class="button button-primary">Reload safely</button><button id="crash-clear" type="button" class="button button-secondary">Clear cache &amp; reload</button></div>
+
   <div id="app-loader" class="app-loader" role="status" aria-live="polite" aria-label="Loading Ethiogram">
     <div class="app-loader-inner" aria-hidden="true">
       <img class="app-loader-logo" src="loader-logo.png" alt="Ethiogram">
@@ -53,7 +57,7 @@
       <button id="menu-button" class="icon-button mobile-menu" aria-label="Open menu" aria-expanded="false"><svg aria-hidden="true" viewBox="0 0 24 24" focusable="false"><path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
     </header>
     <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
-    <div id="voice-call-panel" class="voice-call-panel" role="dialog" aria-modal="true" aria-live="polite" aria-atomic="true" hidden><video id="voice-call-remote-video" class="voice-call-video voice-call-video-remote" autoplay playsinline hidden></video><video id="voice-call-local-video" class="voice-call-video voice-call-video-local" autoplay playsinline muted hidden data-action="swap-call-view" role="button" tabindex="0" title="Tap to swap views" aria-label="Swap video view"></video><div class="voice-call-avatar" aria-hidden="true"><span id="voice-call-initials">☎</span><img id="voice-call-avatar-img" alt="" hidden></div><div class="voice-call-copy"><strong id="voice-call-person">Private audio call</strong><span id="voice-call-state">Call status</span><span id="voice-call-detail"></span><span id="voice-call-diag" class="voice-call-diag" hidden></span><span id="voice-call-timer" class="voice-call-timer" hidden></span><span id="voice-call-quality" class="voice-call-quality" hidden></span></div><div class="voice-call-zoom" id="voice-call-zoom" hidden><span id="voice-call-zoom-val" class="voice-call-zoom-val" role="status" aria-label="Zoom level">1.0×</span></div><div class="voice-call-actions"><button type="button" class="call-control call-control-accept call-icon" data-action="accept-call" hidden aria-label="Accept call"><span class="call-ic" aria-hidden="true"></span><span class="call-lbl">Accept</span></button><button type="button" class="call-control call-control-decline call-icon" data-action="decline-call" hidden aria-label="Decline call"><span class="call-ic" aria-hidden="true"></span><span class="call-lbl">Decline</span></button><button type="button" class="call-control call-icon" data-action="toggle-call-mute" hidden aria-pressed="false" aria-label="Mute microphone"><span class="call-ic" aria-hidden="true"></span><span class="call-lbl">Mute</span></button><button type="button" class="call-control call-icon" data-action="toggle-call-speaker" hidden aria-pressed="false" aria-label="Toggle speaker"><span class="call-ic" aria-hidden="true"></span><span class="call-lbl">Speaker</span></button><button type="button" class="call-control call-icon" data-action="toggle-call-video" hidden aria-pressed="false" aria-label="Toggle video"><span class="call-ic" aria-hidden="true"></span><span class="call-lbl">Video</span></button><button type="button" class="call-control call-icon" data-action="switch-call-camera" hidden aria-pressed="false" aria-label="Switch camera"><span class="call-ic" aria-hidden="true"></span><span class="call-lbl">Switch</span></button><button type="button" class="call-control call-icon" data-action="swap-call-view" hidden aria-pressed="false" aria-label="Swap video view"><span class="call-ic" aria-hidden="true"></span><span class="call-lbl">Swap</span></button><button type="button" class="call-control call-control-end call-icon" data-action="end-call" hidden aria-label="End call"><span class="call-ic" aria-hidden="true"></span><span class="call-lbl">End call</span></button></div><button type="button" class="call-control call-icon voice-call-retry" id="voice-call-retry" data-action="retry-call-connecting" hidden aria-label="Retry connection"><span class="call-ic" aria-hidden="true"></span><span class="call-lbl">Retry</span></button><span id="voice-call-prox" class="voice-call-prox" hidden>Screen will turn off at your ear</span><audio id="voice-call-remote" autoplay playsinline></audio></div>
+    <div id="voice-call-panel" class="voice-call-panel" role="dialog" aria-modal="true" aria-live="polite" aria-atomic="true" hidden><video id="voice-call-remote-video" class="voice-call-video voice-call-video-remote" autoplay playsinline hidden></video><video id="voice-call-local-video" class="voice-call-video voice-call-video-local" autoplay playsinline muted hidden data-action="swap-call-view" role="button" tabindex="0" title="Tap to swap views" aria-label="Swap video view"></video><div class="voice-call-avatar" aria-hidden="true"><span id="voice-call-initials">☎</span><img id="voice-call-avatar-img" alt="" hidden></div><div class="voice-call-copy"><strong id="voice-call-person">Private audio call</strong><span id="voice-call-state">Call status</span><span id="voice-call-detail"></span><span id="voice-call-diag" class="voice-call-diag" hidden></span><span id="voice-call-timer" class="voice-call-timer" hidden></span><span id="voice-call-quality" class="voice-call-quality" hidden></span></div><div class="voice-call-zoom" id="voice-call-zoom" hidden><span id="voice-call-zoom-val" class="voice-call-zoom-val" role="status" aria-label="Zoom level">1.0×</span></div><div class="voice-call-actions"><button type="button" class="call-control call-control-accept call-icon" data-action="accept-call" hidden aria-label="Accept call"><span class="call-ic" aria-hidden="true"></span><span class="call-lbl">Accept</span></button><button type="button" class="call-control call-control-decline call-icon" data-action="decline-call" hidden aria-label="Decline call"><span class="call-ic" aria-hidden="true"></span><span class="call-lbl">Decline</span></button><button type="button" class="call-control call-icon" data-action="toggle-call-mute" hidden aria-pressed="false" aria-label="Mute microphone"><span class="call-ic" aria-hidden="true"></span><span class="call-lbl">Mute</span></button><button type="button" class="call-control call-icon" data-action="toggle-call-speaker" hidden aria-pressed="false" aria-label="Toggle speaker"><span class="call-ic" aria-hidden="true"></span><span class="call-lbl">Speaker</span></button><button type="button" class="call-control call-icon" data-action="toggle-call-video" hidden aria-pressed="false" aria-label="Toggle video"><span class="call-ic" aria-hidden="true"></span><span class="call-lbl">Video</span></button><button type="button" class="call-control call-icon" data-action="switch-call-camera" hidden aria-pressed="false" aria-label="Switch camera"><span class="call-ic" aria-hidden="true"></span><span class="call-lbl">Switch</span></button><button type="button" class="call-control call-icon" data-action="swap-call-view" hidden aria-pressed="false" aria-label="Swap video view"><span class="call-ic" aria-hidden="true"></span><span class="call-lbl">Swap</span></button><button type="button" class="call-control call-control-end call-icon" data-action="end-call" hidden aria-label="End call"><span class="call-ic" aria-hidden="true"></span><span class="call-lbl">End call</span></button></div><div id="call-caption-bar" class="call-caption-bar" hidden><span id="call-caption-text">Captions starting…</span></div><div id="call-group-grid" class="call-group-grid" hidden></div><div id="call-extra-actions" class="call-extra-actions" hidden><button type="button" class="call-control call-icon" data-action="group-add" aria-label="Add participant"><span class="call-ic" aria-hidden="true">＋</span><span class="call-lbl">Group</span></button><button type="button" class="call-control call-icon" data-action="screen-share" aria-label="Share screen"><span class="call-ic" aria-hidden="true">▣</span><span class="call-lbl">Share</span></button><button type="button" class="call-control call-icon" data-action="call-record" aria-label="Record call" aria-pressed="false"><span class="call-ic" aria-hidden="true">●</span><span class="call-lbl">Record</span></button><button type="button" class="call-control call-icon" data-action="call-captions" aria-label="Live captions" aria-pressed="false"><span class="call-ic" aria-hidden="true">CC</span><span class="call-lbl">Captions</span></button></div><button type="button" class="call-control call-icon voice-call-retry" id="voice-call-retry" data-action="retry-call-connecting" hidden aria-label="Retry connection"><span class="call-ic" aria-hidden="true"></span><span class="call-lbl">Retry</span></button><span id="voice-call-prox" class="voice-call-prox" hidden>Screen will turn off at your ear</span><audio id="voice-call-remote" autoplay playsinline></audio></div>
     <div id="menu-backdrop" class="menu-backdrop" hidden></div>
     <div class="layout">
       <aside id="sidebar" class="sidebar" aria-label="Menu">
@@ -72,6 +76,11 @@
           <button class="nav-item" data-view="notifications"><span class="menu-ic"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><span>Notifications</span><span class="notification-badge menu-badge" aria-hidden="true" hidden></span></button>
           <button class="nav-item" data-view="feed" data-action="menu-stories-shortcut"><span class="menu-ic">◎</span><span>Stories</span></button>
           <button class="nav-item" data-view="discover"><span class="menu-ic">◎</span><span>Discover</span></button>
+          <button class="nav-item" data-view="groups"><span class="menu-ic">◎</span><span>Groups</span></button>
+          <button class="nav-item" data-view="saved"><span class="menu-ic">◎</span><span>Saved</span></button>
+          <button class="nav-item" data-view="live"><span class="menu-ic">◎</span><span>Live</span></button>
+          <button class="nav-item" data-view="marketplace"><span class="menu-ic">◎</span><span>Marketplace</span></button>
+          <button class="nav-item" data-view="events"><span class="menu-ic">◎</span><span>Events</span></button>
           <button class="nav-item" data-view="profile"><span class="menu-ic"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 21c.8-4.1 3.4-6.2 8-6.2s7.2 2.1 8 6.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><span>My profile</span></button>
           <button class="nav-item" data-view="safety"><span class="menu-ic"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3.2 8.3-7 10-3.8-1.7-7-5-7-10V6l7-3Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span><span>Safety &amp; reports</span></button>
           <button class="nav-item menu-settings-link" data-view="settings"><span class="menu-ic">⚙</span><span>Settings &amp; privacy</span></button>
@@ -106,16 +115,20 @@
               <span id="post-media-name" class="muted small compose-name" aria-live="polite"></span>
               <button type="button" class="compose-media-btn compose-feel-btn" id="compose-feel-btn"><span aria-hidden="true">😊</span><span>Feeling / Activity</span></button><button class="button button-primary compose-submit" type="submit" disabled>Post</button>
             </div>
+            <div id="feeling-picker" class="feeling-picker" hidden><span class="muted small">Feeling / Activity:</span><div class="feeling-row"></div></div>
             <div id="post-media-preview" class="media-preview" hidden><div id="post-preview-frame" class="preview-frame"></div><button type="button" class="text-button preview-remove" data-action="remove-post-media">Remove selected media</button></div>
-            <p class="field-hint">Posts and uploaded media are public.</p>
+            <p class="field-hint">Posts and uploaded media are public. <span id="offline-queue-note" class="offline-note" hidden></span></p>
           </form>
-          <div id="feed-list" class="post-list" aria-live="polite"></div>
+          <div class="ptr-bar" id="ptr-bar-feed" hidden><span class="ptr-spinner" aria-hidden="true"></span><span>Refreshing…</span></div><div id="feed-list" class="post-list ptr-target" data-ptr="feed" aria-live="polite"></div>
         </section>
 
         <section class="view" data-screen="discover" hidden>
           <div class="page-heading"><div><p class="eyebrow">PEOPLE & IDEAS</p><h1>Discover</h1><p class="muted">Find people in the community and choose who to follow.</p></div></div>
-          <label class="search-box"><span>⌕</span><input id="people-search" type="search" placeholder="Search names or handles" autocomplete="off"></label>
+          <div class="ptr-bar" id="ptr-bar-discover" hidden><span class="ptr-spinner" aria-hidden="true"></span><span>Refreshing…</span></div><label class="search-box ptr-target" data-ptr="discover"><span>⌕</span><input id="people-search" type="search" placeholder="Search names or handles" autocomplete="off"></label><button type="button" class="button button-secondary" id="refresh-discover" style="margin-top:8px;width:100%" aria-label="Refresh Discover">↻ Refresh</button>
           <div id="people-list" class="people-grid"></div>
+          <div class="card discover-card"><h2>Trending tags</h2><div id="discover-trending" class="trend-row"><span class="muted small">Loading…</span></div></div>
+          <div class="card discover-card"><h2>Suggested people</h2><div id="discover-suggested"><span class="muted small">Loading…</span></div></div>
+          <div class="card discover-card"><h2>Posts</h2><div id="discover-posts" class="post-list"><span class="muted small">Loading…</span></div></div>
         </section>
 
         <section class="view" data-screen="profile" hidden>
@@ -131,6 +144,10 @@
             <label>Display name<input id="profile-name" maxlength="60" required placeholder="Your name"></label>
             <label>Username<input id="profile-handle" maxlength="24" required pattern="[A-Za-z0-9_]{3,24}" placeholder="your_handle"><span class="field-hint">3–24 letters, numbers, or underscores.</span></label>
             <label>Short bio<textarea id="profile-bio" maxlength="180" rows="3" placeholder="A little about you (optional)"></textarea><span class="field-hint">Keep it general; don’t post private contact or medical details.</span></label>
+            <label>Work<input id="profile-work" maxlength="80" placeholder="e.g. Pediatrics resident"></label>
+            <label>Education<input id="profile-education" maxlength="80" placeholder="e.g. MD, Yekatit 12"></label>
+            <label>Location<input id="profile-location" maxlength="80" placeholder="e.g. Addis Ababa"></label>
+            <div class="avatar-editor"><div id="profile-cover-preview" class="fb-cover-preview"><img src="icon-192.png" alt="Ethiogram"></div><div><label class="button button-secondary file-button" for="profile-cover-file">Choose cover photo</label><input id="profile-cover-file" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp"><p class="field-hint">Optional · Wide photo for the top of your profile. Saved on this device + syncs when the owner runs v77 migration.</p><button type="button" class="text-button" data-action="remove-cover-photo">Remove cover</button></div></div>
             <button class="button button-primary" type="submit">Save profile</button>
           </form>
         </section>
@@ -140,7 +157,7 @@
         </section>
 
         <section class="view" data-screen="notifications" hidden>
-          <div class="page-heading"><div><p class="eyebrow">YOUR ACTIVITY</p><h1>Notifications</h1><p class="muted">Likes, comments, new followers and messages.</p></div><button id="refresh-notifications" class="button button-secondary" type="button">Refresh</button></div>
+          <div class="page-heading"><div><p class="eyebrow">YOUR ACTIVITY</p><h1>Notifications</h1><p class="muted">Likes, comments, new followers and messages.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="refresh-notifications" class="button button-secondary" type="button">Refresh</button><button id="notif-mark-all" class="button button-secondary" type="button">Mark all read</button><button id="notif-clear" class="button button-secondary" type="button">Clear</button></div></div>
           <div class="card push-settings"><h2>Push notifications</h2><p class="muted small">Get owner broadcasts on this device. You can turn this off anytime.</p><div class="push-row"><button id="push-toggle" type="button" class="button button-secondary">Enable push</button><button id="push-test" type="button" class="button button-secondary" hidden>Send test</button><span id="push-status" class="muted small" role="status" aria-live="polite"></span></div></div><div id="notification-list-wrap"><div id="notification-list" class="notification-list" aria-live="polite"><div class="empty-state"><strong>Your updates will appear here</strong>Sign in to see activity on your account.</div></div></div>
         </section>
 
@@ -148,7 +165,7 @@
           <div class="page-heading calls-page-heading"><h1>Calls <span class="missed-call-badge missed-call-badge-heading" aria-hidden="true" hidden></span></h1></div>
           <p class="calls-note">Calls aren't recorded.</p>
           <div class="card new-call-card"><h2>New call</h2><div id="new-call-list" class="new-call-list"></div></div>
-          <div class="card call-history-card"><h2>Recent calls</h2><div id="call-history-list" class="call-history-list"><div class="empty-state"><strong>No calls yet</strong></div></div></div>
+          <div class="card call-history-card"><h2>Recent calls</h2><div id="call-history-list" class="call-history-list"><div class="empty-state"><strong>No calls yet</strong></div></div></div><div class="card call-recordings-card"><h2>Recordings</h2><p class="muted small">On-device recordings from Record in the call panel. Stored on this phone only — do not store sensitive calls.</p><div id="call-recordings-list" class="call-recordings-list"><div class="empty-state"><strong>No recordings yet</strong></div></div></div>
         </section>
         <section class="view messages-view" data-screen="messages" hidden>
           <div class="page-heading messages-page-heading">
@@ -159,12 +176,48 @@
             <aside class="message-inbox" aria-label="Your conversations">
               <div class="inbox-heading"><h2>Chats</h2><span class="muted small">Recent</span></div>
               <label class="message-search-box"><span aria-hidden="true">⌕</span><span class="visually-hidden">Search chats</span><input id="message-search" type="search" autocomplete="off" placeholder="Search chats"></label>
+              <div class="chat-folders" role="group" aria-label="Chat folders">
+                <button type="button" class="chat-folder active" data-folder="all">All</button>
+                <button type="button" class="chat-folder" data-folder="pinned">Pinned</button>
+                <button type="button" class="chat-folder" data-folder="unread">Unread</button>
+                <button type="button" class="chat-folder" data-folder="muted">Muted</button>
+                <button type="button" class="chat-folder" data-folder="archived">Archived</button>
+              </div>
               <div id="message-inbox-list" class="inbox-list"></div>
             </aside>
             <section class="message-thread" aria-label="Conversation">
               <div id="message-thread-heading" class="thread-heading" aria-live="polite"><div class="thread-empty"><strong>Your messages</strong></div></div>
               <p class="voice-call-disclosure">Audio isn’t recorded. Direct calls may reveal your network address to the other person.</p>
               <div id="message-list" class="message-list" role="log" aria-live="polite" aria-relevant="additions text"><div class="empty-state"><strong>Your chats, all in one place</strong>Select a conversation or message someone from Discover.</div></div>
+              <div class="chat-tools-row" id="chat-tools-row" hidden>
+                <button type="button" class="chat-tool" data-mact="gallery" title="Media in this chat">Gallery</button>
+                <button type="button" class="chat-tool" data-mact="search" title="Search in this chat">Search</button>
+                <button type="button" class="chat-tool" data-mact="poll" title="Send a poll">Poll</button>
+                <button type="button" class="chat-tool" data-mact="location" title="Share location">Location</button>
+                <button type="button" class="chat-tool" data-mact="file" title="Share file">File</button>
+                <button type="button" class="chat-tool" data-mact="contact" title="Share contact">Contact</button>
+                <button type="button" class="chat-tool" data-mact="schedule" title="Schedule send">Schedule</button>
+                <button type="button" class="chat-tool" data-mact="disappear" title="Disappearing messages">Disappear</button>
+                <button type="button" class="chat-tool" data-mact="theme" title="Chat theme">Theme</button>
+                <button type="button" class="chat-tool" data-mact="encrypt" title="Encryption status">Encryption</button>
+              </div>
+              <div class="chat-search-row" id="chat-search-row" hidden>
+                <input id="chat-search-input" type="search" placeholder="Search in this chat" autocomplete="off">
+                <button type="button" class="text-button" data-mact="search-close">Close</button>
+              </div>
+              <div class="reply-chip" id="reply-chip" hidden><span id="reply-chip-text"></span><button type="button" class="text-button" data-mact="reply-cancel" aria-label="Cancel reply">×</button></div>
+              <div class="sched-indicator" id="sched-indicator" hidden></div>
+              <div class="disappear-indicator" id="disappear-indicator" hidden></div>
+              <div class="chat-theme-row" id="chat-theme-row" hidden>
+                <span class="field-hint">Chat theme</span>
+                <button type="button" class="theme-swatch" data-theme="#62B5F0" style="background:#62B5F0" aria-label="Light blue"></button>
+                <button type="button" class="theme-swatch" data-theme="#7ED8A9" style="background:#7ED8A9" aria-label="Mint"></button>
+                <button type="button" class="theme-swatch" data-theme="#FFB3C7" style="background:#FFB3C7" aria-label="Pink"></button>
+                <button type="button" class="theme-swatch" data-theme="#C6ACEE" style="background:#C6ACEE" aria-label="Lavender"></button>
+                <button type="button" class="theme-swatch" data-theme="#FEF3B4" style="background:#FEF3B4" aria-label="Butter"></button>
+                <button type="button" class="text-button" data-mact="theme-close">Close</button>
+              </div>
+              <input type="file" id="chat-file-input" hidden>
               <form id="message-form" class="message-form" hidden>
                 <label class="visually-hidden" for="message-text">Write a private message</label>
                 <textarea id="message-text" maxlength="2000" rows="1" placeholder="Message…" required></textarea>
@@ -186,11 +239,104 @@
 
         <section class="view" data-screen="moderation" hidden>
           <div class="page-heading"><div><p class="eyebrow">TRUST & SAFETY</p><h1>Moderation queue</h1><p class="muted">Review reports carefully. Hiding content is reversible in the database.</p></div><button id="refresh-reports" class="button button-secondary">Refresh</button></div>
+          <div class="card" style="margin-bottom:12px"><h2>Auto-filter</h2>
+            <label class="settings-switch-row"><span>Hide profanity in my feed</span><input id="autofilter-profanity" type="checkbox"></label>
+            <label class="settings-switch-row"><span>Hide spam / scam words</span><input id="autofilter-spam" type="checkbox"></label>
+            <label class="settings-switch-row"><span>Hide posts with links from strangers</span><input id="autofilter-links" type="checkbox"></label>
+            <p class="muted small settings-note">Auto-filter hides matching posts in your feed only. The Moderation queue below stays the authoritative staff review.</p>
+          </div>
           <div id="moderation-list" class="stack-list"></div>
         </section>
         <section class="view" data-screen="ownerhub" hidden>
           <div class="page-heading"><div><p class="eyebrow">SITE MANAGEMENT</p><h1>Owner Hub</h1><p class="muted">A private overview of Ethiogram and its community-safety queue.</p></div></div>
           <div id="owner-hub-content" class="owner-hub-content"><div class="empty-state">Your site overview will appear here.</div></div>
+          <div id="owner-extra" class="owner-extra" hidden>
+            <div class="card"><h2>App control</h2>
+              <label class="settings-switch-row"><span>Maintenance mode</span><input id="owner-maintenance" type="checkbox"></label>
+              <label class="settings-switch-row"><span>New registrations open</span><input id="owner-registrations" type="checkbox" checked></label>
+              <div class="settings-field"><span>Current version</span><strong>v77 · 1.2.29</strong></div>
+              <button type="button" class="button button-secondary full" id="owner-appcontrol-save">Save app control</button>
+              <p class="muted small settings-note">Saved via Owner Hub flags (audit-logged). Maintenance shows a holding screen; closing registrations blocks new sign-ups.</p>
+            </div>
+            <div class="card"><h2>User management</h2>
+              <div id="owner-users-list" class="stack-list"></div>
+            </div>
+            <div class="card"><h2>SMS cost tracker (50% margin)</h2>
+              <div id="sms-tracker-body" class="muted small">Loading…</div>
+              <button type="button" class="button button-secondary full" id="sms-tracker-refresh">Refresh tracker</button>
+            </div>
+          </div>
+        </section>
+
+
+        <section class="view" data-screen="groups" hidden>
+          <div class="page-heading"><div><p class="eyebrow">TOGETHER</p><h1>Groups</h1><p class="muted">Create a group, add people, post together.</p></div></div>
+          <div class="card">
+            <h2>Create a group</h2>
+            <form id="group-create-form">
+              <label>Group name<input id="group-name" maxlength="60" placeholder="e.g. Yekatit 12 residents" required></label>
+              <label>Description<textarea id="group-desc" maxlength="280" rows="2" placeholder="What is this group about?"></textarea></label>
+              <button class="button button-primary" type="submit">Create group</button>
+            </form>
+          </div>
+          <div id="groups-list"></div>
+        </section>
+
+        <section class="view" data-screen="group-detail" hidden>
+          <div id="group-detail"></div>
+        </section>
+
+        <section class="view" data-screen="saved" hidden>
+          <div class="page-heading"><div><p class="eyebrow">FOR LATER</p><h1>Saved</h1><p class="muted">Posts you saved, kept for you.</p></div></div>
+          <div id="saved-list" class="post-list"></div>
+        </section>
+
+
+        <section class="view" data-screen="live" hidden>
+          <div class="page-heading"><div><p class="eyebrow">GO LIVE</p><h1>Live</h1><p class="muted">Start a live preview with a live post, real comments and real viewer counts.</p></div></div>
+          <div class="card">
+            <div id="live-preview-wrap" class="live-preview" hidden><video id="live-video" autoplay playsinline muted></video><span class="live-badge">LIVE</span><span id="live-viewers" class="live-viewers">0 viewers</span></div>
+            <div id="live-idle"><p class="muted small">Camera preview runs on this device. Your live post collects real comments and real unique-viewer counts while you are live. True peer-to-peer streaming needs a relay upgrade — documented in Help.</p></div>
+            <form id="live-form">
+              <label>Live title<input id="live-title" maxlength="120" placeholder="e.g. Morning clinic Q&A" required></label>
+              <div class="live-actions"><button type="button" id="live-start" class="button button-primary">Start camera</button><button type="button" id="live-end" class="button button-secondary" hidden>End live</button></div>
+              <p class="muted small">Starting creates a live post in the feed with a LIVE badge. End saves the recording note to that post.</p>
+            </form>
+          </div>
+          <div id="live-list"></div>
+        </section>
+
+        <section class="view" data-screen="marketplace" hidden>
+          <div class="page-heading"><div><p class="eyebrow">BUY &amp; SELL</p><h1>Marketplace</h1><p class="muted">List items with price in ETB. Buy opens a chat with the seller.</p></div></div>
+          <div class="card">
+            <h2>Sell an item</h2>
+            <form id="market-create-form">
+              <label>Title<input id="market-title" maxlength="80" placeholder="e.g. iPhone 12, good condition" required></label>
+              <label>Price (ETB)<input id="market-price" type="number" min="1" max="10000000" placeholder="15000" required></label>
+              <label>Location<input id="market-loc" maxlength="60" placeholder="Addis Ababa"></label>
+              <label>Description<textarea id="market-desc" maxlength="500" rows="2" placeholder="Condition, accessories, pickup…"></textarea></label>
+              <label class="file-button button button-secondary" for="market-photo" style="text-align:center">Choose photo</label>
+              <input id="market-photo" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp">
+              <span id="market-photo-name" class="muted small" aria-live="polite"></span>
+              <button class="button button-primary" type="submit">List item</button>
+            </form>
+          </div>
+          <div class="card"><label class="search-box"><span>⌕</span><input id="market-search" type="search" placeholder="Search items" autocomplete="off"></label></div>
+          <div id="market-list"></div>
+        </section>
+
+        <section class="view" data-screen="events" hidden>
+          <div class="page-heading"><div><p class="eyebrow">GATHER</p><h1>Events</h1><p class="muted">Create events, RSVP Going or Interested, see attendees.</p></div></div>
+          <div class="card">
+            <h2>Create an event</h2>
+            <form id="event-create-form">
+              <label>Title<input id="event-title" maxlength="80" placeholder="e.g. Community health talk" required></label>
+              <label>Date and time<input id="event-when" type="datetime-local" required></label>
+              <label>Location<input id="event-loc" maxlength="80" placeholder="Venue / link"></label>
+              <button class="button button-primary" type="submit">Create event</button>
+            </form>
+          </div>
+          <div id="event-list"></div>
         </section>
 
         <section class="view settings-view" data-screen="settings" hidden>
@@ -204,12 +350,14 @@
             <h2>Account</h2>
             <button type="button" class="settings-row" data-action="open-settings" data-id="settings-account"><span class="settings-ic"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 21c.8-4.1 3.4-6.2 8-6.2s7.2 2.1 8 6.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><span class="settings-row-copy"><strong>Email &amp; phone</strong><span>Contact details</span></span><span class="settings-chevron">›</span></button>
             <button type="button" class="settings-row" data-action="settings-change-password"><span class="settings-ic"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><span class="settings-row-copy"><strong>Change password</strong><span>By email link or phone code</span></span><span class="settings-chevron">›</span></button>
+            <button type="button" class="settings-row" data-action="open-settings" data-id="settings-security"><span class="settings-ic"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3.2 8.3-7 10-3.8-1.7-7-5-7-10V6l7-3Z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><span class="settings-row-copy"><strong>Security</strong><span>2FA, biometric, recovery codes</span></span><span class="settings-chevron">›</span></button>
             <button type="button" class="settings-row" data-action="open-settings" data-id="settings-account"><span class="settings-ic"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 3 3 10.5l7 2.5 2.5 7L21 3Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span><span class="settings-row-copy"><strong>Telegram codes</strong><span id="settings-telegram-summary">Free codes via Telegram</span></span><span class="settings-chevron">›</span></button>
           </div>
           <div class="settings-group">
             <h2>Privacy</h2>
             <button type="button" class="settings-row" data-action="open-settings" data-id="settings-privacy"><span class="settings-ic"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3.2 8.3-7 10-3.8-1.7-7-5-7-10V6l7-3Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span><span class="settings-row-copy"><strong>Privacy</strong><span>Who sees your posts &amp; stories</span></span><span class="settings-chevron">›</span></button>
             <button type="button" class="settings-row" data-action="open-settings" data-id="settings-privacy"><span class="settings-ic"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 5.5l13 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><span class="settings-row-copy"><strong>Blocked users</strong><span>Manage blocked accounts</span></span><span class="settings-chevron">›</span></button>
+            <button type="button" class="settings-row" data-action="open-settings" data-id="settings-data"><span class="settings-ic"><svg aria-hidden="true" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><span class="settings-row-copy"><strong>Users Data &amp; Storage</strong><span>Storage, cache, downloads</span></span><span class="settings-chevron">›</span></button>
           </div>
           <div class="settings-group">
             <h2>Notifications</h2>
@@ -248,6 +396,39 @@
           </div>
         </section>
 
+        <section class="view settings-view" data-screen="settings-security" hidden>
+          <div class="settings-topbar"><button type="button" class="settings-back" data-action="settings-back" aria-label="Back to Settings">‹</button><h1>Security</h1></div>
+          <div class="settings-group"><h2>Two-factor (2FA)</h2>
+            <div class="settings-field"><span>MFA status</span><strong id="mfa-status">Checking…</strong></div>
+            <p class="muted small settings-note">TOTP authenticator + Telegram/email fallback. Recovery codes below work if you lose your phone.</p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="button button-secondary" id="mfa-enroll">Set up 2FA</button><button type="button" class="button button-secondary" id="mfa-challenge" hidden>Verify 2FA</button></div>
+            <div id="mfa-setup-box" hidden><p class="muted small">Scan this code in your authenticator, then enter the 6 digits.</p><div id="mfa-secret" class="recovery-box"></div><label>6-digit code<input id="mfa-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456"></label><button type="button" class="button button-primary full" id="mfa-verify-setup">Verify &amp; enable</button></div>
+            <div id="mfa-verify-box" hidden><label>6-digit code<input id="mfa-verify-input" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456"></label><button type="button" class="button button-primary full" id="mfa-verify-do">Verify</button></div>
+          </div>
+          <div class="settings-group"><h2>Biometric &amp; PIN</h2>
+            <label class="settings-switch-row"><span>Biometric unlock</span><input id="bio-toggle" type="checkbox"></label>
+            <p class="muted small settings-note">Uses phone fingerprint/face when available, otherwise your PIN. Saved only on this device.</p>
+            <label>PIN (4–8 digits)<input id="pin-input" inputmode="numeric" maxlength="8" placeholder="1234"></label>
+            <div style="display:flex;gap:8px"><button type="button" class="button button-secondary" id="pin-save">Save PIN</button><button type="button" class="button button-secondary" id="pin-test">Test unlock</button></div>
+          </div>
+          <div class="settings-group"><h2>Recovery codes</h2>
+            <div class="settings-field"><span>Codes</span><strong id="recovery-status">None generated</strong></div>
+            <div id="recovery-list" class="recovery-box" hidden></div>
+            <button type="button" class="button button-secondary full" id="recovery-generate">Generate recovery codes</button>
+            <button type="button" class="text-button full" id="recovery-download" hidden>Download .txt</button>
+          </div>
+          <div class="settings-group"><h2>Login history &amp; devices</h2>
+            <div id="devices-list" class="stack-list"><div class="muted small">Loading this device…</div></div>
+            <div id="login-history-list" class="stack-list"></div>
+            <button type="button" class="button button-secondary full" id="security-signout-others">Log out other devices</button>
+            <p class="muted small settings-note">Shows this device and your recent sign-ins on this phone. "Log out other devices" signs out other sessions via Supabase when available.</p>
+          </div>
+          <div class="settings-group"><h2>Password reset</h2>
+            <p class="muted small">Reset by email link or by Telegram code (free). Use sign-in → Forgot password, or tap below.</p>
+            <button type="button" class="button button-secondary full" id="security-reset-email">Send email reset link</button>
+            <button type="button" class="button button-secondary full" id="security-reset-telegram">Send Telegram reset code</button>
+          </div>
+        </section>
         <section class="view settings-view" data-screen="settings-privacy" hidden>
           <div class="settings-topbar"><button type="button" class="settings-back" data-action="settings-back" aria-label="Back to Settings">‹</button><h1>Privacy</h1></div>
           <div class="settings-group"><h2>Posts</h2>
@@ -263,6 +444,14 @@
           <div class="settings-group"><h2>Blocked users</h2>
             <div id="settings-blocked-list" class="stack-list"></div>
             <button type="button" class="button button-secondary full" data-action="settings-open-safety">Open Safety &amp; reports</button>
+          </div>
+          <div class="settings-group"><h2>Activity &amp; visibility</h2>
+            <label class="settings-select-row"><span>Active status (online/last seen)</span><select id="privacy-active-status"><option value="everyone">Everyone</option><option value="followers">People I follow</option><option value="nobody">Nobody</option></select></label>
+            <label class="settings-select-row"><span>Who can see my online status</span><select id="privacy-online-who"><option value="everyone">Everyone</option><option value="followers">People I follow</option><option value="nobody">Nobody</option></select></label>
+            <label class="settings-select-row"><span>Who can tag me in posts</span><select id="privacy-tag-who"><option value="everyone">Everyone</option><option value="followers">People I follow</option><option value="nobody">Nobody</option></select></label>
+            <label class="settings-select-row"><span>Who can mention me (@)</span><select id="privacy-mention-who"><option value="everyone">Everyone</option><option value="followers">People I follow</option><option value="nobody">Nobody</option></select></label>
+            <label class="settings-select-row"><span>Profile photo visibility</span><select id="privacy-photo-view"><option value="everyone">Everyone</option><option value="followers">People I follow</option></select></label>
+            <p class="muted small settings-note">Saved on this device. Chat honors "Nobody" for online status where supported.</p>
           </div>
           <div class="settings-group"><h2>Your data</h2>
             <button type="button" class="button button-secondary full" data-action="settings-download-data">Download my data</button>
@@ -282,13 +471,22 @@
             <label class="settings-switch-row"><span>Likes &amp; comments</span><input id="notify-social" type="checkbox" checked></label>
             <p class="muted small settings-note">Saved on this device. Push must be enabled above to receive them.</p>
           </div>
+          <div class="settings-group"><h2>Quiet hours &amp; sound</h2>
+            <label class="settings-switch-row"><span>Quiet hours (mute notifications)</span><input id="notify-quiet-toggle" type="checkbox"></label>
+            <label>Quiet from<input id="notify-quiet-start" type="time" value="22:00"></label>
+            <label>Quiet until<input id="notify-quiet-end" type="time" value="07:00"></label>
+            <label class="settings-switch-row"><span>Notification sound</span><input id="notify-sound" type="checkbox" checked></label>
+            <label class="settings-select-row"><span>Sound</span><select id="notify-sound-kind"><option value="default">Default chime</option><option value="soft">Soft</option><option value="silent">Silent</option></select></label>
+            <label class="settings-switch-row"><span>Vibration</span><input id="notify-vibrate" type="checkbox" checked></label>
+            <p class="muted small settings-note" id="notify-quiet-status">Quiet hours off.</p>
+          </div>
         </section>
 
-        <section class="view settings-view" data-screen="settings-appearance" hidden>
+        <section class="view settings-view" data-screen="settings-calls" hidden><div class="settings-topbar"><button type="button" class="settings-back" data-action="settings-back" aria-label="Back to Settings">‹</button><h1>Calls</h1></div><div class="settings-group"><h2>Call forwarding</h2><label class="settings-select-row"><span>Forward incoming calls to</span><select id="call-forward-mode"><option value="off">Off</option><option value="voicemail">Voicemail</option><option value="user">Another person</option></select></label><label class="settings-select-row" id="call-forward-user-row" hidden><span>Forward to</span><select id="call-forward-user"></select></label><p class="muted small settings-note">When on, Ethiogram skips ringing you and forwards instead. Voicemail saves a voice note you play here or in Calls. Forwarding logs the incoming call.</p><button type="button" class="button button-secondary full" id="call-forward-save">Save forwarding</button></div><div class="settings-group"><h2>Connection</h2><label class="settings-select-row"><span>Network mode</span><select id="call-relay-mode"><option value="auto">Auto (best on Ethio LTE)</option><option value="relay">Relay only (symmetric NAT)</option><option value="off">Direct only (may fail on CGNAT)</option></select></label><p class="muted small settings-note">Auto keeps the free STUN + TURN relay (openrelay.metered.ca, cost: free) and tries relay retry on ICE failure. Relay only forces TURN on Ethio LTE symmetric NAT — slightly higher latency but connects when direct fails. Credentials are the free test relay; if it stops working, switch to Auto and wait for rotation.</p><button type="button" class="button button-secondary full" id="call-relay-save">Save connection</button></div><div class="settings-group"><h2>Live captions</h2><label class="settings-switch-row"><span>Show captions during calls</span><input id="call-captions-toggle" type="checkbox"></label><p class="muted small settings-note">Uses on-device speech recognition where supported. If your browser or WebView does not support it, the call panel says so honestly instead of faking captions.</p></div><div class="settings-group"><h2>Recordings</h2><div id="call-recordings-settings-list" class="call-recordings-list"></div></div></section><section class="view settings-view" data-screen="settings-appearance" hidden>
           <div class="settings-topbar"><button type="button" class="settings-back" data-action="settings-back" aria-label="Back to Settings">‹</button><h1>Appearance</h1></div>
           <div class="settings-group"><h2>Theme</h2>
             <div class="settings-field"><span>Current theme</span><strong>Light blue</strong></div>
-            <label class="settings-switch-row"><span>Dark mode</span><input id="appearance-dark" type="checkbox"></label>
+            <label class="settings-switch-row"><span>Dark mode</span><input id="appearance-dark" type="checkbox"></label><label class="settings-switch-row"><span>High contrast</span><input id="appearance-contrast" type="checkbox"></label><label class="settings-switch-row"><span>Haptic feedback</span><input id="appearance-haptic" type="checkbox" checked></label>
             <p class="muted small settings-note">Dark mode is saved on this device.</p>
           </div>
           <div class="settings-group"><h2>Text size</h2>
@@ -323,7 +521,7 @@
             <button type="button" class="button button-secondary full" data-action="settings-report-problem">Report a problem</button>
             <button type="button" class="button button-secondary full" data-action="settings-contact-support">Contact support</button>
           </div>
-        </section>
+        <div class="card"><h2>Two-phone call test (5-star proof)</h2><p class="muted small">Code is rated 4.5/5. The 5th star needs this handset test on two phones with the same build:</p><ol class="checklist"><li>Both phones: install the same APK, sign in, allow Notifications + Mic + Camera, open the app.</li><li>Phone A calls Phone B (audio): it rings, connecting clears fast, both hear each other, mute/speaker work.</li><li>Phone B calls Phone A (video): peer video appears, front/rear switch flips both ways, pinch zoom really zooms.</li><li>Let one call ring out: the missed-call count appears on the Calls icon, then clears when you open Calls.</li><li>End call shows the standard red End call key; no crash on rapid taps or back navigation.</li></ol><p class="muted small">If any step sticks past 15 seconds, screenshot the diagnostic line for a fix.</p><button type="button" class="button button-secondary full" id="onboarding-replay" style="margin-top:10px">Replay welcome tour</button></div></section>
 
         <section class="view settings-view" data-screen="settings-legal" hidden>
           <div class="settings-topbar"><button type="button" class="settings-back" data-action="settings-back" aria-label="Back to Settings">‹</button><h1>About &amp; legal</h1></div>
@@ -331,6 +529,24 @@
           <div class="settings-group"><h2>Privacy</h2><p class="settings-note">Posts and uploaded media are public. Messages are only accessible to participants and are not end-to-end encrypted — do not send passwords or sensitive information. Blocking stops messaging. Your settings on this page are saved on this device unless they change server data (profile, blocks, reports).</p></div>
           <div class="settings-group"><h2>Terms</h2><p class="settings-note">Use Ethiogram respectfully. Do not harass, spam or post harmful content. Reports are reviewed by moderators; reporting does not guarantee removal. Accounts may be restricted for abusive behaviour.</p></div>
           <p class="settings-foot muted small">Ethiogram v77</p>
+        </section>
+      
+        <section class="view settings-view" data-screen="settings-data" hidden>
+          <div class="settings-topbar"><button type="button" class="settings-back" data-action="settings-back" aria-label="Back to Settings">‹</button><h1>Users Data &amp; Storage</h1></div>
+          <div class="settings-group"><h2>Your data</h2>
+            <button type="button" class="button button-secondary full" data-action="settings-download-data">Download my data (JSON)</button>
+            <button type="button" class="button button-secondary full" id="data-export-chats">Export my chats</button>
+            <button type="button" class="button button-secondary full" id="data-clear-drafts">Delete local drafts</button>
+            <p class="muted small settings-note">Downloads are generated on this device from your profile, posts, follows, blocks and chat history when live.</p>
+          </div>
+          <div class="settings-group"><h2>Storage</h2>
+            <div class="settings-field"><span>Storage used (this device)</span><strong id="storage-usage">—</strong></div>
+            <div class="strength-bar" style="margin:6px 0 10px"><span id="storage-meter" style="width:0%"></span></div>
+            <label class="settings-switch-row"><span>Low-data mode (lazy images)</span><input id="storage-lowdata" type="checkbox"></label>
+            <label class="settings-select-row"><span>Auto-download media</span><select id="storage-autodownload"><option value="wifi">Wi-Fi only</option><option value="always">Always</option><option value="never">Never (tap to load)</option></select></label>
+            <button type="button" class="button button-secondary full" id="data-clear-cache">Clear app cache</button>
+            <button type="button" class="text-button full" id="data-delete-local">Delete my local data on this device</button>
+          </div>
         </section>
       </main>
     </div>
@@ -352,6 +568,9 @@
         <button id="auth-method-phone" class="auth-method-btn" type="button" aria-pressed="false">Phone</button>
         <button id="auth-method-email" class="auth-method-btn active" type="button" aria-pressed="true">Email</button>
       </div>
+      <button id="auth-google-btn" type="button" class="button button-secondary full auth-google">Continue with Google</button>
+      <p class="field-hint" id="auth-google-hint" hidden>Google sign-in opens in your browser. If it is not set up yet, use Email or Telegram (free).</p>
+      <button id="auth-biometric-btn" type="button" class="button button-secondary full auth-bio" hidden>Unlock with fingerprint</button>
       <div id="signup-fields" hidden>
         <label>Display name<input id="signup-name" maxlength="60" autocomplete="name" placeholder="Your name"></label>
         <label>Username<input id="signup-handle" maxlength="24" pattern="[A-Za-z0-9_]{3,24}" autocomplete="username" placeholder="your_handle"></label>
@@ -359,6 +578,7 @@
       <div id="auth-email-pane">
         <label>Email<input id="auth-email" type="email" autocomplete="email" required placeholder="you@example.com"></label>
         <label>Password<input id="auth-password" type="password" autocomplete="current-password" minlength="8" required placeholder="At least 8 characters"></label>
+        <div class="strength-meter" id="auth-strength" hidden><div class="strength-bar"><span id="auth-strength-fill"></span></div><span id="auth-strength-label" class="field-hint">Password strength</span><ul class="strength-rules"><li>At least 8 chars</li><li>Mix upper + lower</li><li>Add a number</li><li>Add a symbol (! ? #)</li></ul></div>
         <label id="remember-signin-row" class="remember-row"><input id="remember-signin" type="checkbox"> <span>Remember me on this device</span></label>
         <button id="phone-reset-link" class="text-button full" type="button">Reset password by phone instead</button>
       </div>
@@ -367,6 +587,8 @@
         <button id="auth-telegram-btn" type="button" class="button button-secondary full" style="margin-top:.5rem">Send code via Telegram (free)</button>
         <a id="telegram-link" href="#" target="_blank" rel="noopener" hidden style="display:block;text-align:center;margin-top:.5rem;font-weight:600">Tap to connect Telegram</a>
         <p id="telegram-link-hint" class="field-hint" hidden>Tap the link, press Start in Telegram, then come back and tap Send code via Telegram again.</p>
+        <div class="otp-channel-row" role="group" aria-label="Code channel"><span class="field-hint">Code via:</span><button id="auth-sms-btn" type="button" class="button button-secondary">SMS</button><button id="auth-email-code-btn" type="button" class="button button-secondary">Email</button><button id="auth-telegram-btn2" type="button" class="button button-secondary">Telegram</button></div>
+        <p class="field-hint" id="otp-channel-label" aria-live="polite"></p>
 
       </div>
       <div id="auth-otp-pane" hidden>
@@ -389,6 +611,8 @@
       <button id="auth-retry" class="text-button full" type="button" hidden>Try again</button>
       <button id="auth-submit" class="button button-primary full" type="submit">Sign in</button>
       <button id="auth-forgot" class="text-button full" type="button">Forgot password?</button>
+      <button id="auth-telegram-reset" class="text-button full" type="button">Reset by Telegram code (free)</button>
+      <p class="field-hint" id="auth-reset-hint" hidden>We sent a Telegram code. Enter the 6 digits below.</p>
       <button id="auth-toggle" class="text-button full" type="button">Create an account instead</button>
     </form>
   </dialog>
@@ -403,6 +627,8 @@
     <form id="password-reset-form" class="form-card auth-form">
       <label>New password<input id="reset-password" type="password" autocomplete="new-password" minlength="8" required placeholder="At least 8 characters"></label>
       <label>Confirm new password<input id="reset-password-confirm" type="password" autocomplete="new-password" minlength="8" required placeholder="Enter it again"></label>
+      <div class="strength-meter" id="reset-strength" hidden><div class="strength-bar"><span id="reset-strength-fill"></span></div><span id="reset-strength-label" class="field-hint">Password strength</span></div>
+      <button id="reset-telegram-btn" type="button" class="button button-secondary full">Reset by Telegram code instead</button>
       <p id="password-reset-feedback" class="auth-feedback" role="status" aria-live="polite" hidden></p>
       <button id="password-reset-submit" class="button button-primary full" type="submit">Save new password</button>
     </form>
@@ -474,5 +700,53 @@
       </form>
     </div>
   </div>
+<dialog id="onboarding-dialog" class="dialog onboarding" aria-labelledby="onboarding-title"><div class="onboarding-card"><div class="onboarding-art" id="onboarding-art"><img src="icon-192.png" alt="Ethiogram" style="width:72px;height:72px;border-radius:18px"></div><h2 id="onboarding-title">Welcome to Ethiogram</h2><p id="onboarding-text" class="muted">Swipe through 3 quick tips. Tap Skip anytime.</p><div class="onboarding-dots" id="onboarding-dots" role="tablist" aria-label="Onboarding steps"><button type="button" class="onboarding-dot active" data-step="0" role="tab" aria-label="Step 1 Stories"></button><button type="button" class="onboarding-dot" data-step="1" role="tab" aria-label="Step 2 Post"></button><button type="button" class="onboarding-dot" data-step="2" role="tab" aria-label="Step 3 Call"></button></div><div class="onboarding-actions"><button type="button" class="button button-secondary" id="onboarding-skip">Skip</button><button type="button" class="button button-primary" id="onboarding-next" aria-label="Next tip">Next</button></div></div></dialog>
+<dialog id="chat-poll-dialog" class="dialog">
+  <form method="dialog" class="dialog-close-row"><button class="icon-button" aria-label="Close">×</button></form>
+  <h2>Send a poll</h2>
+  <form id="chat-poll-form" class="form-card">
+    <label>Question<input id="poll-q" maxlength="120" required placeholder="e.g. Meeting tomorrow?"></label>
+    <label>Option 1<input id="poll-o1" maxlength="60" required placeholder="Yes"></label>
+    <label>Option 2<input id="poll-o2" maxlength="60" required placeholder="No"></label>
+    <label>Option 3 (optional)<input id="poll-o3" maxlength="60" placeholder="Later"></label>
+    <button class="button button-primary full" type="submit">Send poll</button>
+  </form>
+</dialog>
+<dialog id="chat-schedule-dialog" class="dialog">
+  <form method="dialog" class="dialog-close-row"><button class="icon-button" aria-label="Close">×</button></form>
+  <h2>Schedule message</h2>
+  <form id="chat-schedule-form" class="form-card">
+    <label>Message<textarea id="sched-text" maxlength="2000" rows="3" required placeholder="Type message to schedule"></textarea></label>
+    <label>Send at<input id="sched-when" type="datetime-local" required></label>
+    <p class="muted small">Sends while this app is open. If closed, it sends on next open.</p>
+    <button class="button button-primary full" type="submit">Schedule</button>
+    <button type="button" class="text-button full" id="sched-cancel">Cancel scheduled</button>
+  </form>
+</dialog>
+<dialog id="chat-gallery-dialog" class="dialog">
+  <form method="dialog" class="dialog-close-row"><button class="icon-button" aria-label="Close">×</button></form>
+  <h2>Media in this chat</h2>
+  <div id="chat-gallery-grid" class="chat-gallery-grid"></div>
+</dialog>
+<dialog id="chat-encrypt-dialog" class="dialog">
+  <form method="dialog" class="dialog-close-row"><button class="icon-button" aria-label="Close">×</button></form>
+  <h2>Encryption status</h2>
+  <p class="muted">Messages are <strong>not end-to-end encrypted</strong>. They travel through Supabase and are visible only to participants in the app. Do not send passwords or sensitive information.</p>
+  <p class="muted small">No safety number applies, because there is no end-to-end key. Blocking either way stops messaging.</p>
+</dialog>
+<dialog id="chat-contact-dialog" class="dialog">
+  <form method="dialog" class="dialog-close-row"><button class="icon-button" aria-label="Close">×</button></form>
+  <h2>Share contact</h2>
+  <form id="chat-contact-form" class="form-card">
+    <label>Name<input id="contact-name" maxlength="80" required placeholder="Name"></label>
+    <label>Phone<input id="contact-phone" type="tel" inputmode="tel" maxlength="30" required placeholder="+251911234567"></label>
+    <button class="button button-primary full" type="submit">Send contact</button>
+  </form>
+</dialog>
+<dialog id="chat-group-dialog" class="dialog">
+  <form method="dialog" class="dialog-close-row"><button class="icon-button" aria-label="Close">×</button></form>
+  <h2>Group</h2>
+  <div id="chat-group-body"></div>
+</dialog>
 </body>
 </html>

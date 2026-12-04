@@ -1,0 +1,13 @@
+-- Ethiogram v77 auth batch (owner: optional — Supabase MFA is built-in, no table required)
+-- Safe to review; no destructive changes. Recovery codes are device-local by design.
+-- If you want server backup, uncomment:
+-- create table if not exists public.auth_recovery_hashes (
+--   user_id uuid primary key references public.profiles(id) on delete cascade,
+--   hash text not null,
+--   created_at timestamptz not null default now()
+-- );
+-- alter table public.auth_recovery_hashes enable row level security;
+-- drop policy if exists "v77_recovery_own" on public.auth_recovery_hashes;
+-- create policy "v77_recovery_own" on public.auth_recovery_hashes for all to authenticated using (auth.uid()=user_id) with check (auth.uid()=user_id);
+-- 2FA: enable TOTP in Supabase Dashboard → Authentication → MFA. No SQL needed.
+-- Google sign-in: enable Google provider in Dashboard → Authentication → Providers.

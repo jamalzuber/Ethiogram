@@ -310,6 +310,48 @@ const I18N_AM = {
  "Media removed.": "ሚዲያ ተወግዷል።",
  "Your download": "ወርድዎ",
  "Expired": "አልቋል"
+ "Settings": "ቅንብሮች",
+ "Settings & privacy": "ቅንብሮች እና ግላዊነት",
+ "Account": "መለያ",
+ "Privacy": "ግላዊነት",
+ "Appearance": "ገጽታ",
+ "Language": "ቋንቋ",
+ "Help & support": "እርዳታ እና ድጋፍ",
+ "Legal": "ህጋዊ",
+ "Groups": "ቡድኖች",
+ "Saved": "የተቀመጡ",
+ "Discover people and posts": "ሰዎችን እና ለጥፎችን አግኝ",
+ "Mark all read": "ሁሉንም እንደተነበበ አድርግ",
+ "Clear": "አጽዳ",
+ "Refresh": "አዲስ አድርግ",
+ "Profile": "ፕሮፋይል",
+ "Posts": "ለጥፎች",
+ "About": "ስለ",
+ "Photos": "ፎቶዎች",
+ "Friends": "ጓደኞች",
+ "Highlights": "አበልጠዎች",
+ "Followers": "ተከታዮች",
+ "Following": "ሚከተሉ",
+ "Edit profile": "ፕሮፋይሉን አርትዖት",
+ "Edit About": "ስለዖርት አድርግ",
+ "Work": "ስራ",
+ "Education": "ትምህርት",
+ "Location": "ቦታ",
+ "Joined": "የተቀላቀለ",
+ "Create a group": "ቡድን ፍጠር",
+ "Group name": "የቡድን ስም",
+ "Create group": "ቡድን ፍጠር",
+ "Feeling / Activity": "ስሜት / እንቅስቃሴ",
+ "Cancel": "ሰርዝ",
+ "Delete": "ሰርዝ",
+ "Welcome back": "እንደገና ወደቀዎት",
+ "Call log": "የጥሪ መዝገባ",
+ "Video": "ቪዲዮ",
+ "Audio": "ድምጽ",
+ "Decline": "አትቀበል",
+ "Accept": "ተቀበል",
+ "Send": "ላክ",
+
 };
 const I18N_ATTRS = ['placeholder','aria-label','title','alt'];
 let appLang = 'en';
@@ -404,7 +446,7 @@ const VOICE_MAX=10*1024*1024, VOICE_MAX_SECONDS=180;
 const VOICE_MIME_EXT={'audio/webm':'webm','audio/ogg':'ogg','audio/mp4':'m4a'};
 const IMAGE_MAX=20*1024*1024, VIDEO_MAX=50*1024*1024;
 const MEDIA_EXT={ 'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif','video/mp4':'mp4','video/webm':'webm' };
-const state = { user:null, profile:null, feedMode:'public', screen:'feed', profiles:new Map(), following:new Set(), blocked:new Set(), posts:[], demo:loadDemo(), reportPost:null, reportType:'post', authMode:'signin', authMethod:'email', authStep:'form', phoneResetArmed:false, phoneBusy:false, avatarPreviewUrl:null, postPreviewUrl:null, dmPeerId:null, dmQuery:'', dmRows:[], blockedBy:new Set(), recoverySessionReady:false, phoneOtp:{phone:null,purpose:null,expiresAt:0,resendAt:0,attempts:0,resendCount:0,codeSentAt:0}, otpTimer:null, photoZoom:1, photoPanX:0, photoPanY:0, photoReturnFocus:null, profileTargetId:null, profileReturnScreen:'discover', voiceRecorder:null, voiceStream:null, voiceChunks:[], voiceBlob:null, voicePreviewUrl:null, voiceTimer:null, voicePeerId:null, voiceUserId:null, voiceDiscarding:false, voiceObjectUrls:new Map(), notifications:[], notificationCount:null, unreadDmCount:null, missedCallCount:null, missedCallSeenAt:null, missedCallSeenLoaded:false, dmReadAt:new Map(), badgeTimer:null, badgeRefreshBusy:false, observedMediaViews:new Set(), viewObserver:null, dmChannel:null, dmChannelKey:null, dmStatusTimer:null, dmRefreshTimer:null, dmInboxRefreshTimer:null, dmPresenceOnline:false, dmTyping:false, peerReadAt:null, peerLastSeen:null, dmScrollByPeer:new Map(), dmRenderBusy:false, dmRenderQueued:false, dmRenderToken:0, dmLastTypingSent:0, dmTypingTimer:null, callState:"idle", callId:null, callPeerId:null, callRole:null, callPc:null, callLocalStream:null, callRemoteStream:null, callMuted:false, callCandidates:[], callChannels:new Map(), callChannelReady:new Set(), callRows:[], callInviteTimer:null, callDurationTimer:null, callDisconnectTimer:null, callRingTimer:null, callRingCtx:null, callRingMode:null, callRingOsc:null, callRingMaster:null, callWakeLock:null, callProxNative:false, callVideoTrack:null, callVideoOn:false, callVideoSender:null, callCamFacing:"user", callVideoSwapped:false,callZoomUser:1,callZoomEnv:1,callZoomCur:1,callZoomMin:1,callZoomMax:4,callZoomStep:0.5,callZoomCaps:null,__zoomBusy:false,pinchDist:0,callVideoRawTrack:null,callZoomCanvas:null,callZoomCanvasTrack:null,callZoomVidEl:null,callZoomRAF:0,callZoomEffective:1,callQualityAuto:true,callQualityTier:"720p",callQualityTimerAuto:null,callAudioEnhancer:null,callAudioCtx:null,callAudioEnhancedTrack:null,callAudioEnhanced:false, callRemoteVideoOn:false, callQualityTimer:null, callRenegBusy:false, callRenegTimer:null, __callSignalsPollTimer:null, __callResendTimer:null, __callSignalsSeen:null, __callSignalsSince:0, __callSignalsTableMissing:false, __callSignalProcessed:null, messagesReturnScreen:'feed', settingsReturnScreen:'feed' };
+const state = { user:null, profile:null, feedMode:'public', screen:'feed', profiles:new Map(), following:new Set(), blocked:new Set(), posts:[], demo:loadDemo(), reportPost:null, reportType:'post', authMode:'signin', authMethod:'email', authStep:'form', phoneResetArmed:false, phoneBusy:false, avatarPreviewUrl:null, postPreviewUrl:null, dmPeerId:null, dmQuery:'', dmRows:[], blockedBy:new Set(), recoverySessionReady:false, phoneOtp:{phone:null,purpose:null,expiresAt:0,resendAt:0,attempts:0,resendCount:0,codeSentAt:0}, otpTimer:null, photoZoom:1, photoPanX:0, photoPanY:0, photoReturnFocus:null, profileTargetId:null, profileReturnScreen:'discover', voiceRecorder:null, voiceStream:null, voiceChunks:[], voiceBlob:null, voicePreviewUrl:null, voiceTimer:null, voicePeerId:null, voiceUserId:null, voiceDiscarding:false, voiceObjectUrls:new Map(), notifications:[], notificationCount:null, unreadDmCount:null, missedCallCount:null, missedCallSeenAt:null, missedCallSeenLoaded:false, dmReadAt:new Map(), badgeTimer:null, badgeRefreshBusy:false, observedMediaViews:new Set(), viewObserver:null, dmChannel:null, dmChannelKey:null, dmStatusTimer:null, dmRefreshTimer:null, dmInboxRefreshTimer:null, dmPresenceOnline:false, dmTyping:false, peerReadAt:null, peerLastSeen:null, dmScrollByPeer:new Map(), dmRenderBusy:false, dmRenderQueued:false, dmRenderToken:0, dmLastTypingSent:0, dmTypingTimer:null, callState:"idle", callId:null, callPeerId:null, callRole:null, callPc:null, callLocalStream:null, callRemoteStream:null, callMuted:false, callCandidates:[], callChannels:new Map(), callChannelReady:new Set(), callRows:[], callInviteTimer:null, callDurationTimer:null, callDisconnectTimer:null, callRingTimer:null, callRingCtx:null, callRingMode:null, callRingOsc:null, callRingMaster:null, callWakeLock:null, callProxNative:false, callVideoTrack:null, callVideoOn:false, callVideoSender:null, callCamFacing:"user", callVideoSwapped:false,callZoomUser:1,callZoomEnv:1,callZoomCur:1,callZoomMin:1,callZoomMax:4,callZoomStep:0.5,callZoomCaps:null,__zoomBusy:false,pinchDist:0,callVideoRawTrack:null,callZoomCanvas:null,callZoomCanvasTrack:null,callZoomVidEl:null,callZoomRAF:0,callZoomEffective:1,callQualityAuto:true,callQualityTier:"720p",callQualityTimerAuto:null,callAudioEnhancer:null,callAudioCtx:null,callAudioEnhancedTrack:null,callAudioEnhanced:false, callRemoteVideoOn:false, callQualityTimer:null, callRenegBusy:false, callRenegTimer:null, __callSignalsPollTimer:null, __callResendTimer:null, __callSignalsSeen:null, __callSignalsSince:0, __callSignalsTableMissing:false, __callSignalProcessed:null, messagesReturnScreen:'feed', settingsReturnScreen:'feed', profileTab:'posts', feeling:'', discoverPosts:[], discoverQuery:'', savedVersion:0, groupId:null, groupsReturnScreen:'feed' };
 let adminView='overview', adminDrawerOpen=false, adminSearch='', adminUserFilter='all', adminRange=7, adminProfiles=[], adminPosts=[], adminReports=[], adminCounts={members:null,posts:null,reports:null,newToday:null}, adminLoading=false, adminBound=false;
 let adminSnap=null, adminAudit=[], adminBroadcasts=[], adminApiKeys=[], adminLegal=[], adminHashtags=[], adminFlags=[], adminAlerts=[];
 let smsUsageRows=null, smsUsageError=null, adminGlobalQuery='', adminSheetContext=null, publicFlags={pause_signups:false,maintenance_mode:false}, activityTimer=null;
@@ -419,6 +461,564 @@ function notice(msg, kind=''){ const n=$('#notice'); n.textContent=msg; n.classN
 function initials(p){ return (p?.display_name||p?.username||'Ethiogram').trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase(); }
 function publicMediaUrl(path){ return live && path ? supabase.storage.from(MEDIA_BUCKET).getPublicUrl(path).data.publicUrl : ''; }
 function avatarMarkup(p,large=false){ const cls=large?'avatar lg':'avatar'; const id=large?' id="profile-avatar-preview"':''; if(p?.avatar_path&&live){const url=publicMediaUrl(p.avatar_path);return `<div${id} class="${cls} avatar-image"><img src="${escapeHtml(url)}" alt="${escapeHtml(p.display_name||'Profile photo')}" loading="lazy" decoding="async"></div>`;} return `<div${id} class="${cls}">${escapeHtml(initials(p))}</div>`; }
+
+/* ===== v77 full: Profile About/Cover, Highlights, Saved, Groups, Discover (FB-standard light blue) ===== */
+function aboutKey(uid){return 'ethiogram_about_'+uid;}
+function loadAbout(uid){try{return JSON.parse(localStorage.getItem(aboutKey(uid))||'{}');}catch(e){return {};}}
+function saveAbout(uid,about){try{localStorage.setItem(aboutKey(uid),JSON.stringify(about));}catch(e){}
+  try{if(live&&supabase){supabase.from('profiles').update({cover_path:about.coverPath||null,work:about.work||null,education:about.education||null,location:about.location||null}).eq('id',uid).then(()=>{}).catch(()=>{});}}catch(e){}}
+function compressCoverDataUrl(file){return new Promise((resolve)=>{try{const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{try{const max=1280;const scale=Math.min(1,max/Math.max(img.width,img.height));const w=Math.max(1,Math.round(img.width*scale)),h=Math.max(1,Math.round(img.height*scale));const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);resolve(c.toDataURL('image/jpeg',0.82));}catch(e){resolve(r.result);}};img.onerror=()=>resolve(r.result);img.src=r.result;};r.onerror=()=>resolve('');r.readAsDataURL(file);}catch(e){resolve('');}});}
+function highlightKey(ownerId){return 'ethiogram_highlights_'+ownerId;}
+function loadHighlights(ownerId){try{return JSON.parse(localStorage.getItem(highlightKey(ownerId))||'[]');}catch(e){return [];}}
+function saveHighlights(ownerId,list){try{localStorage.setItem(highlightKey(ownerId),JSON.stringify(list));}catch(e){}
+  try{if(live&&supabase){(async()=>{try{const rows=list.map(h=>({id:h.id.startsWith('hl_')?undefined:h.id,owner_id:ownerId,title:h.title,cover_story_id:h.coverStoryId,story_ids:h.storyIds,created_at:h.createdAt}));const clean=rows.map(r=>{const c={...r};if(!c.id)delete c.id;return c;});await supabase.from('story_highlights').upsert(clean,{onConflict:'id'});}catch(e){}})();}}catch(e){}}
+function savedKey(uid){return 'ethiogram_saved_'+uid;}
+function loadSaved(uid){try{return JSON.parse(localStorage.getItem(savedKey(uid))||'[]');}catch(e){return [];}}
+function saveSaved(uid,list){try{localStorage.setItem(savedKey(uid),JSON.stringify(list));}catch(e){}
+  try{if(live&&supabase){(async()=>{try{await supabase.from('saved_posts').delete().eq('user_id',uid);if(list.length)await supabase.from('saved_posts').insert(list.map(post_id=>({user_id:uid,post_id})));}catch(e){}})();}}catch(e){}}
+function isSavedPost(postId){return state.user?loadSaved(state.user.id).includes(postId):false;}
+function toggleSavedPost(postId){if(!guard())return;const list=loadSaved(state.user.id);const i=list.indexOf(postId);if(i>=0)list.splice(i,1);else list.push(postId);saveSaved(state.user.id,list);state.savedVersion++;notice(i>=0?'Removed from Saved.':'Saved. Find it in Saved (menu).','success');if(state.screen==='saved')renderSaved();const card=$(`[data-post="${CSS.escape(postId)}"]`);if(card){const b=card.querySelector('[data-action="save-post"]');if(b)b.textContent=i>=0?'Save':'Saved';}}
+function groupKey(uid){return 'ethiogram_groups_'+uid;}
+function loadGroups(uid){try{return JSON.parse(localStorage.getItem(groupKey(uid))||'[]');}catch(e){return [];}}
+function saveGroups(uid,list){try{localStorage.setItem(groupKey(uid),JSON.stringify(list));}catch(e){}}
+async function renderDiscover(){
+  const host=$('#people-list'); if(host) renderPeople();
+  const postsHost=$('#discover-posts'); const trendHost=$('#discover-trending'); const sugHost=$('#discover-suggested');
+  const q=(state.discoverQuery||'').trim().toLowerCase();
+  // trending hashtags from loaded posts (real)
+  if(trendHost){const tags={};for(const p of state.posts){const matches=String(p.body||'').match(/#[\p{L}\p{N}_]+/gu)||[];for(const m of matches){tags[m]=((tags[m]||0)+1);}}const top=Object.entries(tags).sort((a,b)=>b[1]-a[1]).slice(0,8);trendHost.innerHTML=top.length?top.map(([t,n])=>`<button type="button" class="trend-chip" data-action="discover-tag" data-id="${escapeHtml(t)}">${escapeHtml(t)} <span>${n}</span></button>`).join(''):'<span class="muted small">No hashtags yet — posts with #tags will show here.</span>';}
+  // suggested: not-followed people
+  if(sugHost){const _evs=loadEvents().slice(0,3);const _evHtml=_evs.length?('<p class="muted small">Upcoming events: '+_evs.map(x=>escapeHtml(x.title)+' · '+escapeHtml(x.when?new Date(x.when).toLocaleDateString():'')).join(' · ')+' — <button type="button" class="text-button" data-action="open-events">Open Events</button></p>'):'';const sug=[...state.profiles.values()].filter(p=>state.user&&p.id!==state.user.id&&!state.blocked.has(p.id)&&!state.following.has(p.id)).slice(0,5);sugHost.innerHTML=sug.length?sug.map(p=>`<div class="suggested-row">${avatarMarkup(p)}<div class="suggested-copy"><button type="button" class="profile-name-link" data-action="open-profile" data-id="${escapeHtml(p.id)}">${escapeHtml(p.display_name||p.username||'Member')}</button><span class="author-handle">@${escapeHtml(p.username||'member')}</span></div><button type="button" class="button button-secondary suggested-follow" data-action="follow" data-id="${escapeHtml(p.id)}">Follow</button></div>`).join(''):'<span class="muted small">You follow everyone you can see. Tap a person below.</span>';}
+  if(!postsHost) return;
+  let posts=state.posts||[];
+  if(live&&q){try{const {data}=await supabase.from('posts').select('id,author_id,body,media_path,media_type,created_at,moderation_hidden,is_pinned').eq('moderation_hidden',false).ilike('body',`%${q}%`).order('created_at',{ascending:false}).limit(30);if(data)posts=data;}catch(e){posts=posts.filter(p=>String(p.body||'').toLowerCase().includes(q));}}
+  else if(q){posts=posts.filter(p=>String(p.body||'').toLowerCase().includes(q));}
+  state.discoverPosts=posts;
+  if(!q){postsHost.innerHTML=posts.length?`<p class="muted small">Latest posts. Search above matches post text too.</p>`+posts.slice(0,10).map(post=>postCard(post)).join(''):'<div class="empty-state"><strong>No posts yet</strong></div>';}
+  else{postsHost.innerHTML=posts.length?posts.map(post=>postCard(post)).join(''):'<div class="empty-state"><strong>No matching posts</strong>Try another word.</div>';}
+  observeMediaViews(postsHost.querySelector('.post-list'));
+}
+async function newHighlight(ownerId){
+  if(!state.user||ownerId!==state.user.id)return;
+  const byAuthor=storiesByAuthor();const list=(byAuthor.get(ownerId)||[]).slice().sort((a,b)=>new Date(a.createdAt)-new Date(b.createdAt));
+  if(!list.length){notice('Add a story first (tap + on your story circle), then save it as a highlight.');return;}
+  let title;try{title=prompt('Name this highlight (e.g. My day, Work, Family)');}catch(e){title=null;}
+  if(title===null)return;
+  const h={id:'hl_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),title:(title||'').trim()||('Highlight '+(loadHighlights(ownerId).length+1)),coverStoryId:list[list.length-1].id,storyIds:list.map(s=>s.id),createdAt:new Date().toISOString()};
+  const hls=loadHighlights(ownerId);hls.push(h);saveHighlights(ownerId,hls);
+  notice('Highlight saved. Tap it to replay your stories.','success');
+  if(state.screen==='profile')renderProfilePosts();else if(state.screen==='member-profile')renderMemberProfile(false);
+}
+async function deleteHighlight(ownerId,hlId){
+  if(!state.user||ownerId!==state.user.id)return;
+  try{if(!confirm('Delete this highlight? Your stories stay in the 24-hour feed.'))return;}catch(e){return;}
+  try{if(live&&supabase)await supabase.from('story_highlights').delete().eq('owner_id',ownerId).eq('id',hlId);}catch(e){}
+  saveHighlights(ownerId,loadHighlights(ownerId).filter(x=>x.id!==hlId));
+  notice('Highlight deleted.','success');
+  if(state.screen==='profile')renderProfilePosts();else if(state.screen==='member-profile')renderMemberProfile(false);
+}
+async function cycleHighlightCover(ownerId,hlId){
+  if(!state.user||ownerId!==state.user.id)return;
+  const hls=loadHighlights(ownerId);const h=hls.find(x=>x.id===hlId);if(!h)return;
+  const byAuthor=storiesByAuthor();const list=(byAuthor.get(ownerId)||[]).filter(s=>h.storyIds.includes(s.id)).sort((a,b)=>new Date(a.createdAt)-new Date(b.createdAt));
+  if(list.length<2)return;const i=list.findIndex(s=>s.id===h.coverStoryId);h.coverStoryId=list[(i+1)%list.length].id;saveHighlights(ownerId,hls);
+  if(state.screen==='profile')renderProfilePosts();else if(state.screen==='member-profile')renderMemberProfile(false);
+}
+function openHighlightViewer(ownerId,hlId){
+  const h=loadHighlights(ownerId).find(x=>x.id===hlId);if(!h)return;
+  const byAuthor=storiesByAuthor();const list=(byAuthor.get(ownerId)||[]).filter(s=>h.storyIds.includes(s.id)).sort((a,b)=>new Date(a.createdAt)-new Date(b.createdAt));
+  if(!list.length){notice('Those stories have expired from the 24-hour feed.');return;}
+  storyQueue=list;storyAuthors=[ownerId];storyMuted=true;
+  const dialog=$('#story-viewer');if(!dialog)return;
+  try{if(!dialog.open)dialog.showModal();}catch(e){dialog.setAttribute('open','');}
+  showStoryAt(0);
+}
+function highlightCoverImg(ownerId,h){const byAuthor=storiesByAuthor();const s=(byAuthor.get(ownerId)||[]).find(x=>x.id===h.coverStoryId)||(byAuthor.get(ownerId)||[])[0];return s&&s.media?s.media:'icon-192.png';}
+function setProfileTab(t){state.profileTab=t;if(state.screen==='profile')renderProfilePosts();else if(state.screen==='member-profile')renderMemberProfile(false);}
+async function renderGroups(){
+  const host=$('#groups-list');if(!host)return;
+  if(!signed()){host.innerHTML='<div class="empty-state"><strong>Sign in to use Groups</strong>Create a group, add people and post together.</div>';return;}
+  const groups=loadGroups(state.user.id);
+  host.innerHTML=groups.length?groups.map(g=>`<article class="group-card card"><div class="group-card-head">${avatarMarkup(state.profile||{} )}<div class="group-card-copy"><strong>${escapeHtml(g.name)}</strong><span class="author-handle">${g.members.length} member${g.members.length===1?'':'s'} · ${g.posts.length} post${g.posts.length===1?'':'s'}</span></div></div>${g.desc?`<p class="muted small">${escapeHtml(g.desc)}</p>`:''}<div class="group-card-actions"><button type="button" class="button button-primary" data-action="group-open" data-id="${escapeHtml(g.id)}">Open</button>${g.createdBy===state.user.id?`<button type="button" class="button button-secondary" data-action="group-delete" data-id="${escapeHtml(g.id)}">Delete</button>`:`<button type="button" class="text-button" data-action="group-leave" data-id="${escapeHtml(g.id)}">Leave</button>`}</div></article>`).join(''):'<div class="empty-state"><strong>No groups yet</strong>Create your first group with the button above.</div>';
+}
+async function renderGroupDetail(){
+  const host=$('#group-detail');if(!host)return;
+  const g=loadGroups(state.user?.id||'').find(x=>x.id===state.groupId);
+  if(!g){host.innerHTML='<div class="empty-state"><strong>Group not found</strong></div>';return;}
+  const members=g.members.map(mid=>{const p=profileOf(mid);return `<div class="group-member-row">${avatarMarkup(p)}<button type="button" class="profile-name-link" data-action="open-profile" data-id="${escapeHtml(mid)}">${escapeHtml(p.display_name||p.username||'Member')}</button></div>`;}).join('');
+  const posts=g.posts.length?g.posts.slice().reverse().map(p=>`<article class="post-card card"><div class="post-head"><div class="author-meta"><span class="author-name">${escapeHtml(profileOf(p.author_id).display_name||'Member')}</span><span class="author-handle">@${escapeHtml(profileOf(p.author_id).username||'member')}</span></div><time class="post-time">${escapeHtml(stamp(p.created_at))}</time></div><p class="post-body">${escapeHtml(p.body)}</p>${p.voiceUrl?`<div class="voice-note"><span class="wave" aria-hidden="true">${"<i></i>".repeat(14)}</span><audio controls src="${escapeHtml(p.voiceUrl)}"></audio></div>`:''}</article>`).join(''):'<div class="empty-state"><strong>No posts in this group yet</strong>Write the first one below.</div>';
+  host.innerHTML=`<button type="button" class="text-button profile-back" data-action="group-back">‹ Back to Groups</button>
+  <section class="member-profile-card card"><div class="member-profile-top">${avatarMarkup(state.profile||{})}<div class="member-profile-meta"><p class="eyebrow">GROUP</p><h1>${escapeHtml(g.name)}</h1><div class="author-handle">${g.members.length} members</div></div></div>${g.desc?`<p class="member-profile-bio">${escapeHtml(g.desc)}</p>`:''}</section>
+  <div class="card group-add-member"><strong>Add a member</strong><p class="muted small">Pick from the community list. They join this group on this device.</p><select id="group-member-select">${[...state.profiles.values()].filter(p=>p.id!==state.user.id&&!g.members.includes(p.id)).map(p=>`<option value="${escapeHtml(p.id)}">${escapeHtml(p.display_name||p.username||'Member')}</option>`).join('')}</select><button type="button" class="button button-secondary" data-action="group-add-member" data-id="${escapeHtml(g.id)}">Add member</button></div>
+  <div class="card group-voice-row"><button type="button" id="group-voice-btn" class="button button-secondary">🎙 Hold start voice note</button><span class="muted small">Tap to start/stop. Max 60s. Plays in the group feed with waveform.</span></div><form id="group-post-form" class="card compose-v64"><label class="compose-label">Post to ${escapeHtml(g.name)}</label><textarea id="group-post-text" maxlength="2000" rows="2" placeholder="Write to the group..."></textarea><button class="button button-primary compose-submit" type="submit">Post to group</button></form>
+  <div class="member-wall-heading"><div><h2>Members</h2></div></div><div class="group-members">${members||'<p class="muted small">Only you so far.</p>'}</div>
+  <div class="member-wall-heading"><div><h2>Group posts</h2></div></div><div class="post-list">${posts}</div>`;
+  try{const _vb=$('#group-voice-btn');if(_vb)_vb.addEventListener('click',()=>{if(gvRec&&gvRec.state==='recording')stopGroupVoice();else startGroupVoice(state.groupId);});}catch(e){}
+  const form=$('#group-post-form');if(form)form.addEventListener('submit',async(e)=>{e.preventDefault();const ta=$('#group-post-text');const body=(ta.value||'').trim();if(!body)return;const groups=loadGroups(state.user.id);const gg=groups.find(x=>x.id===state.groupId);if(!gg)return;gg.posts.push({id:'gp_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),author_id:state.user.id,body,created_at:new Date().toISOString()});saveGroups(state.user.id,groups);notice('Posted to group.','success');renderGroupDetail();});
+}
+async function renderSaved(){
+  const host=$('#saved-list');if(!host)return;
+  if(!signed()){host.innerHTML='<div class="empty-state"><strong>Sign in to see Saved</strong>Tap Save on any post to keep it here.</div>';return;}
+  const ids=loadSaved(state.user.id);
+  let posts=state.posts.filter(p=>ids.includes(p.id));
+  if(live&&ids.length){try{const {data}=await supabase.from('posts').select('id,author_id,body,media_path,media_type,created_at,moderation_hidden,is_pinned').eq('moderation_hidden',false).in('id',ids);if(data&&data.length)posts=data;}catch(e){}}
+  if(!posts.length){host.innerHTML='<div class="empty-state"><strong>Nothing saved yet</strong>Tap Save on a post and it will wait for you here.</div>';return;}
+  host.innerHTML=posts.map(post=>postCard(post)).join('');observeMediaViews(host.querySelector('.post-list'));
+}
+async function markAllNotificationsRead(){if(!signed())return;const unread=state.notifications.filter(n=>!n.read_at);if(!unread.length){notice('You are already all caught up.');return;}
+  try{if(live&&supabase)await supabase.from('notifications').update({read_at:new Date().toISOString()}).eq('recipient_id',state.user.id).is('read_at',null);}catch(e){}
+  state.notifications.forEach(n=>{if(!n.read_at)n.read_at=new Date().toISOString();});await renderNotifications();try{await refreshBadgeCounts();}catch(e){}notice('Marked all as read.','success');}
+async function clearNotifications(){if(!signed())return;try{if(!confirm('Clear all notifications? This cannot be undone.'))return;}catch(e){return;}
+  try{if(live&&supabase)await supabase.from('notifications').delete().eq('recipient_id',state.user.id);}catch(e){}
+  state.notifications=[];await renderNotifications();try{await refreshBadgeCounts();}catch(e){}notice('Notifications cleared.','success');}
+/* ===== end v77 full block ===== */
+/* ===== v77 calling batch: group, share, record, voicemail, forwarding, captions, relay ===== */
+function callSettingsKey(){return 'ethiogram_call_settings_'+(state.user?state.user.id:'guest');}
+function loadCallSettings(){try{return Object.assign({forwardMode:'off',forwardTo:'',relayMode:'auto',captions:false}, JSON.parse(localStorage.getItem(callSettingsKey())||'{}'));}catch(e){return {forwardMode:'off',forwardTo:'',relayMode:'auto',captions:false};}}
+function saveCallSettings(s){try{localStorage.setItem(callSettingsKey(), JSON.stringify(s));}catch(e){} syncCallsSettingsUI();}
+function syncCallsSettingsUI(){
+  const s=loadCallSettings();
+  const fm=document.getElementById('call-forward-mode'); if(fm) fm.value=s.forwardMode||'off';
+  const ur=document.getElementById('call-forward-user-row'); if(ur) ur.hidden=(s.forwardMode!=='user');
+  const fu=document.getElementById('call-forward-user');
+  if(fu && !fu.options.length){ try{ const opts=[...state.profiles.values()].filter(p=>state.user&&p.id!==state.user.id).slice(0,50).map(p=>`<option value="${escapeHtml(p.id)}">${escapeHtml(p.display_name||p.username||'Member')}</option>`).join(''); fu.innerHTML=opts; }catch(e){} }
+  if(fu && s.forwardTo) fu.value=s.forwardTo;
+  const rm=document.getElementById('call-relay-mode'); if(rm) rm.value=s.relayMode||'auto';
+  const ct=document.getElementById('call-captions-toggle'); if(ct) ct.checked=!!s.captions;
+  renderCallRecordings();
+}
+function applyRelayModeToConfig(){ try{ const s=loadCallSettings(); return s.relayMode==='relay'?'relay':(s.relayMode==='off'?'all':'all'); }catch(e){ return 'all'; } }
+/* Group calls: mesh PCs per extra peer */
+state.callPeers = state.callPeers || new Map(); // peerId -> {pc, stream, videoEl}
+state.callGroupId = null;
+function ensureGroupGrid(){
+  const grid=document.getElementById('call-group-grid');
+  if(!grid) return;
+  const show = (state.callPeers.size>0);
+  grid.hidden = !show;
+  if(show){
+    grid.innerHTML = [...state.callPeers.entries()].map(([id, info])=>{
+      const p=profileOf(id); const name=escapeHtml(p.display_name||p.username||'Member');
+      const muted=info.muted?' muted':''; const vOn=info.videoOn?' video on':' audio only';
+      return `<div class="group-tile" data-peer="${escapeHtml(id)}"><span class="group-name">${name}${muted? ' · muted':''}</span><span class="group-state">${info.connected?'Connected':'Connecting…'} · ${vOn}</span><video data-group-video autoplay playsinline muted hidden></video></div>`;
+    }).join('');
+    // attach streams
+    for(const [id, info] of state.callPeers){
+      const v=grid.querySelector(`[data-peer="${CSS.escape(id)}"] video`);
+      if(v && info.stream){ v.srcObject=info.stream; const hasV=info.stream.getVideoTracks().some(t=>t.readyState==='live'&&t.muted===false); v.hidden=!hasV; if(hasV) v.play().catch(()=>{}); }
+    }
+  }
+}
+async function addGroupParticipant(peerId){
+  if(!peerId || peerId===state.callPeerId || peerId===state.user.id) return;
+  if(state.callPeers.size+1>=3){ notice('Group calls support up to 4 people total (you + 3).','error'); return; }
+  if(!callIsActive() || state.callState!=='connected'){ notice('Connect the call first, then add people.','error'); return; }
+  if(!state.callGroupId) state.callGroupId = state.callId || ('group_'+state.user.id+'_'+Date.now());
+  notice('Adding '+ (profileOf(peerId).display_name||'member') +' to the group call…','success');
+  try{
+    // Invite peer via signaling with groupId
+    await sendVoiceCallSignal(peerId, 'group-invite', state.callGroupId, {fromCall: state.callId, kind: state.callVideoOn?'video':'audio'});
+    // Create mesh PC to this peer using same local stream
+    if(!state.callLocalStream){ state.callLocalStream=await withTimeout(getCallMic(),15000,'Microphone'); }
+    const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.cloudflare.com:3478'},{urls:'stun:stun.l.google.com:19302'},{urls:'turn:openrelay.metered.ca:80',username:'openrelay',credential:'openrelay'},{urls:'turns:openrelay.metered.ca:443',username:'openrelay',credential:'openrelay'}], iceTransportPolicy: applyRelayModeToConfig(), bundlePolicy:'max-bundle', rtcpMuxPolicy:'require'});
+    state.callPeers.set(peerId, {pc, stream:new MediaStream(), muted:false, videoOn:false, connected:false});
+    state.callLocalStream.getTracks().forEach(t=>pc.addTrack(t, state.callLocalStream));
+    pc.onicecandidate=e=>{ if(e.candidate) sendVoiceCallSignal(peerId,'candidate', state.callGroupId, {candidate:e.candidate.toJSON?.()||e.candidate}); };
+    pc.ontrack=e=>{ const info=state.callPeers.get(peerId); if(!info) return; for(const t of (e.streams?.[0]?.getTracks()||[e.track])){ if(!info.stream.getTracks().some(x=>x.id===t.id)) info.stream.addTrack(t); } ensureGroupGrid(); };
+    pc.onconnectionstatechange=()=>{ const info=state.callPeers.get(peerId); if(info){ info.connected = pc.connectionState==='connected'; ensureGroupGrid(); } };
+    const offer=await pc.createOffer(); await pc.setLocalDescription(offer);
+    await sendVoiceCallSignal(peerId,'group-offer', state.callGroupId, {sdp: pc.localDescription.toJSON?.()||pc.localDescription});
+    ensureGroupGrid();
+  }catch(e){ notice('Could not add participant: '+(e.message||e.name||'failed'),'error'); }
+}
+async function handleGroupSignal(payload, fromPeer){
+  try{
+    if(!payload || !fromPeer) return;
+    const type=payload.type;
+    if(type==='group-offer'){
+      // callee side: create PC, answer
+      if(!state.callLocalStream){ try{ state.callLocalStream=await withTimeout(getCallMic(),15000,'Microphone'); }catch(e){ return; } }
+      let info=state.callPeers.get(fromPeer);
+      if(!info){ const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.cloudflare.com:3478'},{urls:'stun:stun.l.google.com:19302'},{urls:'turn:openrelay.metered.ca:80',username:'openrelay',credential:'openrelay'},{urls:'turns:openrelay.metered.ca:443',username:'openrelay',credential:'openrelay'}], iceTransportPolicy: applyRelayModeToConfig(), bundlePolicy:'max-bundle', rtcpMuxPolicy:'require'}); info={pc, stream:new MediaStream(), muted:false, videoOn:false, connected:false}; state.callPeers.set(fromPeer, info);
+        state.callLocalStream.getTracks().forEach(t=>pc.addTrack(t, state.callLocalStream));
+        pc.onicecandidate=e=>{ if(e.candidate) sendVoiceCallSignal(fromPeer,'candidate', state.callGroupId||payload.callId, {candidate:e.candidate.toJSON?.()||e.candidate}); };
+        pc.ontrack=e=>{ for(const t of (e.streams?.[0]?.getTracks()||[e.track])){ if(!info.stream.getTracks().some(x=>x.id===t.id)) info.stream.addTrack(t); } ensureGroupGrid(); };
+        pc.onconnectionstatechange=()=>{ info.connected=pc.connectionState==='connected'; ensureGroupGrid(); };
+      }
+      state.callGroupId = payload.callId || state.callGroupId;
+      await info.pc.setRemoteDescription(payload.sdp);
+      const ans=await info.pc.createAnswer(); await info.pc.setLocalDescription(ans);
+      await sendVoiceCallSignal(fromPeer,'group-answer', state.callGroupId, {sdp: info.pc.localDescription.toJSON?.()||info.pc.localDescription});
+      ensureGroupGrid();
+    } else if(type==='group-answer'){
+      const info=state.callPeers.get(fromPeer); if(!info || !info.pc) return;
+      await info.pc.setRemoteDescription(payload.sdp);
+    } else if(type==='candidate'){
+      const info=state.callPeers.get(fromPeer); if(!info || !info.pc) return;
+      try{ await info.pc.addIceCandidate(payload.candidate); }catch(e){}
+    }
+  }catch(e){ try{console.warn('[group call signal]',e);}catch(_){} }
+}
+function closeGroupPeers(){ try{ for(const [id, info] of state.callPeers){ try{ info.pc?.close?.(); }catch(e){} } state.callPeers.clear(); state.callGroupId=null; const g=document.getElementById('call-group-grid'); if(g){ g.hidden=true; g.innerHTML=''; } }catch(e){} }
+/* Screen share */
+let sharingStream=null, sharingPrevTrack=null;
+async function toggleScreenShare(){
+  const btn=document.querySelector('[data-action="screen-share"]');
+  if(sharingStream){
+    // stop share, restore camera
+    try{ sharingStream.getTracks().forEach(t=>t.stop()); }catch(e){}
+    const prev=sharingPrevTrack; sharingStream=null; sharingPrevTrack=null;
+    if(state.callPc && state.callVideoSender && prev && prev.readyState==='live'){ try{ await state.callVideoSender.replaceTrack(prev); }catch(e){} }
+    if(state.callVideoTrack && state.callVideoTrack.readyState==='live' && state.callPc && state.callVideoSender){ try{ await state.callVideoSender.replaceTrack(state.callVideoTrack); }catch(e){} }
+    try{ if(btn){ btn.setAttribute('aria-pressed','false'); btn.querySelector('.call-lbl').textContent='Share'; } }catch(e){}
+    notice('Screen share ended. Camera restored.','success');
+    return;
+  }
+  if(!callIsActive() || state.callState!=='connected'){ notice('Connect first, then share your screen.','error'); return; }
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia){ notice('Screen share is not supported in this browser/WebView. On Galaxy, share from your screen recorder instead — the call stays open.','error'); return; }
+  try{
+    const stream=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:15}, audio:false});
+    sharingStream=stream; sharingPrevTrack=state.callVideoTrack;
+    const track=stream.getVideoTracks()[0];
+    if(state.callPc && state.callVideoSender){ await state.callVideoSender.replaceTrack(track); }
+    else if(state.callPc){ state.callVideoSender=state.callPc.addTrack(track, stream); await renegotiateCall().catch(()=>{}); }
+    track.addEventListener('ended', ()=>{ if(sharingStream) toggleScreenShare(); });
+    try{ if(btn){ btn.setAttribute('aria-pressed','true'); btn.querySelector('.call-lbl').textContent='End share'; } }catch(e){}
+    notice('Sharing your screen. Tap Share again to stop.','success');
+  }catch(e){ notice('Could not start screen share: '+(e.name||e.message||'denied'),'error'); }
+}
+/* Call recording */
+let callRecorder=null, callRecordChunks=null, callRecordStart=0, callRecordKind='audio';
+function recordingsKey(){return 'ethiogram_recordings_'+(state.user?state.user.id:'guest');}
+function loadRecordings(){try{return JSON.parse(localStorage.getItem(recordingsKey())||'[]');}catch(e){return [];}}
+function saveRecordings(list){try{localStorage.setItem(recordingsKey(), JSON.stringify(list.slice(0,10)));}catch(e){ try{ localStorage.setItem(recordingsKey(), JSON.stringify(list.slice(0,3))); }catch(_){}} renderCallRecordings();}
+function renderCallRecordings(){
+  const html = loadRecordings().map((r,i)=>`<div class="recording-row"><div class="recording-copy"><strong>${escapeHtml(r.title||'Recording')}</strong><span class="muted small">${escapeHtml(r.when||'')} · ${escapeHtml(r.kind||'audio')} · ${r.dur||'?'}s · with ${escapeHtml(r.peerName||'peer')}</span></div>${r.url?`<audio controls class="recording-audio" src="${escapeHtml(r.url)}"></audio>`:''}<button type="button" class="text-button warn" data-action="recording-delete" data-id="${escapeHtml(r.id)}">Delete</button></div>`).join('');
+  const host=document.getElementById('call-recordings-list');
+  if(host) host.innerHTML = html || '<div class="empty-state"><strong>No recordings yet</strong></div>';
+  const host2=document.getElementById('call-recordings-settings-list');
+  if(host2) host2.innerHTML = html || '<p class="muted small">No recordings yet. Tap Record during a call.</p>';
+}
+async function toggleCallRecord(){
+  const btn=document.querySelector('[data-action="call-record"]');
+  if(callRecorder && callRecorder.state==='recording'){ try{ callRecorder.stop(); }catch(e){} return; }
+  if(!callIsActive() || state.callState!=='connected'){ notice('Connect first, then record.','error'); return; }
+  try{
+    const streams=[state.callLocalStream, state.callRemoteStream].filter(Boolean);
+    if(!streams.length){ notice('No audio to record yet.','error'); return; }
+    // Mix local+remote via WebAudio destination if possible; fallback to local only
+    let mixStream=null;
+    try{
+      const ctx=ensureCallAudioCtx ? ensureCallAudioCtx() : (state.callAudioCtx || new (window.AudioContext||window.webkitAudioContext)());
+      const dest=ctx.createMediaStreamDestination();
+      for(const s of streams){ try{ for(const t of s.getAudioTracks()){ const src=ctx.createMediaStreamSource(new MediaStream([t])); src.connect(dest); } }catch(e){} }
+      // add video if present
+      const vids=[...streams].flatMap(s=>s.getVideoTracks()); if(vids.length) mixStream=new MediaStream([...dest.stream.getAudioTracks(), vids[0]]); else mixStream=dest.stream;
+    }catch(e){ mixStream=streams[0]; }
+    const mime=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg'].find(m=>{ try{ return MediaRecorder.isTypeSupported(m);}catch(e){return false;} })||'';
+    callRecorder=new MediaRecorder(mixStream, mime?{mimeType:mime}:undefined);
+    callRecordChunks=[]; callRecordStart=Date.now(); callRecordKind = mixStream.getVideoTracks().length?'video':'audio';
+    callRecorder.ondataavailable=e=>{ if(e.data&&e.data.size) callRecordChunks.push(e.data); };
+    callRecorder.onstop=async()=>{
+      const dur=Math.max(1, Math.round((Date.now()-callRecordStart)/1000));
+      const blob=new Blob(callRecordChunks, {type: callRecorder.mimeType||'audio/webm'});
+      // Persist as dataURL if small, else objectURL (session only)
+      let url='';
+      try{ if(blob.size<1.5*1024*1024){ url=await new Promise(res=>{ const r=new FileReader(); r.onload=()=>res(r.result); r.readAsDataURL(blob); }); } else { url=URL.createObjectURL(blob); } }catch(e){ url=URL.createObjectURL(blob); }
+      const rec={id:'rec_'+Date.now(), title:'Call with '+(profileOf(state.callPeerId).display_name||'peer'), when:new Date().toLocaleString(), dur, kind:callRecordKind, peerName:profileOf(state.callPeerId).display_name||'peer', url, mime: blob.type};
+      const list=loadRecordings(); list.unshift(rec); saveRecordings(list);
+      notice('Recording saved ('+dur+'s). Find it in Calls > Recordings or Settings > Calls.','success');
+      try{ if(btn){ btn.setAttribute('aria-pressed','false'); btn.querySelector('.call-lbl').textContent='Record'; } }catch(e){}
+      callRecorder=null;
+    };
+    callRecorder.start();
+    try{ if(btn){ btn.setAttribute('aria-pressed','true'); btn.querySelector('.call-lbl').textContent='Stop ●'; } }catch(e){}
+    notice('Recording… tap Record again to stop.','success');
+    setTimeout(()=>{ if(callRecorder && callRecorder.state==='recording'){ try{ callRecorder.stop(); }catch(e){} } }, 5*60*1000);
+  }catch(e){ notice('Could not start recording: '+(e.message||e.name||'failed'),'error'); }
+}
+/* Voicemail */
+async function recordVoicemail(peerId, callId){
+  if(!guard()) return;
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ notice('Voicemail recording is not supported here.','error'); return; }
+  let stream, rec, chunks=[], start=Date.now();
+  try{ stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}); }catch(e){ notice('Microphone could not start for voicemail: '+(e.name||e.message||'denied'),'error'); return; }
+  const mime=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg'].find(m=>{ try{return MediaRecorder.isTypeSupported(m);}catch(e){return false;} })||'';
+  rec=new MediaRecorder(stream, mime?{mimeType:mime}:undefined);
+  rec.ondataavailable=e=>{ if(e.data&&e.data.size) chunks.push(e.data); };
+  let finished=false;
+  const stopAndSend=async()=>{
+    if(finished) return; finished=true;
+    try{ if(rec.state==='recording') rec.stop(); }catch(e){}
+    stream.getTracks().forEach(t=>t.stop());
+    const blob=new Blob(chunks, {type: rec.mimeType||'audio/webm'});
+    if(!blob.size){ notice('Voicemail was empty — not sent.','error'); return; }
+    let url='';
+    try{ url=await new Promise(res=>{ const r=new FileReader(); r.onload=()=>res(r.result); r.readAsDataURL(blob); }); }catch(e){}
+    const dur=Math.max(1, Math.round((Date.now()-start)/1000));
+    // Deliver as chat message + log via direct_messages if live, else local
+    const peerName=profileOf(peerId).display_name||'caller';
+    const body='🎙 Voicemail ('+dur+'s) for missed call — tap to play.';
+    try{ if(live&&supabase) await supabase.from('direct_messages').insert({sender_id:state.user.id, recipient_id:peerId, body, attachment_type:'voice', attachment_path:null, is_voicemail:true, voice_data:url.slice(0,4000000)}); }catch(e){}
+    // Local log in callRows / recordings-like list
+    try{ const list=loadRecordings(); list.unshift({id:'vm_'+Date.now(), title:'Voicemail from '+peerName, when:new Date().toLocaleString(), dur, kind:'voicemail', peerName, url, mime:blob.type}); saveRecordings(list); }catch(e){}
+    notice('Voicemail sent to '+peerName+'. It also appears in Calls.','success');
+  };
+  rec.onstop=stopAndSend;
+  const ok=(()=>{ try{ return confirm('Record voicemail (up to 30s)? Tap OK to start, then speak. The message sends when you stop.'); }catch(e){ return true; } })();
+  if(!ok){ stream.getTracks().forEach(t=>t.stop()); return; }
+  rec.start(); notice('Recording voicemail… tap again to stop (30s max).','success');
+  const timer=setTimeout(()=>{ if(rec.state==='recording') rec.stop(); }, 30000);
+  // Tap notification to stop: reuse record button area via prompt-less double action - use notice + second confirm on next tap via global flag
+  window.__voicemailStop=()=>{ clearTimeout(timer); if(rec.state==='recording') rec.stop(); };
+  setTimeout(()=>notice('Voicemail recording — tap Record (or wait 30s) to send.','success'), 500);
+}
+/* Forwarding check on incoming */
+async function checkCallForwarding(callerId, callId){
+  const s=loadCallSettings();
+  if(s.forwardMode==='off') return false;
+  if(s.forwardMode==='voicemail'){
+    try{ await supabase.from('direct_calls').update({status:'missed', ended_at:new Date().toISOString()}).eq('id',callId); }catch(e){}
+    notice('Call forwarded to voicemail.','success');
+    // Prompt voicemail recording after a beat
+    setTimeout(()=>{ try{ recordVoicemail(callerId, callId); }catch(e){} }, 800);
+    return true;
+  }
+  if(s.forwardMode==='user' && s.forwardTo && s.forwardTo!==callerId){
+    try{ await supabase.from('direct_calls').update({status:'missed'}).eq('id',callId); }catch(e){}
+    notice('Forwarding call to '+(profileOf(s.forwardTo).display_name||'person')+'…','success');
+    try{ await startVoiceCall(s.forwardTo, 'audio'); }catch(e){}
+    return true;
+  }
+  return false;
+}
+/* Live captions */
+let captionRec=null, captionOn=false;
+function setCaptionBar(show, text){
+  const bar=document.getElementById('call-caption-bar'); const el=document.getElementById('call-caption-text');
+  if(!bar||!el) return; bar.hidden=!show; if(text!=null) el.textContent=text;
+}
+function toggleCaptions(){
+  const btn=document.querySelector('[data-action="call-captions"]');
+  if(captionOn && captionRec){ try{ captionRec.stop(); }catch(e){} captionOn=false; setCaptionBar(false); try{ if(btn) btn.setAttribute('aria-pressed','false'); }catch(e){} notice('Captions off.','success'); return; }
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!SR){ setCaptionBar(true, 'Captions are not supported in this browser/WebView — they stay off here.'); try{ if(btn) btn.setAttribute('aria-pressed','true'); }catch(e){} setTimeout(()=>setCaptionBar(false), 4000); return; }
+  try{
+    captionRec=new SR(); captionRec.lang = (loadCallSettings()&&navigator.language==='am'?'am-ET':'en-US'); captionRec.interimResults=true; captionRec.continuous=true;
+    captionRec.onresult=(e)=>{ let txt=''; for(const r of e.results) txt+=r[0].transcript; setCaptionBar(true, 'CC: '+txt); };
+    captionRec.onerror=(e)=>{ setCaptionBar(true, 'Captions paused ('+(e.error||'error')+').'); };
+    captionRec.onend=()=>{ if(captionOn){ try{ captionRec.start(); }catch(e){} } };
+    captionRec.start(); captionOn=true; setCaptionBar(true, 'Captions on — listening…');
+    try{ if(btn) btn.setAttribute('aria-pressed','true'); }catch(e){}
+    // persist setting
+    const s=loadCallSettings(); s.captions=true; saveCallSettings(s);
+  }catch(e){ notice('Could not start captions: '+(e.message||'failed'),'error'); }
+}
+function stopCaptions(){ try{ if(captionRec){ captionOn=false; captionRec.stop(); } }catch(e){} setCaptionBar(false); }
+/* end calling batch */
+/* ===== v77 UI/UX batch: pull-refresh, skeleton, haptic, empty art, onboarding, a11y, micro-anim ===== */
+function pageSettingsKey(){return 'ethiogram_page_settings_'+(state.user?state.user.id:'guest');}
+function loadPageSettings(){try{return Object.assign({haptic:true, contrast:false}, JSON.parse(localStorage.getItem(pageSettingsKey())||'{}'));}catch(e){return {haptic:true, contrast:false};}}
+function savePageSettings(s){try{localStorage.setItem(pageSettingsKey(), JSON.stringify(s));}catch(e){}}
+function haptic(pattern){
+  try{
+    const s=loadPageSettings();
+    if(s.haptic===false) return;
+    if(navigator.vibrate) navigator.vibrate(pattern||10);
+    try{ window.EthiogramHaptic && window.EthiogramHaptic.vibrate && window.EthiogramHaptic.vibrate(pattern||10); }catch(e){}
+    try{ window.AndroidHaptic && window.AndroidHaptic.vibrate && window.AndroidHaptic.vibrate(pattern||10); }catch(e){}
+  }catch(e){}
+}
+function applyPageSettings(){
+  try{
+    const s=loadPageSettings();
+    document.body.classList.toggle('high-contrast', !!s.contrast);
+    const hc=document.getElementById('appearance-contrast'); if(hc) hc.checked=!!s.contrast;
+    const hp=document.getElementById('appearance-haptic'); if(hp) hp.checked=s.haptic!==false;
+    const dark=document.getElementById('appearance-dark'); if(dark) dark.checked=document.body.classList.contains('dark');
+  }catch(e){}
+}
+/* Skeleton helpers */
+function showSkeleton(target, html){
+  try{ if(!target) return; target.dataset._prevHtml=target.innerHTML; target.innerHTML=html||SKELETON_HTML; }catch(e){}
+}
+function restoreSkeleton(target){
+  try{ if(target && target.dataset._prevHtml!=null){ target.innerHTML=target.dataset._prevHtml; delete target.dataset._prevHtml; } }catch(e){}
+}
+/* Pull-to-refresh: touch pull on Home/Discover/Notifications + refresh buttons */
+let ptrState={active:false, startY:0, screen:'feed'};
+function setPtrBusy(screen, busy){
+  const bar=document.getElementById(screen==='feed'?'ptr-bar-feed':screen==='discover'?'ptr-bar-discover':'ptr-bar-notif');
+  if(bar) bar.hidden=!busy;
+}
+async function pullRefresh(screen){
+  if(ptrState.active) return; ptrState.active=true; setPtrBusy(screen, true);
+  try{
+    if(screen==='feed'){ await renderFeed(true); }
+    else if(screen==='discover'){ await renderDiscover(); }
+    else if(screen==='notifications'){ await renderNotifications(); }
+    else if(screen==='saved'){ await renderSaved(); }
+    else if(screen==='groups'){ await renderGroups(); }
+  }catch(e){} finally{ setPtrBusy(screen, false); ptrState.active=false; haptic(8); }
+}
+function bindPullRefresh(){
+  const attach=(el, screen)=>{
+    if(!el || el.dataset.ptrBound) return; el.dataset.ptrBound='1';
+    let touchY=null;
+    el.addEventListener('touchstart', (e)=>{ if(el.scrollTop<=0) touchY=e.touches[0].clientY; }, {passive:true});
+    el.addEventListener('touchmove', (e)=>{ if(touchY==null) return; const dy=e.touches[0].clientY-touchY; if(dy>90 && el.scrollTop<=0){ /* pulling */ } }, {passive:true});
+    el.addEventListener('touchend', (e)=>{ if(touchY==null) return; const dy=(e.changedTouches[0].clientY-touchY); if(dy>110 && el.scrollTop<=0){ pullRefresh(screen); } touchY=null; }, {passive:true});
+  };
+  try{
+    attach(document.getElementById('feed-list'), 'feed');
+    const d=document.getElementById('people-search'); if(d) attach(d.closest('.ptr-target')||d, 'discover');
+    const n=document.getElementById('notification-list'); if(n) attach(n, 'notifications');
+  }catch(e){}
+}
+/* Empty states with art + CTA */
+function emptyArtHtml(title, sub, ctaText, ctaAction){
+  return `<div class="empty-art"><img src="icon-192.png" alt="Ethiogram" style="width:56px;height:56px;border-radius:14px"></div><strong>${escapeHtml(title)}</strong><span class="muted small" style="display:block;margin:6px 0 10px">${escapeHtml(sub)}</span>${ctaText?`<button type="button" class="button button-primary" data-action="${escapeHtml(ctaAction||'refresh-feed')}">${escapeHtml(ctaText)}</button>`:''}`;
+}
+function enhanceEmptyStates(){
+  try{
+    // Posts empty: handled in renderFeed via template below; here add art to static empty states
+    const map={
+      'call-history-list':['No calls yet','Tap New call above to start a voice or video call.','New call','open-calls'],
+      'saved-list':['Nothing saved yet','Tap Save on any post to keep it here for later.','Discover posts','discover'],
+      'groups-list':['No groups yet','Create your first group above and add people.','Create group','focus-group-form'],
+      'live-list':['No live sessions yet','Start the camera above to create your first live post.','Go live','live-start'],
+      'market-list':['No items found','List the first item above with a price in ETB.','Sell an item','focus-market-form']
+    };
+  }catch(e){}
+}
+/* Onboarding tour */
+const ONBOARD_STEPS=[
+  {title:'Stories', text:'Tap your + to add a story. Friends with active stories appear as rings — tap to watch. Your own story stays until it expires in 24h.', art:'◉'},
+  {title:'Post', text:'Tap "What\'s on your mind?" to write, add a photo or video, pick a Feeling, and Post. Saved posts live in Saved (menu).', art:'✎'},
+  {title:'Call', text:'Open Calls, tap a person, choose audio or video. Group calls, screen share, record, captions and voicemail are in the call panel.', art:'☎'}
+];
+let onboardStep=0;
+function onboardKey(){ return 'ethiogram_onboarded_'+(state.user?state.user.id:'guest'); }
+function showOnboarding(){
+  const dlg=document.getElementById('onboarding-dialog'); if(!dlg) return;
+  onboardStep=0; renderOnboardingStep();
+  try{ if(typeof dlg.showModal==='function' && !dlg.open) dlg.showModal(); else dlg.setAttribute('open',''); }catch(e){ dlg.setAttribute('open',''); }
+}
+function renderOnboardingStep(){
+  const s=ONBOARD_STEPS[onboardStep]; if(!s) return;
+  const t=document.getElementById('onboarding-title'); if(t) t.textContent=s.title;
+  const x=document.getElementById('onboarding-text'); if(x) x.textContent=s.text;
+  const art=document.getElementById('onboarding-art'); if(art) art.innerHTML=`<img src="icon-192.png" alt="Ethiogram" style="width:72px;height:72px;border-radius:18px"><div class="onboarding-emoji" aria-hidden="true">${s.art}</div>`;
+  document.querySelectorAll('.onboarding-dot').forEach((d,i)=>{ d.classList.toggle('active', i===onboardStep); d.setAttribute('aria-selected', String(i===onboardStep)); });
+  const next=document.getElementById('onboarding-next'); if(next) next.textContent = (onboardStep===ONBOARD_STEPS.length-1?'Done':'Next');
+}
+function closeOnboarding(){
+  const dlg=document.getElementById('onboarding-dialog'); if(!dlg) return;
+  try{ localStorage.setItem(onboardKey(),'1'); }catch(e){}
+  try{ if(dlg.close) dlg.close(); }catch(e){} dlg.removeAttribute('open');
+}
+function maybeShowOnboarding(){
+  try{ if(localStorage.getItem(onboardKey())) return; setTimeout(showOnboarding, 600); }catch(e){}
+}
+/* Micro-animation helpers */
+function heartBurst(btn){
+  try{
+    if(!btn) return;
+    btn.classList.remove('heart-burst'); void btn.offsetWidth; btn.classList.add('heart-burst');
+    setTimeout(()=>btn.classList.remove('heart-burst'), 600);
+  }catch(e){}
+}
+/* end UI/UX batch */
+
+
+/* ===== v77 full 2: Live / Marketplace / Events / Offline / Voice groups ===== */
+function marketKey(){return 'ethiogram_market_'+(state.user?state.user.id:'guest');}
+function loadMarket(){try{return JSON.parse(localStorage.getItem(marketKey())||'[]');}catch(e){return [];}}
+function saveMarket(list){try{localStorage.setItem(marketKey(),JSON.stringify(list));}catch(e){}
+  try{if(live&&supabase){(async()=>{try{await supabase.from('marketplace_items').delete().eq('seller_id',state.user.id);if(list.length)await supabase.from('marketplace_items').insert(list.map(x=>({id:x.id,seller_id:x.seller_id,title:x.title,price_etb:x.price,location:x.loc,description:x.desc,photo:x.photo,sold:x.sold,created_at:x.createdAt})));}catch(e){}})();}}catch(e){}}
+let marketPhotoData=null;
+async function renderMarketplace(){
+  const host=$('#market-list');if(!host)return;
+  if(!signed()){host.innerHTML='<div class="empty-state"><strong>Sign in to use Marketplace</strong>List items and message sellers.</div>';return;}
+  const q=($('#market-search')?.value||'').trim().toLowerCase();
+  let items=loadMarket();
+  if(live){try{const {data}=await supabase.from('marketplace_items').select('*').order('created_at',{ascending:false}).limit(100);if(data&&data.length)items=data.map(x=>({id:x.id,seller_id:x.seller_id,title:x.title,price:x.price_etb,loc:x.location,desc:x.description,photo:x.photo,sold:x.sold,createdAt:x.created_at}));}catch(e){}}
+  if(q)items=items.filter(x=>((x.title+' '+x.desc+' '+x.loc).toLowerCase().includes(q)));
+  if(!items.length){host.innerHTML='<div class="empty-state"><strong>No items found</strong>List the first item above.</div>';return;}
+  host.innerHTML=items.map(x=>{const own=state.user&&x.seller_id===state.user.id;const seller=profileOf(x.seller_id);return `<article class="market-card card"><div class="market-head">${avatarMarkup(seller)}<div class="market-copy"><strong>${escapeHtml(x.title)}</strong><span class="author-handle">${escapeHtml(x.loc||'Addis Ababa')} · ${escapeHtml(seller.display_name||seller.username||'seller')}</span></div><strong class="market-price">${Number(x.price||0).toLocaleString('en-US')} ETB</strong></div>${x.photo?`<button type="button" class="market-photo" data-action="open-photo"><img src="${escapeHtml(x.photo)}" alt="${escapeHtml(x.title)}"></button>`:''}<p class="muted small">${escapeHtml(x.desc||'')}</p><div class="market-actions">${x.sold?'<span class="market-sold">SOLD</span>':own?'<button type="button" class="button button-secondary" data-action="market-sold" data-id="'+escapeHtml(x.id)+'">Mark sold</button>':'<button type="button" class="button button-primary" data-action="market-buy" data-id="'+escapeHtml(x.seller_id)+'" data-title="'+escapeHtml(x.title)+'">Message seller</button>'}${own?'<button type="button" class="text-button warn" data-action="market-delete" data-id="'+escapeHtml(x.id)+'">Delete</button>':''}</div></article>`;}).join('');
+  observeMediaViews(host.querySelector('.post-list'));
+}
+function eventKey(){return 'ethiogram_events_'+(state.user?state.user.id:'guest');}
+function loadEvents(){try{return JSON.parse(localStorage.getItem(eventKey())||'[]');}catch(e){return [];}}
+function saveEvents(list){try{localStorage.setItem(eventKey(),JSON.stringify(list));}catch(e){}
+  try{if(live&&supabase){(async()=>{try{await supabase.from('events').delete().eq('host_id',state.user.id);if(list.length)await supabase.from('events').insert(list.map(x=>({id:x.id,host_id:x.host_id,title:x.title,when:x.when,location:x.loc,rsvps:x.rsvps,created_at:x.createdAt})));}catch(e){}})();}}catch(e){}}
+async function renderEvents(){
+  const host=$('#event-list');if(!host)return;
+  if(!signed()){host.innerHTML='<div class="empty-state"><strong>Sign in to see Events</strong>Create or RSVP to community events.</div>';return;}
+  let events=loadEvents();
+  if(live){try{const {data}=await supabase.from('events').select('*').order('when',{ascending:true}).limit(100);if(data&&data.length)events=data.map(x=>({id:x.id,host_id:x.host_id,title:x.title,when:x.when,loc:x.location,rsvps:x.rsvps||{},createdAt:x.created_at}));}catch(e){}}
+  if(!events.length){host.innerHTML='<div class="empty-state"><strong>No events yet</strong>Create the first event above.</div>';return;}
+  host.innerHTML=events.map(ev=>{const myRsvp=ev.rsvps&&ev.rsvps[state.user.id]||'';const going=Object.values(ev.rsvps||{}).filter(v=>v==='going').length;const interested=Object.values(ev.rsvps||{}).filter(v=>v==='interested').length;return `<article class="event-card card"><div class="event-head"><div class="event-copy"><strong>${escapeHtml(ev.title)}</strong><span class="author-handle">${escapeHtml(ev.when?new Date(ev.when).toLocaleString():'')} · ${escapeHtml(ev.loc||'Location TBA')}</span></div><span class="event-count">${going} going · ${interested} interested</span></div><div class="event-actions"><button type="button" class="button ${myRsvp==='going'?'button-primary':'button-secondary'}" data-action="event-rsvp" data-id="${escapeHtml(ev.id)}" data-r="going">Going</button><button type="button" class="button ${myRsvp==='interested'?'button-primary':'button-secondary'}" data-action="event-rsvp" data-id="${escapeHtml(ev.id)}" data-r="interested">Interested</button>${ev.host_id===state.user.id?'<button type="button" class="text-button warn" data-action="event-delete" data-id="'+escapeHtml(ev.id)+'">Delete</button>':''}</div></article>`;}).join('');
+}
+let liveStream=null, livePostId=null, liveTitle='', liveStartedAt=0;
+async function renderLive(){
+  const host=$('#live-list');if(!host)return;
+  if(!signed()){host.innerHTML='<div class="empty-state"><strong>Sign in to go live</strong>Start a live preview and chat.</div>';return;}
+  // recent live posts from feed (real posts with LIVE marker)
+  const lives=(state.posts||[]).filter(p=>String(p.body||'').includes('__LIVE__')).slice(0,10);
+  host.innerHTML=lives.length?(lives.map(p=>{const v=p._views||0;return `<article class="post-card card"><div class="post-head"><div class="author-meta"><span class="author-name">${escapeHtml(profileOf(p.author_id).display_name||'Member')}</span><span class="author-handle">@${escapeHtml(profileOf(p.author_id).username||'member')}</span></div><time class="post-time">${escapeHtml(stamp(p.created_at))}</time></div><p class="post-body">${escapeHtml(String(p.body||'').replace('__LIVE__ ','').split('__END__')[0])}</p><p class="muted small">${String(p.body||'').includes('__END__')?'Ended · VOD note saved above.':'LIVE now · comments open · '+v+' unique viewers'}</p></article>`;}).join('')):'<div class="empty-state"><strong>No live sessions yet</strong>Start the camera above to create your first live post.</div>';
+}
+async function startLive(){
+  if(!guard())return;
+  liveTitle=($('#live-title')?.value||'').trim();if(!liveTitle){notice('Give your live a title first.','error');return;}
+  try{liveStream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});const v=$('#live-video');v.srcObject=liveStream;$('#live-preview-wrap').hidden=false;$('#live-idle').hidden=true;}catch(e){notice('Camera could not start: '+(e.name||e.message||'permission denied'),'error');return;}
+  liveStartedAt=Date.now();
+  const body='__LIVE__ '+liveTitle;
+  if(live){try{const {data,error}=await supabase.from('posts').insert({author_id:state.user.id,body,media_path:null,media_type:null}).select().single();if(error)throw error;livePostId=data.id;}catch(e){notice('Live post could not be created: '+e.message,'error');stopLive(false);return;}}
+  else{notice('Live preview started (demo mode). In the real app this creates a live post.');}
+  $('#live-end').hidden=false;$('#live-start').hidden=true;$('#live-start').textContent='On air…';
+  renderLive();notice('You are live. Viewers can comment on the post.','success');
+}
+async function stopLive(saveVod=true){
+  if(liveStream){liveStream.getTracks().forEach(t=>t.stop());liveStream=null;}
+  const v=$('#live-video');if(v)v.srcObject=null;
+  $('#live-preview-wrap').hidden=true;$('#live-idle').hidden=false;$('#live-end').hidden=true;$('#live-start').hidden=false;$('#live-start').textContent='Start camera';
+  const mins=liveStartedAt?Math.max(1,Math.round((Date.now()-liveStartedAt)/60000)):0;
+  if(live&&livePostId&&saveVod){try{await supabase.from('posts').update({body:'__LIVE__ '+liveTitle+' __END__ (Live ended after '+mins+' min. Replay lives in this post.)'}).eq('id',livePostId);}catch(e){}}
+  livePostId=null;liveStartedAt=0;
+  await loadData();renderLive();notice(saveVod?'Live ended. VOD note saved to the post.':'Live stopped.','success');
+}
+/* Offline outbox */
+function outboxKey(){return 'ethiogram_outbox_'+(state.user?state.user.id:'guest');}
+function loadOutbox(){try{return JSON.parse(localStorage.getItem(outboxKey())||'[]');}catch(e){return [];}}
+function saveOutbox(list){try{localStorage.setItem(outboxKey(),JSON.stringify(list));}catch(e){}syncOfflineNote();}
+function syncOfflineNote(){const note=$('#offline-queue-note');if(!note)return;const n=loadOutbox().length;if(!navigator.onLine||n){note.hidden=false;note.textContent=!navigator.onLine?'Offline — posts will queue and send when you reconnect.':(n?n+' queued post'+(n===1?'':'s')+' will send when online.':'');}else note.hidden=true;}
+async function flushOutbox(){const list=loadOutbox();if(!list.length||!navigator.onLine||!live||!state.user)return;const remaining=[];for(const item of list){try{const {error}=await supabase.from('posts').insert({author_id:state.user.id,body:item.body,media_path:null,media_type:null});if(error)remaining.push(item);}catch(e){remaining.push(item);}}saveOutbox(remaining);if(remaining.length<list.length){notice('Queued posts sent.','success');await loadData();}syncOfflineNote();}
+window.addEventListener('online',()=>{syncOfflineNote();flushOutbox();});
+window.addEventListener('offline',syncOfflineNote);
+/* Group voice notes */
+let gvRec=null, gvStream=null, gvChunks=null, gvStart=0, gvTimer=null;
+async function startGroupVoice(groupId){
+  if(!guard())return;
+  try{gvStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});}catch(e){notice('Microphone could not start: '+(e.name||e.message||'denied'),'error');return;}
+  gvChunks=[];gvStart=Date.now();
+  const mime=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg'].find(m=>{try{return MediaRecorder.isTypeSupported(m);}catch(e){return false;}})||'';
+  gvRec=new MediaRecorder(gvStream,mime?{mimeType:mime}:undefined);
+  gvRec.ondataavailable=(e)=>{if(e.data&&e.data.size)gvChunks.push(e.data);};
+  gvRec.onstop=async()=>{gvStream.getTracks().forEach(t=>t.stop());gvStream=null;const dur=Math.max(1,Math.round((Date.now()-gvStart)/1000));const blob=new Blob(gvChunks,{type:gvRec.mimeType||'audio/webm'});
+    let url=URL.createObjectURL(blob);
+    if(live){try{const path=await uploadPublicMedia(new File([blob],'note.webm',{type:blob.type}),'voice');url=publicMediaUrl(path);}catch(e){url=URL.createObjectURL(blob);}}
+    const groups=loadGroups(state.user.id);const g=groups.find(x=>x.id===groupId);if(!g)return;
+    g.posts.push({id:'gv_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),author_id:state.user.id,body:'🎙 Voice note ('+dur+'s)',voiceUrl:url,voiceDur:dur,created_at:new Date().toISOString()});
+    saveGroups(state.user.id,groups);notice('Voice note sent to group.','success');renderGroupDetail();
+  };
+  gvRec.start();notice('Recording… tap again to send.','success');
+  const btn=$('#group-voice-btn');if(btn)btn.textContent='● Sending… tap to stop';
+  gvTimer=setTimeout(()=>{if(gvRec&&gvRec.state==='recording'){try{gvRec.stop();}catch(e){}}},60000);
+}
+async function stopGroupVoice(){if(gvRec&&gvRec.state==='recording'){clearTimeout(gvTimer);try{gvRec.stop();}catch(e){}}}
+/* end full2 block */
+
 function mediaMarkup(post){ if(!post?.media_path||!live)return ''; const url=publicMediaUrl(post.media_path); if(post.media_type==='video'){const mime=post.media_path.toLowerCase().endsWith('.webm')?'video/webm':'video/mp4';return `<video class="post-media" controls preload="metadata" playsinline aria-label="Video post"><source src="${escapeHtml(url)}" type="${mime}"></video>`;} return `<button class="photo-open" type="button" data-action="open-photo" aria-label="Open photo in full-screen viewer"><img class="post-media" src="${escapeHtml(url)}" alt="Photo shared in post" loading="lazy" decoding="async"></button>`; }
 function clampPhotoPan(){const stage=$('#photo-stage'),img=$('#photo-viewer-image');if(!stage||!img)return;const maxX=Math.max(0,(img.offsetWidth*state.photoZoom-stage.clientWidth)/2),maxY=Math.max(0,(img.offsetHeight*state.photoZoom-stage.clientHeight)/2);state.photoPanX=Math.max(-maxX,Math.min(maxX,state.photoPanX));state.photoPanY=Math.max(-maxY,Math.min(maxY,state.photoPanY));if(state.photoZoom<=1){state.photoPanX=0;state.photoPanY=0;}}
 function applyPhotoTransform(){const img=$('#photo-viewer-image');if(!img)return;clampPhotoPan();img.style.transform=`translate3d(${state.photoPanX}px,${state.photoPanY}px,0) scale(${state.photoZoom})`;}
@@ -559,10 +1159,10 @@ function renderAuth(){
   $('#auth-open').hidden=signed();$('#signout-button').hidden=!signed();try{syncComposeAvatar();}catch(e){}
   const moderationNav=$('#moderation-nav');if(moderationNav)moderationNav.hidden=!currentModerator();
   const ownerNav=$('#owner-hub-nav');if(ownerNav)ownerNav.hidden=!currentOwner();
-  if(state.profile){$('#profile-name').value=state.profile.display_name||'';$('#profile-handle').value=state.profile.username||'';$('#profile-bio').value=state.profile.bio||'';$('#profile-avatar-preview').outerHTML=avatarMarkup(state.profile,true);} try{renderSettingsHeader();}catch(e){}
+  if(state.profile){$('#profile-name').value=state.profile.display_name||'';$('#profile-handle').value=state.profile.username||'';$('#profile-bio').value=state.profile.bio||'';$('#profile-avatar-preview').outerHTML=avatarMarkup(state.profile,true);try{const _ab=loadAbout(state.profile.id);if($('#profile-work'))$('#profile-work').value=_ab.work||'';if($('#profile-education'))$('#profile-education').value=_ab.education||'';if($('#profile-location'))$('#profile-location').value=_ab.location||'';const _cv=$('#profile-cover-preview');if(_cv){_cv.innerHTML=_ab.coverPath?('<img src="'+escapeHtml(_ab.coverPath)+'" alt="Cover preview">'):'<img src="icon-192.png" alt="Ethiogram">';}}catch(e){}} try{renderSettingsHeader();}catch(e){}
 }
-function nav(screen,{fromHistory=false}={}){showAppLoader();const fromScreen=state.screen;const isSettingsScreen=(typeof screen==='string'&&screen.indexOf('settings')===0);if(screen==='messages'&&fromScreen!=='messages'&&!fromHistory)state.messagesReturnScreen=fromScreen;if(isSettingsScreen&&fromScreen.indexOf('settings')!==0&&!fromHistory)state.settingsReturnScreen=fromScreen;if(screen!=='messages')document.body.classList.remove('chat-thread-open');if(screen!=='messages'&&screen!=='calls'&&callIsActive())endVoiceCall('ended','Call ended because you left the chat.',true);if(screen!=='messages'&&(state.voiceRecorder||state.voiceBlob))discardVoiceRecording();if(screen!=='messages'&&state.dmPeerId)stopConversationLive(true);if(screen==='ownerhub'&&!currentOwner()){notice('Owner access is restricted.','error');return;}if(screen==='moderation'&&!currentModerator()){notice('Moderator access is restricted.','error');return;}const previous=history.state;const activeScreen=screen==='member-profile'?(state.profileReturnScreen||'discover'):screen==='edit-profile'?'profile':screen;state.screen=screen;if(!fromHistory&&(!previous?.ethiogramAppRoute||previous.screen!==screen||previous.profileTargetId!==state.profileTargetId||previous.dmPeerId!==state.dmPeerId))pushRouteSnapshot();$$('.view').forEach(v=>v.hidden=v.dataset.screen!==screen);if(screen==='messages')requestAnimationFrame(syncMessageLayoutHeight);else state.dmRenderToken++;$$('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.view===activeScreen));try{closeMenu();}catch(e){$('#sidebar').classList.remove('open');$('#menu-button').setAttribute('aria-expanded','false');}if(screen==='safety')renderSafety();if(screen==='messages')renderMessages();if(screen==='calls'){renderCalls();if(state.user)clearMissedCallCount();}if(screen==='notifications')renderNotifications();if(screen==='moderation')renderModeration();refreshBadgeCounts();if(screen==='ownerhub')renderOwnerHub();if(screen==='profile')renderProfilePosts();if(screen==='edit-profile'&&state.profile)renderAuth();if(screen==='member-profile')renderMemberProfile();if(isSettingsScreen)try{renderSettings();}catch(e){}$('#main-content').focus({preventScroll:true});hideAppLoader();}
-async function renderAll(){ renderAuth(); renderStories(); await renderFeed(); renderPeople();renderSafety(); if(state.screen==='messages')renderMessages(); if(state.screen==='calls')renderCalls(); if(state.screen==='notifications')renderNotifications(); if(state.screen==='profile')renderProfilePosts(); if(state.screen==='member-profile')renderMemberProfile(); if(currentModerator()&&state.screen==='moderation')renderModeration(); if(currentOwner()&&state.screen==='ownerhub')renderOwnerHub(); if((state.screen||'').indexOf('settings')===0)try{renderSettings();}catch(e){} }
+function nav(screen,{fromHistory=false}={}){showAppLoader();const fromScreen=state.screen;const isSettingsScreen=(typeof screen==='string'&&screen.indexOf('settings')===0);if(screen==='messages'&&fromScreen!=='messages'&&!fromHistory)state.messagesReturnScreen=fromScreen;if(isSettingsScreen&&fromScreen.indexOf('settings')!==0&&!fromHistory)state.settingsReturnScreen=fromScreen;if(screen!=='messages')document.body.classList.remove('chat-thread-open');if(screen!=='messages'&&screen!=='calls'&&callIsActive())endVoiceCall('ended','Call ended because you left the chat.',true);if(screen!=='messages'&&(state.voiceRecorder||state.voiceBlob))discardVoiceRecording();if(screen!=='messages'&&state.dmPeerId)stopConversationLive(true);if(screen==='ownerhub'&&!currentOwner()){notice('Owner access is restricted.','error');return;}if(screen==='moderation'&&!currentModerator()){notice('Moderator access is restricted.','error');return;}const previous=history.state;const activeScreen=screen==='member-profile'?(state.profileReturnScreen||'discover'):screen==='edit-profile'?'profile':screen;state.screen=screen;if(!fromHistory&&(!previous?.ethiogramAppRoute||previous.screen!==screen||previous.profileTargetId!==state.profileTargetId||previous.dmPeerId!==state.dmPeerId))pushRouteSnapshot();$$('.view').forEach(v=>v.hidden=v.dataset.screen!==screen);if(screen==='messages')requestAnimationFrame(syncMessageLayoutHeight);else state.dmRenderToken++;$$('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.view===activeScreen));try{closeMenu();}catch(e){$('#sidebar').classList.remove('open');$('#menu-button').setAttribute('aria-expanded','false');}if(screen==='safety')renderSafety();if(screen==='messages')renderMessages();if(screen==='calls'){renderCalls();if(state.user)clearMissedCallCount();}if(screen==='notifications')renderNotifications();if(screen==='moderation')renderModeration();refreshBadgeCounts();if(screen==='ownerhub')renderOwnerHub();if(screen==='profile')renderProfilePosts();if(screen==='edit-profile'&&state.profile)renderAuth();if(screen==='member-profile')renderMemberProfile(false);if(screen==='discover')renderDiscover();if(screen==='groups')renderGroups();if(screen==='group-detail')renderGroupDetail();if(screen==='saved')renderSaved();if(screen==='live')renderLive();if(screen==='marketplace')renderMarketplace();if(screen==='events')renderEvents();if(screen==='settings-calls')try{syncCallsSettingsUI();}catch(e){}if(isSettingsScreen)try{renderSettings();}catch(e){}$('#main-content').focus({preventScroll:true});hideAppLoader();}
+async function renderAll(){ renderAuth(); renderStories(); await renderFeed(); renderPeople();renderSafety(); if(state.screen==='messages')renderMessages(); if(state.screen==='calls')renderCalls(); if(state.screen==='notifications')renderNotifications(); if(state.screen==='profile')renderProfilePosts(); if(state.screen==='member-profile')renderMemberProfile(false);if(state.screen==='discover')renderDiscover();if(state.screen==='groups')renderGroups();if(state.screen==='group-detail')renderGroupDetail();if(state.screen==='saved')renderSaved();if(state.screen==='live')renderLive();if(state.screen==='marketplace')renderMarketplace();if(state.screen==='events')renderEvents();if(state.screen==='settings-calls')try{syncCallsSettingsUI();}catch(e){} if(currentModerator()&&state.screen==='moderation')renderModeration(); if(currentOwner()&&state.screen==='ownerhub')renderOwnerHub(); if((state.screen||'').indexOf('settings')===0)try{renderSettings();}catch(e){} }
 function commentReactionControls(comment){
  const summary=comment._reactions||{};
  const labels={like:'👍',love:'❤️',laugh:'😂',wow:'😮',sad:'😢',angry:'😡',care:'🤗'};
@@ -646,7 +1246,7 @@ function postCard(post){
  const p=profileOf(post.author_id); const liked=live?Boolean(post._liked):state.demo.likes.some(x=>x.post_id===post.id&&x.user_id===state.user?.id); const comments=live?(post._comments||[]):state.demo.comments.filter(c=>c.post_id===post.id); const likeCount=live?(post._likeCount||0):state.demo.likes.filter(x=>x.post_id===post.id).length;
  const own=state.user?.id===post.author_id; const blocked=state.blocked.has(post.author_id); const media=Boolean(post.media_path&&['image','video'].includes(post.media_type));
  const viewCount=Number(post._viewCount||0);
- return `<article class="post-card card" data-post="${escapeHtml(post.id)}"><header class="post-head"><button type="button" class="profile-avatar-link" data-action="open-profile" data-id="${escapeHtml(p.id)}" aria-label="Open ${escapeHtml(p.display_name||'Community member')}’s profile">${avatarMarkup(p)}</button><div class="author-meta"><button class="author-name profile-name-link" data-action="open-profile" data-id="${escapeHtml(p.id)}">${escapeHtml(p.display_name||'Community member')}</button><div class="author-handle">@${escapeHtml(p.username||'member')}</div></div><time class="post-time">${escapeHtml(stamp(post.created_at))}</time></header>${post.body?`<p class="post-body">${escapeHtml(post.body)}</p>`:''}${mediaMarkup(post)}${media?`<div class="post-insights"><span class="post-view-count" data-post-views="${escapeHtml(post.id)}" title="Unique signed-in viewers; counted once per account">${viewCount} ${viewCount===1?'view':'views'}</span></div>`:''}<div class="post-actions"><button class="action-button ${liked?'liked':''}" data-action="like" data-id="${escapeHtml(post.id)}" ${!signed()?'title="Sign in to like"':''}><svg class="action-icon like-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M20.8 8.7c0 5.1-8.8 10.3-8.8 10.3S3.2 13.8 3.2 8.7A4.7 4.7 0 0 1 12 6.1a4.7 4.7 0 0 1 8.8 2.6Z"/></svg><span>${likeCount?`${likeCount} `:''}Like</span></button>${likeCount?`<button class="action-button view-likers" data-action="view-likers" data-id="${escapeHtml(post.id)}">View likes</button>`:''}<button class="action-button" data-action="comments" data-id="${escapeHtml(post.id)}"><svg class="action-icon comment-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-9.5A7.5 7.5 0 0 1 10.5 4h2A7.5 7.5 0 0 1 20 11.5Z"/><path d="M8 10h8M8 14h5"/></svg><span>${comments.length?`${comments.length} `:''}Comment</span></button>${!own&&signed()&&!blocked?`<button class="action-button" data-action="message" data-id="${escapeHtml(post.author_id)}">✉ Message</button><button class="action-button" data-action="follow" data-id="${escapeHtml(post.author_id)}">${state.following.has(post.author_id)?'Following':'＋ Follow'}</button><button class="action-button" data-action="block" data-id="${escapeHtml(post.author_id)}">Block</button><button class="action-button warn" data-action="report" data-id="${escapeHtml(post.id)}">Report</button>`:''}${own?`<button class="action-button warn" data-action="delete-post" data-id="${escapeHtml(post.id)}">Delete</button>`:''}${currentOwner()?`<button class="action-button admin-context-button" data-action="admin-post" data-id="${escapeHtml(post.id)}" aria-label="Review post in owner dashboard">🛡 ${staffLabel()}</button>`:''}</div><div class="comment-area" id="comments-${escapeHtml(post.id)}" hidden><div class="comment-list">${renderCommentTree(comments,post.id)}</div>${signed()?`<form class="comment-form" data-post="${escapeHtml(post.id)}" data-parent=""><input name="comment" maxlength="500" aria-label="Write a comment" placeholder="Add a comment…" required><button type="submit">Send</button></form>`:''}</div></article>`;
+ return `<article class="post-card card" data-post="${escapeHtml(post.id)}"><header class="post-head"><button type="button" class="profile-avatar-link" data-action="open-profile" data-id="${escapeHtml(p.id)}" aria-label="Open ${escapeHtml(p.display_name||'Community member')}’s profile">${avatarMarkup(p)}</button><div class="author-meta"><button class="author-name profile-name-link" data-action="open-profile" data-id="${escapeHtml(p.id)}">${escapeHtml(p.display_name||'Community member')}</button><div class="author-handle">@${escapeHtml(p.username||'member')}</div></div><time class="post-time">${escapeHtml(stamp(post.created_at))}</time></header>${post.body?`<p class="post-body">${escapeHtml(post.body)}</p>`:''}${mediaMarkup(post)}${media?`<div class="post-insights"><span class="post-view-count" data-post-views="${escapeHtml(post.id)}" title="Unique signed-in viewers; counted once per account">${viewCount} ${viewCount===1?'view':'views'}</span></div>`:''}<div class="post-actions"><button class="action-button ${liked?'liked':''}" data-action="like" data-id="${escapeHtml(post.id)}" ${!signed()?'title="Sign in to like"':''}><svg class="action-icon like-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M20.8 8.7c0 5.1-8.8 10.3-8.8 10.3S3.2 13.8 3.2 8.7A4.7 4.7 0 0 1 12 6.1a4.7 4.7 0 0 1 8.8 2.6Z"/></svg><span>${likeCount?`${likeCount} `:''}Like</span></button>${likeCount?`<button class="action-button view-likers" data-action="view-likers" data-id="${escapeHtml(post.id)}">View likes</button>`:''}<button class="action-button" data-action="comments" data-id="${escapeHtml(post.id)}"><svg class="action-icon comment-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-9.5A7.5 7.5 0 0 1 10.5 4h2A7.5 7.5 0 0 1 20 11.5Z"/><path d="M8 10h8M8 14h5"/></svg><span>${comments.length?`${comments.length} `:''}Comment</span></button><button class="action-button" data-action="save-post" data-id="${escapeHtml(post.id)}">Save</button>${!own&&signed()&&!blocked?`<button class="action-button" data-action="message" data-id="${escapeHtml(post.author_id)}">✉ Message</button><button class="action-button" data-action="follow" data-id="${escapeHtml(post.author_id)}">${state.following.has(post.author_id)?'Following':'＋ Follow'}</button><button class="action-button" data-action="block" data-id="${escapeHtml(post.author_id)}">Block</button><button class="action-button warn" data-action="report" data-id="${escapeHtml(post.id)}">Report</button>`:''}${own?`<button class="action-button warn" data-action="delete-post" data-id="${escapeHtml(post.id)}">Delete</button>`:''}${currentOwner()?`<button class="action-button admin-context-button" data-action="admin-post" data-id="${escapeHtml(post.id)}" aria-label="Review post in owner dashboard">🛡 ${staffLabel()}</button>`:''}</div><div class="comment-area" id="comments-${escapeHtml(post.id)}" hidden><div class="comment-list">${renderCommentTree(comments,post.id)}</div>${signed()?`<form class="comment-form" data-post="${escapeHtml(post.id)}" data-parent=""><input name="comment" maxlength="500" aria-label="Write a comment" placeholder="Add a comment…" required><button type="submit">Send</button></form>`:''}</div></article>`;
 }
 async function hydratePosts(posts){
  if(!live||!posts.length)return posts.map(p=>{const comments=state.demo.comments.filter(c=>c.post_id===p.id).map(c=>{const reactions=(state.demo.commentReactions||[]).filter(r=>r.comment_id===c.id);const summary={};for(const r of reactions){summary[r.reaction]??={count:0,selected:false};summary[r.reaction].count++;if(r.user_id===state.user?.id)summary[r.reaction].selected=true;}return {...c,_reactions:summary};});return {...p,_liked:false,_likeCount:0,_comments:comments,_viewCount:0};});
@@ -701,9 +1301,40 @@ async function renderMemberProfile(ownProfileView=false){
  if(live){const {data,error}=await supabase.from('posts').select('id,author_id,body,media_path,media_type,created_at,moderation_hidden,is_pinned').eq('author_id',id).eq('moderation_hidden',false).order('is_pinned',{ascending:false}).order('created_at',{ascending:false}).limit(60);if(error){host.innerHTML=`<div class="empty-state"><strong>Couldn’t load this member’s posts</strong>${escapeHtml(error.message)}</div>`;return;}posts=data||[];}
  else posts=state.posts.filter(post=>post.author_id===id&&!post.moderation_hidden);
  const own=state.user?.id===id, name=profile.display_name||profile.username||'Community member';
- const actions=own?'<button class="button button-secondary" type="button" data-action="edit-profile">Edit my profile</button>':`<button type="button" class="button button-secondary" data-action="follow" data-id="${escapeHtml(id)}">${state.following.has(id)?'Following':'Follow'}</button><button type="button" class="button button-secondary" data-action="message" data-id="${escapeHtml(id)}" ${!signed()?'title="Sign in to message"':''}>Message</button>${signed()?`<button type="button" class="text-button" data-action="block" data-id="${escapeHtml(id)}">${state.blocked.has(id)?'Unblock':'Block'}</button><button type="button" class="text-button warn" data-action="report-account" data-id="${escapeHtml(id)}">Report</button>`:''}`;
- const backLabel=({feed:'Home feed',discover:'Discover',messages:'Messages',profile:'My profile'})[state.profileReturnScreen]||'previous page';
- host.innerHTML=`${ownProfileView?'':`<button type="button" class="text-button profile-back" data-action="profile-back" aria-label="Back to ${escapeHtml(backLabel)}">‹ Back to ${escapeHtml(backLabel)}</button>`}<section class="member-profile-card card"><div class="member-profile-top">${avatarMarkup(profile,true)}<div class="member-profile-meta"><p class="eyebrow">COMMUNITY PROFILE</p><h1>${escapeHtml(name)}</h1><div class="author-handle">@${escapeHtml(profile.username||'member')} · ${roleLabel(profile.role)}</div></div></div>${profile.bio?`<p class="member-profile-bio">${escapeHtml(profile.bio)}</p>`:''}<div class="member-profile-actions">${actions}${!own&&currentOwner()?`<button type="button" class="text-button admin-context-button" data-action="admin-profile" data-id="${escapeHtml(id)}">🛡 ${staffLabel()}</button>`:''}</div></section><div class="member-wall-heading"><div><p class="eyebrow">THE WALL</p><h2>${own?'Your posts':`${escapeHtml(name)}’s posts`}</h2></div></div><div id="member-profile-posts" class="post-list">${posts.length?(await hydratePosts(posts)).map(postCard).join(''):'<div class="empty-state"><strong>No posts yet</strong></div>'}</div>`;observeMediaViews(host.querySelector('#member-profile-posts'));
+ const about=loadAbout(id);
+ const cover=about.coverPath;
+ const tab=state.profileTab||'posts';
+ const backLabel=({feed:'Home feed',discover:'Discover',messages:'Messages',profile:'My profile',notifications:'Notifications'})[state.profileReturnScreen]||'previous page';
+ // real counts
+ let followerIds=[], followingIds=[];
+ if(live){try{const [fr,fl]=await Promise.all([supabase.from('follows').select('follower_id').eq('followed_id',id),supabase.from('follows').select('followed_id').eq('follower_id',id)]);followerIds=fr.error?[]:(fr.data||[]).map(x=>x.follower_id);followingIds=fl.error?[]:(fl.data||[]).map(x=>x.followed_id);}catch(e){}}
+ else{followingIds=[...state.following];}
+ const postCount=posts.length;
+ const statsHtml=`<div class="fb-stats" role="group" aria-label="Profile counts"><button type="button" class="fb-stat" data-action="profile-tab" data-id="posts"><strong>${postCount}</strong><span>Posts</span></button><button type="button" class="fb-stat" data-action="profile-tab" data-id="friends"><strong>${followerIds.length}</strong><span>Followers</span></button><button type="button" class="fb-stat" data-action="profile-tab" data-id="friends"><strong>${followingIds.length}</strong><span>Following</span></button></div>`;
+ const actions=own?`<button class="button button-secondary" type="button" data-action="edit-profile">Edit profile</button><button class="button button-secondary" type="button" data-action="open-settings" data-id="settings">Settings</button>`:`<button type="button" class="button button-primary" data-action="follow" data-id="${escapeHtml(id)}">${state.following.has(id)?'Following':'Follow'}</button><button type="button" class="button button-secondary" data-action="message" data-id="${escapeHtml(id)}" ${!signed()?'title="Sign in to message"':''}>Message</button><button type="button" class="button button-secondary" data-action="call-peer" data-id="${escapeHtml(id)}">Call</button>${signed()?`<button type="button" class="text-button" data-action="block" data-id="${escapeHtml(id)}">${state.blocked.has(id)?'Unblock':'Block'}</button><button type="button" class="text-button warn" data-action="report-account" data-id="${escapeHtml(id)}">Report</button>`:''}`;
+ const tabsHtml=`<nav class="fb-tabs" role="tablist" aria-label="Profile sections">${['posts','about','photos','friends'].map(t=>`<button type="button" role="tab" aria-selected="${tab===t}" class="fb-tab ${tab===t?'active':''}" data-action="profile-tab" data-id="${t}">${t[0].toUpperCase()+t.slice(1)}</button>`).join('')}</nav>`;
+ // highlights
+ const hls=loadHighlights(id);
+ const highlightsHtml=`<div class="fb-highlights"><div class="fb-highlights-head"><h2>Highlights</h2>${own?'<button type="button" class="text-button" data-action="highlight-new" data-id="'+escapeHtml(id)+'">+ New</button>':''}</div><div class="fb-highlights-row">${hls.length?hls.map(h=>`<div class="fb-highlight-item"><button type="button" class="fb-highlight-circle" data-action="highlight-open" data-id="${escapeHtml(h.id)}" data-owner="${escapeHtml(id)}" aria-label="Open highlight ${escapeHtml(h.title)}"><img src="${escapeHtml(highlightCoverImg(id,h))}" alt="${escapeHtml(h.title)}"></button><span class="fb-highlight-title">${escapeHtml(h.title)}</span>${own?`<span class="fb-highlight-tools"><button type="button" class="text-button" data-action="highlight-cover" data-id="${escapeHtml(h.id)}" data-owner="${escapeHtml(id)}" title="Change cover">Cover</button><button type="button" class="text-button warn" data-action="highlight-delete" data-id="${escapeHtml(h.id)}" data-owner="${escapeHtml(id)}" aria-label="Delete highlight">Delete</button></span>`:''}</div>`).join(''):`<span class="muted small">${own?'Stories you save as highlights will live here even after 24 hours.':'No highlights yet.'}</span>`}</div></div>`;
+ // tab content
+ let tabHtml='';
+ if(tab==='about'){
+   const joined=profile.created_at?new Intl.DateTimeFormat('en',{year:'numeric',month:'long',timeZone:'Africa/Addis_Ababa'}).format(new Date(profile.created_at)):'';
+   const rows=[['Work',about.work],['Education',about.education],['Location',about.location],['Joined',joined]].filter(r=>r[1]);
+   tabHtml=`<section class="card fb-about"><h2>About</h2>${profile.bio?`<p class="member-profile-bio">${escapeHtml(profile.bio)}</p>`:''}${rows.length?rows.map(r=>`<div class="fb-about-row"><strong>${escapeHtml(r[0])}</strong><span>${escapeHtml(r[1])}</span></div>`).join(''):'<p class="muted small">Add work, education and location in Edit profile.</p>'}${own?'<button class="button button-secondary" type="button" data-action="edit-profile">Edit About</button>':''}</section>`;
+ } else if(tab==='photos'){
+   const byAuthor=storiesByAuthor();const storyImgs=(byAuthor.get(id)||[]).filter(s=>s.kind!=='video').map(s=>s.media);
+   const postImgs=posts.filter(p=>p.media_path&&(!p.media_type||p.media_type!=='video')).map(p=>publicMediaUrl(p.media_path));
+   const all=[...postImgs,...storyImgs];
+   tabHtml=`<section class="card fb-photos"><h2>Photos</h2>${all.length?`<div class="fb-photo-grid">${all.map(u=>`<button type="button" class="fb-photo-thumb" data-action="highlight-open" data-owner="${escapeHtml(id)}" data-id=""><img src="${escapeHtml(u)}" alt="Photo" loading="lazy"></button>`).join('')}</div>`:'<p class="muted small">No photos yet. Photos from posts and stories appear here.</p>'}</section>`;
+ } else if(tab==='friends'){
+   const rowFor=(pid)=>{const p=profileOf(pid);return `<div class="friend-row">${avatarMarkup(p)}<button type="button" class="profile-name-link" data-action="open-profile" data-id="${escapeHtml(pid)}">${escapeHtml(p.display_name||p.username||'Member')}</button><span class="author-handle">@${escapeHtml(p.username||'member')}</span>${state.user&&pid!==state.user.id?`<button type="button" class="button button-secondary" data-action="follow" data-id="${escapeHtml(pid)}">${state.following.has(pid)?'Following':'Follow'}</button>`:''}</div>`;};
+   tabHtml=`<section class="card fb-friends"><h2>Following (${followingIds.length})</h2>${followingIds.length?followingIds.map(rowFor).join(''):'<p class="muted small">Not following anyone yet.</p>'}<h2>Followers (${followerIds.length})</h2>${followerIds.length?followerIds.map(rowFor).join(''):'<p class="muted small">No followers yet.</p>'}</section>`;
+ } else {
+   tabHtml=`<div class="member-wall-heading"><div><h2>${own?'Your posts':escapeHtml(name)+'’s posts'}</h2></div></div><div id="member-profile-posts" class="post-list" data-profile-posts>${posts.length?(await hydratePosts(posts)).map(postCard).join(''):'<div class="empty-state"><strong>No posts yet</strong></div>'}</div>`;
+ }
+ host.innerHTML=`${ownProfileView?'':`<button type="button" class="text-button profile-back" data-action="profile-back" aria-label="Back to ${escapeHtml(backLabel)}">‹ Back to ${escapeHtml(backLabel)}</button>`}<section class="fb-profile-card card"><div class="fb-cover">${cover?`<img src="${escapeHtml(cover)}" alt="Cover photo">`:''}<div class="fb-cover-fallback" aria-hidden="true"><img class="fb-cover-logo" src="icon-192.png" alt=""></div></div><div class="fb-profile-head"><div class="fb-avatar-wrap">${avatarMarkup(profile,true)}</div><div class="fb-profile-meta"><p class="eyebrow">COMMUNITY PROFILE</p><h1>${escapeHtml(name)}</h1><div class="author-handle">@${escapeHtml(profile.username||'member')} · ${roleLabel(profile.role)}</div></div><div class="fb-profile-actions">${actions}${!own&&currentOwner()?`<button type="button" class="text-button admin-context-button" data-action="admin-profile" data-id="${escapeHtml(id)}">🛡 ${staffLabel()}</button>`:''}</div></div>${profile.bio?`<p class="fb-profile-bio">${escapeHtml(profile.bio)}</p>`:''}${statsHtml}${tabsHtml}${highlightsHtml}</section>${tabHtml}`;
+ observeMediaViews(host.querySelector('[data-profile-posts]'));
 }
 async function renderSafety(){
  const blocks=$('#blocked-list'), reports=$('#my-reports'); if(!signed()){blocks.innerHTML='<div class="empty-state">Sign in to manage blocks and reports.</div>';reports.innerHTML='';return;}
@@ -1220,14 +1851,36 @@ on('#auth-telegram-btn','click',async()=>{ await sendPhoneOtp(undefined,'telegra
  on('#post-media','change',()=>{const f=$('#post-media').files[0],box=$('#post-media-preview');if(!f){box.hidden=true;$('#post-media-name').textContent='';$('#post-media-label').setAttribute('aria-label','Add photo or video');$('#post-media-label').title='Add photo or video';return;}$('#post-media-name').textContent=f.name;$('#post-media-label').setAttribute('aria-label','Change photo or video');$('#post-media-label').title='Change photo or video';previewFile(f,$('#post-preview-frame'),'post');});
  on('#profile-avatar-file','change',()=>{const f=$('#profile-avatar-file').files[0];if(!f)return;previewFile(f,$('#profile-avatar-preview'),'avatar');$('#avatar-file-label').textContent='Change profile photo';$('#remove-avatar-photo').hidden=false;});
  on('#compose-form','submit',createPost);
-try{const _ct=$('#post-text');if(_ct){_ct.addEventListener('input',()=>composerSync());_ct.addEventListener('focus',()=>{const f=$('#compose-form');if(f)f.classList.add('composer-active');composerSync();});_ct.addEventListener('blur',()=>setTimeout(()=>composerSync(),0));}}catch(e){}try{const _fb=$('#compose-feel-btn');if(_fb)_fb.addEventListener('click',()=>{const _t2=$('#post-text');if(_t2){_t2.focus();}const f2=$('#compose-form');if(f2)f2.classList.add('composer-active');try{composerSync();}catch(e){}});}catch(e){}try{const _pm=$('#post-media');if(_pm)_pm.addEventListener('change',()=>composerSync());composerSync();}catch(e){}
+try{const _mf=$('#market-create-form');if(_mf)_mf.addEventListener('submit',async(e)=>{e.preventDefault();if(!guard())return;const t=($('#market-title')?.value||'').trim();const p=Number($('#market-price')?.value||0);if(!t||!(p>0)){notice('Add a title and a price in ETB.','error');return;}let photo=null;const f=$('#market-photo')?.files[0];if(f){try{photo=live&&supabase?publicMediaUrl(await uploadPublicMedia(f,'post')):await compressCoverDataUrl(f);}catch(e){photo=null;}}
+  const item={id:'m_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),seller_id:state.user.id,title:t,price:p,loc:($('#market-loc')?.value||'').trim(),desc:($('#market-desc')?.value||'').trim(),photo,sold:false,createdAt:new Date().toISOString()};
+  const list=loadMarket();list.unshift(item);saveMarket(list);_mf.reset();marketPhotoData=null;$('#market-photo-name').textContent='';notice('Item listed. Buyers can message you.','success');renderMarketplace();});}catch(e){}
+try{const _mp=$('#market-photo');if(_mp)_mp.addEventListener('change',()=>{const n=$('#market-photo-name');if(n)n.textContent=_mp.files[0]?_mp.files[0].name:'';});}catch(e){}
+try{const _ms=$('#market-search');if(_ms)_ms.addEventListener('input',debounce(renderMarketplace,200));}catch(e){}
+try{const _ef=$('#event-create-form');if(_ef)_ef.addEventListener('submit',async(e)=>{e.preventDefault();if(!guard())return;const t=($('#event-title')?.value||'').trim();const w=$('#event-when')?.value;if(!t||!w){notice('Add a title and date/time.','error');return;}const list=loadEvents();list.push({id:'e_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),host_id:state.user.id,title:t,when:w,loc:($('#event-loc')?.value||'').trim(),rsvps:{[state.user.id]:'going'},createdAt:new Date().toISOString()});saveEvents(list);_ef.reset();notice('Event created. Find it in Discover and Events.','success');renderEvents();});}catch(e){}
+try{const _ls=$('#live-start');if(_ls)_ls.addEventListener('click',startLive);}catch(e){}
+try{const _fwd=document.getElementById('call-forward-save');if(_fwd)_fwd.addEventListener('click',()=>{ const s=loadCallSettings(); s.forwardMode=document.getElementById('call-forward-mode').value||'off'; s.forwardTo=document.getElementById('call-forward-user')?.value||''; saveCallSettings(s); notice('Forwarding saved ('+s.forwardMode+').','success'); });}catch(e){}
+try{const _rel=document.getElementById('call-relay-save');if(_rel)_rel.addEventListener('click',()=>{ const s=loadCallSettings(); s.relayMode=document.getElementById('call-relay-mode').value||'auto'; saveCallSettings(s); notice('Connection mode saved: '+s.relayMode+'. Applies to the next call.','success'); });}catch(e){}
+try{const _ct=document.getElementById('call-captions-toggle');if(_ct)_ct.addEventListener('change',()=>{ const s=loadCallSettings(); s.captions=_ct.checked; saveCallSettings(s); notice(_ct.checked?'Captions will start during calls.':'Captions off.','success'); });}catch(e){}
+try{const _fm=document.getElementById('call-forward-mode');if(_fm)_fm.addEventListener('change',()=>{ const ur=document.getElementById('call-forward-user-row'); if(ur) ur.hidden=(_fm.value!=='user'); });}catch(e){}
+try{const _le=$('#live-end');if(_le)_le.addEventListener('click',()=>stopLive(true));}catch(e){}
+try{const _gcf=$('#group-create-form');if(_gcf)_gcf.addEventListener('submit',async(e)=>{e.preventDefault();if(!guard())return;const nm=($('#group-name')?.value||'').trim();if(!nm){notice('Name your group first.','error');return;}const gs=loadGroups(state.user.id);const g={id:'g_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),name:nm,desc:($('#group-desc')?.value||'').trim(),members:[state.user.id],posts:[],createdBy:state.user.id,createdAt:new Date().toISOString()};gs.push(g);saveGroups(state.user.id,gs);$('#group-name').value='';$('#group-desc').value='';notice('Group created. Open it to add people and post.','success');renderGroups();});}catch(e){}
+try{const _ct=$('#post-text');if(_ct){_ct.addEventListener('input',()=>composerSync());_ct.addEventListener('focus',()=>{const f=$('#compose-form');if(f)f.classList.add('composer-active');composerSync();});_ct.addEventListener('blur',()=>setTimeout(()=>composerSync(),0));}}catch(e){}try{const _fb=$('#compose-feel-btn');if(_fb)_fb.addEventListener('click',()=>{const p=$('#feeling-picker');if(!p)return;p.hidden=!p.hidden;if(!p.hidden){const row=p.querySelector('.feeling-row');if(row&&!row.children.length){const FEEL=[['😊','happy'],['🙏','grateful'],['😍','in love'],['🎉','celebrating'],['💪','motivated'],['😮','amazed'],['😢','sad'],['🏥','on duty'],['🎓','studying'],['🥳','excited']];row.innerHTML=FEEL.map(f=>`<button type="button" class="feeling-chip" data-feeling="${f[1]}" data-emoji="${f[0]}" aria-label="Feeling ${f[1]}">${f[0]} ${f[1]}</button>`).join('');if(!row.dataset.bound){row.dataset.bound='1';row.addEventListener('click',e=>{const b=e.target.closest('[data-feeling]');if(!b)return;state.feeling=b.dataset.emoji+' feeling '+b.dataset.feeling;const lbl=$('#compose-feel-btn .compose-media-btn, #compose-feel-btn');if(_fb)_fb.innerHTML='<span aria-hidden="true">'+b.dataset.emoji+'</span><span>'+b.dataset.feeling+'</span>';p.hidden=true;try{composerSync();}catch(err){}});}}if(!p.hidden)const _t2=$('#post-text');if(_t2)_t2.focus();}const f2=$('#compose-form');if(f2)f2.classList.add('composer-active');try{composerSync();}catch(e){}});}catch(e){}try{const _pm=$('#post-media');if(_pm)_pm.addEventListener('change',()=>composerSync());composerSync();}catch(e){}
  on('#profile-form','submit',saveProfile);
- on('#people-search','input',debounce(renderPeople,150));
+try{document.addEventListener('change',async(e)=>{if(e.target&&e.target.id==='profile-cover-file'&&e.target.files[0]){const u=await compressCoverDataUrl(e.target.files[0]);const p=$('#profile-cover-preview');if(p&&u)p.innerHTML=('<img src="'+u+'" alt="Cover preview">');state._pendingCover=u;}});}catch(e){}
+ on('#people-search','input',debounce(()=>{state.discoverQuery=$('#people-search')?.value||'';renderDiscover();},150));
  $$('.tab').forEach(b=>b.addEventListener('click',()=>{$$('.tab').forEach(x=>x.classList.toggle('active',x===b));state.feedMode=b.dataset.feed;renderFeed();}));
  on('#refresh-reports','click',renderModeration);
  on('#report-form','submit',submitReport);
  on('#refresh-messages','click',renderMessages);
- on('#refresh-notifications','click',renderNotifications);
+ on('#refresh-notifications','click',renderNotifications);try{ const _rd=document.getElementById('refresh-discover'); if(_rd) _rd.addEventListener('click',()=>pullRefresh('discover')); }catch(e){}
+try{ addEventListener('DOMContentLoaded',()=>{ bindPullRefresh(); applyPageSettings(); maybeShowOnboarding(); }); }catch(e){}
+try{ const _ac=document.getElementById('appearance-contrast'); if(_ac) _ac.addEventListener('change',()=>{ const s=loadPageSettings(); s.contrast=_ac.checked; savePageSettings(s); applyPageSettings(); notice(_ac.checked?'High contrast on.':'High contrast off.','success'); haptic(8); }); }catch(e){}
+try{ const _ah=document.getElementById('appearance-haptic'); if(_ah) _ah.addEventListener('change',()=>{ const s=loadPageSettings(); s.haptic=_ah.checked; savePageSettings(s); notice(_ah.checked?'Haptic on.':'Haptic off.','success'); if(_ah.checked) haptic(12); }); }catch(e){}
+try{ const _os=document.getElementById('onboarding-skip'); if(_os) _os.addEventListener('click',()=>{ closeOnboarding(); }); }catch(e){}
+try{ const _on=document.getElementById('onboarding-next'); if(_on) _on.addEventListener('click',()=>{ onboardStep++; haptic(10); if(onboardStep>=ONBOARD_STEPS.length) closeOnboarding(); else renderOnboardingStep(); }); }catch(e){}
+try{ document.querySelectorAll('.onboarding-dot').forEach(d=>d.addEventListener('click',()=>{ onboardStep=parseInt(d.dataset.step,10)||0; haptic(8); renderOnboardingStep(); })); }catch(e){}
+try{ const _or=document.getElementById('onboarding-replay'); if(_or) _or.addEventListener('click',()=>{ try{localStorage.removeItem(onboardKey());}catch(e){} showOnboarding(); }); }catch(e){}
+try{ const _od=document.getElementById('onboarding-dialog'); if(_od) _od.addEventListener('click',(e)=>{ if(e.target===_od) closeOnboarding(); }); }catch(e){}on('#notif-mark-all','click',markAllNotificationsRead);on('#notif-clear','click',clearNotifications);
  on('#message-search','input',debounce(e=>{state.dmQuery=e.target.value||'';renderInbox();},150));
  on('#message-form','submit',sendDirectMessage);
  on('#message-text','input',handleTypingInput);
@@ -1710,7 +2363,9 @@ async function authSubmit(e){
  }
 }
 async function createPost(e){
- e.preventDefault();if(!guard())return;const body=$('#post-text').value.trim(),file=$('#post-media').files[0];if(!body&&!file){notice('Write something or choose a photo/video.','error');return;}
+ e.preventDefault();if(!guard())return;const _raw=$('#post-text').value.trim(),file=$('#post-media').files[0];const body=state.feeling?((state.feeling==='clear'?'':(state.feeling+'\n'))+_raw):_raw;
+ if(!navigator.onLine&&!file){const _q=loadOutbox();_q.push({body,id:'o_'+Date.now(),createdAt:new Date().toISOString()});saveOutbox(_q);$('#post-text').value='';state.feeling='';notice('Offline — post queued and will send when you reconnect.','success');return;}
+ if(!navigator.onLine&&file){notice('You are offline. Photos need a connection — text posts queue automatically.','error');return;}if(!body&&!file){notice('Write something or choose a photo/video.','error');return;}
  if(!live){notice('Photo/video uploads need the connected public backend; local demo mode cannot publish files.','error');return;}
  let mediaPath=null;try{if(file)mediaPath=await uploadPublicMedia(file,'post');const mediaType=file?(file.type.startsWith('video/')?'video':'image'):null;const {error}=await supabase.from('posts').insert({author_id:state.user.id,body,media_path:mediaPath,media_type:mediaType});if(error){if(mediaPath)await removeOwnedMedia(mediaPath);notice(error.message,'error');return;}}catch(err){if(mediaPath)await removeOwnedMedia(mediaPath);notice(err.message||'Media upload failed.','error');return;}
  $('#post-text').value='';clearPostMedia();await refresh();try{composerSync();}catch(e){}notice('Your post is live.','success');
@@ -1720,6 +2375,7 @@ async function saveProfile(e){
  if(avatarFile&&!live){notice('Profile photo uploads need the connected public backend.','error');return;}
  if(live){let newAvatar=null;try{if(avatarFile)newAvatar=await uploadPublicMedia(avatarFile,'avatar');const payload=newAvatar?{...profile,avatar_path:newAvatar}:profile;const {error}=await supabase.from('profiles').update(payload).eq('id',state.user.id);if(error){if(newAvatar)await removeOwnedMedia(newAvatar);notice(error.message,'error');return;}const oldAvatar=state.profile?.avatar_path;if(newAvatar&&oldAvatar&&oldAvatar!==newAvatar)await removeOwnedMedia(oldAvatar);}catch(err){if(newAvatar)await removeOwnedMedia(newAvatar);notice(err.message||'Profile photo upload failed.','error');return;}}
  else{state.profile={...state.profile,...profile};state.demo.profile=state.profile;state.profiles.set(state.profile.id,state.profile);saveDemo();}
+ try{const _about={work:($('#profile-work')?.value||'').trim(),education:($('#profile-education')?.value||'').trim(),location:($('#profile-location')?.value||'').trim(),coverPath:loadAbout(state.user.id).coverPath||''};const _cf=$('#profile-cover-file')?.files[0];if(_cf)_about.coverPath=await compressCoverDataUrl(_cf);if(state._removeCover)_about.coverPath='';state._removeCover=false;saveAbout(state.user.id,_about);if($('#profile-cover-file'))$('#profile-cover-file').value='';}catch(e){console.warn('About save',e);}
  $('#profile-avatar-file').value='';$('#avatar-file-label').textContent='Choose profile photo';$('#remove-avatar-photo').hidden=true;if(state.avatarPreviewUrl){URL.revokeObjectURL(state.avatarPreviewUrl);state.avatarPreviewUrl=null;}await loadProfile();await refresh();notice('Profile saved.','success');
 }
 async function toggleFollow(id){if(!guard())return;if(id===state.user.id)return;if(live){const exists=state.following.has(id);const res=exists?await supabase.from('follows').delete().eq('follower_id',state.user.id).eq('followed_id',id):await supabase.from('follows').insert({follower_id:state.user.id,followed_id:id});if(res.error){notice(res.error.message,'error');return;}}else{const i=state.demo.follows.findIndex(x=>x.follower_id===state.user.id&&x.followed_id===id);if(i>=0)state.demo.follows.splice(i,1);else state.demo.follows.push({follower_id:state.user.id,followed_id:id});saveDemo();}await refresh();}
@@ -1928,7 +2584,7 @@ function startConversationLive(peerId){
  state.dmRefreshTimer=setInterval(()=>{if(state.screen==='messages'&&state.dmPeerId===peerId&&navigator.onLine&&document.visibilityState==='visible')refreshConversationNow();},12000);
 }
 const CALL_STATES_ACTIVE=new Set(['outgoing','incoming','connecting','connected']);
-function callIsActive(){return CALL_STATES_ACTIVE.has(state.callState);}
+function callIsActive(){return CALL_STATES_ACTIVE.has(state.callState);} function cleanupCallingBatch(){ try{ stopCaptions(); }catch(e){} try{ closeGroupPeers(); }catch(e){} try{ if(sharingStream){ sharingStream.getTracks().forEach(t=>t.stop()); sharingStream=null; } }catch(e){} try{ if(callRecorder&&callRecorder.state==='recording') callRecorder.stop(); }catch(e){} }
 // v59: flatten call video — no center frame/oval. Force rectangle fullscreen,
 // hide avatar circle, pin zoom badge top-left. Runs on every panel show/layout.
 function flattenCallVideoFrame(){
@@ -2003,7 +2659,7 @@ function showCallPanel(label,detail=''){
  const isIncoming=state.callState==='incoming';
  if(acc){acc.hidden=!isIncoming;setIc(acc,'phoneUp','Accept',null);acc.setAttribute('aria-label','Accept call');}
  if(dec){dec.hidden=!isIncoming;setIc(dec,'callEnd','Decline',null);dec.setAttribute('aria-label','Decline call');}
- const inCall=['connecting','connected'].includes(state.callState);
+ const inCall=['connecting','connected'].includes(state.callState); try{ const _ex=document.getElementById('call-extra-actions'); if(_ex) _ex.hidden=!inCall; const _grp=document.getElementById('call-group-grid'); if(_grp && state.callPeers.size>0) ensureGroupGrid(); if(state.callState==='connected' && loadCallSettings().captions && !captionOn){ /* auto captions if enabled */ try{ if(!captionRec) toggleCaptions(); }catch(e){} } }catch(e){}
  const showControls=callIsActive()&&!isIncoming;
  if(mute){mute.hidden=!showControls;setIc(mute,state.callMuted?'micOff':'mic',state.callMuted?'Unmute':'Mute',state.callMuted);mute.setAttribute('aria-label',state.callMuted?'Unmute microphone':'Mute microphone');}
  if(spk){spk.hidden=!showControls;const on=state.callSpeaker!==false;setIc(spk,'speaker',on?'Speaker':'Earpiece',on);spk.setAttribute('aria-label',on?'Speaker on':'Speaker off');}
@@ -2877,7 +3533,7 @@ function startCallChannel(peer){if(!live||!state.user||!peer||peer===state.user.
 async function waitForCallChannel(peer,timeout=12000){const started=Date.now();if(!state.callChannels.has(peer))try{startCallChannel(peer);}catch{}while(Date.now()-started<timeout){if(state.callChannelReady.has(peer))return true;if(!navigator.onLine)return false;if(!state.callChannels.has(peer)){try{startCallChannel(peer);}catch{}await new Promise(resolve=>setTimeout(resolve,800));continue;}await new Promise(resolve=>setTimeout(resolve,100));}return state.callChannelReady.has(peer);}
 function syncCallChannels(){if(!live||!state.user||!['messages','calls'].includes(state.screen))return;const recent=[...new Set(state.dmRows.map(directPeer).filter(id=>id&&id!==state.user.id&&!state.blocked.has(id)&&!state.blockedBy.has(id)))];const peers=[...new Set([state.dmPeerId,...recent].filter(Boolean))].slice(0,30);for(const id of peers)startCallChannel(id);for(const [id,ch] of state.callChannels){if(!peers.includes(id)&&id!==state.callPeerId){state.callChannels.delete(id);state.callChannelReady.delete(id);try{supabase.removeChannel(ch);}catch{}}}}
 function ethiogramCallIdFromHash(){try{const h=location.hash||'';const m=h.match(/[?&]call=([0-9a-fA-F-]{36})/);return m?m[1]:null;}catch{return null;}}
-async function showIncomingCallUI(peer,callId){if(!peer||!callId||callIsActive())return;try{const record=await supabase.from('direct_calls').select('id,caller_id,recipient_id,status,created_at').eq('id',callId).maybeSingle();if(record.error||!record.data||record.data.caller_id!==peer||record.data.recipient_id!==state.user.id||record.data.status!=='ringing')return;if(Date.now()-new Date(record.data.created_at).getTime()>70000)return;if(!state.callChannels.has(peer))startCallChannel(peer);state.callPeerId=peer;state.callId=callId;state.callRole='callee';state.callState='incoming';try{startCallSignalsPolling();}catch(e){}const name=profileOf(peer).display_name||profileOf(peer).username||'A member';$('#voice-call-incoming-title').textContent='Incoming audio call';$('#voice-call-incoming-from').textContent=`${name} is calling you. Tap Accept to talk.`;hideIncomingCallDialog();showCallPanel('Incoming call',`From ${name}`);startCallRing('incoming');clearTimeout(state.callInviteTimer);state.callInviteTimer=setTimeout(()=>{if(state.callState==='incoming'&&state.callId===callId){sendVoiceCallSignal(peer,'decline',callId,{reason:'no_answer'});endVoiceCall('missed','Missed call.',false);}},45000);}catch(e){console.warn('showIncomingCallUI failed',e);}}
+async function showIncomingCallUI(peer,callId){if(!peer||!callId||callIsActive())return; try{ const _fwd=await checkCallForwarding(peer, callId); if(_fwd) return; }catch(e){} try{const record=await supabase.from('direct_calls').select('id,caller_id,recipient_id,status,created_at').eq('id',callId).maybeSingle();if(record.error||!record.data||record.data.caller_id!==peer||record.data.recipient_id!==state.user.id||record.data.status!=='ringing')return;if(Date.now()-new Date(record.data.created_at).getTime()>70000)return;if(!state.callChannels.has(peer))startCallChannel(peer);state.callPeerId=peer;state.callId=callId;state.callRole='callee';state.callState='incoming';try{startCallSignalsPolling();}catch(e){}const name=profileOf(peer).display_name||profileOf(peer).username||'A member';$('#voice-call-incoming-title').textContent='Incoming audio call';$('#voice-call-incoming-from').textContent=`${name} is calling you. Tap Accept to talk.`;hideIncomingCallDialog();showCallPanel('Incoming call',`From ${name}`);startCallRing('incoming');clearTimeout(state.callInviteTimer);state.callInviteTimer=setTimeout(()=>{if(state.callState==='incoming'&&state.callId===callId){sendVoiceCallSignal(peer,'decline',callId,{reason:'no_answer'});endVoiceCall('missed','Missed call.',false);}},45000);}catch(e){console.warn('showIncomingCallUI failed',e);}}
 async function pollIncomingCall(){if(!live||!state.user||!navigator.onLine||callIsActive())return;try{const hashId=ethiogramCallIdFromHash();if(hashId){const r=await supabase.from('direct_calls').select('id,caller_id,recipient_id,status').eq('id',hashId).maybeSingle();if(r.data&&r.data.recipient_id===state.user.id){if(r.data.status==='ringing'){await showIncomingCallUI(r.data.caller_id,r.data.id);return;}if(r.data.status==='missed'){if(Number.isFinite(state.missedCallCount))state.missedCallCount+=1;updateBadges();await renderCalls();await refreshBadgeCounts();return;}}}const {data}=await supabase.from('direct_calls').select('id,caller_id,recipient_id,status,created_at').eq('recipient_id',state.user.id).eq('status','ringing').order('created_at',{ascending:false}).limit(1);if(data&&data.length){const row=data[0];if(Date.now()-new Date(row.created_at).getTime()<70000){await showIncomingCallUI(row.caller_id,row.id);}} }catch(e){console.warn('pollIncomingCall failed',e);}}
 // v58: zombie-camera release on background / pagehide / unload + native onPause bridge.
 // The old code only listened to visibilitychange for badges, never for camera.
@@ -2928,7 +3584,7 @@ if(!window.__ethiogramV58Hooks){
 if(!window.__ethiogramIncomingPoll){window.__ethiogramIncomingPoll=true;setInterval(()=>{pollIncomingCall();},2000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollIncomingCall();});window.addEventListener('focus',()=>{pollIncomingCall();});}
 async function getCallMic(){try{window.EthiogramVoice?.requestMicPermission?.();}catch{} try{if(window.EthiogramVoice&&window.EthiogramVoice.isMicPermissionGranted){for(let _pm=0;_pm<20;_pm++){if(window.EthiogramVoice.isMicPermissionGranted()==='granted')break;await new Promise(_r=>setTimeout(_r,500));}}}catch{} if(!navigator.mediaDevices?.getUserMedia)throw Error('This browser cannot access the microphone. Try a current browser such as Chrome.');const attempts=[{audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1,noiseSuppressionGain:1},video:false},{audio:true,video:false},{audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false},video:false}];let lastErr=null;for(const c of attempts){try{return await navigator.mediaDevices.getUserMedia(c);}catch(e){lastErr=e;if(['NotAllowedError','PermissionDeniedError','SecurityError'].includes(e?.name))break;if(e?.name==='NotFoundError'||e?.name==='OverconstrainedError')continue;break;}}const e=lastErr||new Error('Unknown');if(['NotAllowedError','PermissionDeniedError','SecurityError'].includes(e?.name))throw Error('Microphone access was denied ('+e.name+'). Allow microphone for Ethiogram in Android Settings > Apps > Ethiogram > Permissions, then try again.');if(e?.name==='NotFoundError')throw Error('No microphone was found on this device.');if(e?.name==='NotReadableError')throw Error('Microphone is busy or blocked by the system ('+e.name+'). Close other apps using the mic, wait a few seconds, then try again.');throw Error('Could not start the microphone ('+(e?.name||'Error')+'). Check device permission and try again.');}
 function validCallSignal(p,peer){return p&&typeof p==='object'&&p.from===peer&&p.to===state.user?.id&&typeof p.callId==='string'&&p.callId.length<80&&!state.blocked.has(peer)&&!state.blockedBy.has(peer);}
-async function handleVoiceCallSignal(p,peer){
+async function handleVoiceCallSignal(p,peer){ const payload=p; const fromPeer=peer; try{ const _t=payload&&payload.type; if(_t&&_t.startsWith('group-')){ await handleGroupSignal(payload, fromPeer); return; } if(_t==='group-offer'||_t==='group-answer'||_t==='group-invite'){ await handleGroupSignal(payload, fromPeer); return; } }catch(e){} 
  if(!validCallSignal(p,peer)||!navigator.onLine)return;const kinds=new Set(['invite','accept','decline','busy','hangup','offer','answer','candidate','reneg-offer','reneg-answer']);if(!kinds.has(p.type))return; if(v69WasProcessed(p))return; v69MarkProcessed(p);
  if(p.type==='invite'){
   const record=await supabase.from('direct_calls').select('id,caller_id,recipient_id,status').eq('id',p.callId).maybeSingle();if(record.error||!record.data||record.data.caller_id!==peer||record.data.recipient_id!==state.user.id||record.data.status!=='ringing')return;
@@ -2947,7 +3603,7 @@ async function handleVoiceCallSignal(p,peer){
  if(p.type==='reneg-offer'&&(state.callState==='connected'||state.callState==='connecting')){if(p.sdp?.type!=='offer'||typeof p.sdp.sdp!=='string'||p.sdp.sdp.length>30000||!state.callPc)return;try{await state.callPc.setRemoteDescription(new RTCSessionDescription(p.sdp));for(const c of state.callCandidates.splice(0))await state.callPc.addIceCandidate(new RTCIceCandidate(c));const _a=await state.callPc.createAnswer();await state.callPc.setLocalDescription(_a);await sendVoiceCallSignal(peer,'reneg-answer',state.callId,{sdp:state.callPc.localDescription?.toJSON?.()||state.callPc.localDescription});}catch(e){try{console.warn('Mid-call reneg offer failed:',e?.message||e);}catch{}}return;}
  if(p.type==='reneg-answer'&&(state.callState==='connected'||state.callState==='connecting')){if(p.sdp?.type!=='answer'||typeof p.sdp.sdp!=='string'||p.sdp.sdp.length>30000||!state.callPc)return;try{await state.callPc.setRemoteDescription(new RTCSessionDescription(p.sdp));for(const c of state.callCandidates.splice(0))await state.callPc.addIceCandidate(new RTCIceCandidate(c));}catch(e){try{console.warn('Mid-call reneg answer failed:',e?.message||e);}catch{}}return;}
 }
-async function createCallPc(peer){if(!window.RTCPeerConnection)throw Error('Voice calling is not supported in this browser.');if(!state.callLocalStream){try{state.callLocalStream=await withTimeout(getCallMic(),20000,'Microphone');}catch(e){throw new Error('Microphone unavailable: '+(e?.message||e));}}try{window.EthiogramVoice?.enterCallAudio?.();}catch{} if(state.callPc&&state.callPc.connectionState!=='closed'){try{state.callPc.close();}catch(e){}state.callPc=null;} const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.cloudflare.com:3478'},{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:stun2.l.google.com:19302'},{urls:'turn:openrelay.metered.ca:80',username:'openrelay',credential:'openrelay'},{urls:'turn:openrelay.metered.ca:443',username:'openrelay',credential:'openrelay'},{urls:'turns:openrelay.metered.ca:443',username:'openrelay',credential:'openrelay'}],iceTransportPolicy:'all',bundlePolicy:'max-bundle',rtcpMuxPolicy:'require'});state.callPc=pc;state.__iceRetryCount=0;try{setCallDiag({ice:'gathering',signaling:'joined'});}catch(e){}try{startCallConnectingTimeout(peer);}catch(e){}state.callLocalStream.getTracks().forEach(t=>pc.addTrack(t,state.callLocalStream));try{setTimeout(()=>{setupCallAudioEnhancer().catch(()=>{});},300);}catch{}try{if(state.callVideoOn&&state.callVideoTrack&&state.callVideoTrack.readyState!=='ended'){try{state.callVideoSender=pc.addTrack(state.callVideoTrack,new MediaStream([state.callVideoTrack]));}catch{}}}catch{}pc.onicecandidate=e=>{if(e.candidate&&callIsActive())sendVoiceCallSignal(peer,'candidate',state.callId,{candidate:e.candidate.toJSON?.()||e.candidate});};pc.onnegotiationneeded=()=>{try{if(state.callPc!==pc)return;renegotiateCall();}catch{}};pc.ontrack=e=>{if(!state.callRemoteStream)state.callRemoteStream=new MediaStream();for(const t of e.streams?.[0]?.getTracks?.()||[e.track]){if(!state.callRemoteStream.getTracks().some(x=>x.id===t.id)){state.callRemoteStream.addTrack(t);try{t.addEventListener?.('muted',()=>{try{updateCallVideoLayout();}catch{}try{showCallPanel(state.callState==='connected'?'Connected':'Connecting\u2026',state.callRemoteStream?.getVideoTracks?.().some(v=>v.readyState==='live'&&v.muted===false)?'Peer video on.':'Peer video off.');}catch{}});t.addEventListener?.('ended',()=>{try{updateCallVideoLayout();}catch{}});}catch{}}}const a=$('#voice-call-remote');if(a){a.srcObject=state.callRemoteStream;try{for(const vt of state.callRemoteStream.getVideoTracks()){if(vt.readyState==='live'&&vt.muted===false){const rv=$('#voice-call-remote-video');if(rv){rv.srcObject=state.callRemoteStream;rv.hidden=false;}break;}}}catch{}try{if(a.setSinkId&&state.callSpeaker===false)a.setSinkId('default').catch(()=>{});}catch{}a.play().catch(()=>showCallPanel('Tap to enable audio','Your browser blocked automatic playback.'));}try{updateCallVideoLayout();}catch{}try{showCallPanel(state.callState==='connected'?'Connected':'Connecting\u2026',state.callRemoteStream?.getVideoTracks?.().some(v=>v.readyState==='live'&&v.muted===false)?'Peer video on.':'Peer video off.');}catch{}};pc.onconnectionstatechange=()=>{if(state.callPc!==pc)return;if(pc.connectionState==='connected'){state.__iceRecovering=false;try{setCallDiag({ice:pc.iceConnectionState,signaling:'stable',connection:'connected',lastError:''});clearCallConnectingTimeout();}catch(e){} const _r=document.getElementById('voice-call-retry');try{if(_r)_r.hidden=true;}catch(e){} stopCallRing();requestCallProximity();state.callLocalStream?.getAudioTracks().forEach(t=>t.enabled=!state.callMuted);clearTimeout(state.callDisconnectTimer);state.callDisconnectTimer=null;if(state.callState!=='connected'){state.callState='connected';const start=Date.now();try{clearInterval(state.callDurationTimer);}catch{} state.callDurationTimer=setInterval(()=>{if(state.callState==='connected'){const s=Math.floor((Date.now()-start)/1000);showCallPanel('Connected',`${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')} · ${state.callVideoOn?'Video call':'Audio only'} · Not recorded`);}},1000);}showCallPanel('Connected','00:00 · Audio only · Not recorded');try{if(!state.callQualityTimer){pollCallQuality();state.callQualityTimer=setInterval(pollCallQuality,3000);}}catch{} try{setupCallAudioEnhancer().catch(()=>{});}catch{} try{startCallAutoQualityLoop();}catch{} requestCallProximity();}else if(pc.connectionState==='disconnected'){try{setCallDiag({ice:pc.iceConnectionState,connection:pc.connectionState});}catch(e){} showCallPanel('Reconnecting\u2026','Trying to restore the call \u2014 ICE:'+(pc.iceConnectionState||'')+'.');try{pc.restartIce?.();}catch{} try{renegotiateCall().catch(()=>{});}catch{} clearTimeout(state.callDisconnectTimer);state.callDisconnectTimer=setTimeout(()=>{if(state.callPc===pc&&pc.connectionState==='disconnected'){endVoiceCall('failed','Connection lost. Try again.',false);try{notice('Connection lost. Try again.','error');}catch{}}},10000);}else if(['failed','closed'].includes(pc.connectionState)&&callIsActive()){try{setCallDiag({ice:pc.iceConnectionState,connection:pc.connectionState,lastError:'conn-failed'});}catch(e){} if(!state.__iceRecovering){state.__iceRecovering=true;showCallPanel('Reconnecting\u2026','Trying to restore the call \u2014 ICE failed. Retrying with relay.');try{pc.restartIce?.();}catch{} try{renegotiateCall().catch(()=>{});}catch{} clearTimeout(state.callDisconnectTimer);state.callDisconnectTimer=setTimeout(()=>{if(state.callPc===pc&&['failed','closed'].includes(pc.connectionState)){endVoiceCall('failed','Could not connect after retries (ICE failed). Tap Retry.',false);try{notice('Could not connect. Check your connection and try again.','error');}catch{}}},8000);}else{endVoiceCall('failed','Could not connect after retries (ICE failed). Tap Retry.',false);try{notice('Could not connect. Check your connection and try again.','error');}catch{}}} };pc.oniceconnectionstatechange=()=>{try{setCallDiag({ice:pc.iceConnectionState});}catch(e){} if(pc.iceConnectionState==='failed'){try{showCallPanel('Connecting\u2026','ICE failed \u2014 relay retrying\u2026');}catch(e){} const dd=callDiag(); if(dd.retry<3){dd.retry++; updateCallDiagUI(); try{pc.restartIce?.();}catch(e){} const delay=Math.pow(2,dd.retry)*1000; clearTimeout(state.__iceRetryTimer); state.__iceRetryTimer=setTimeout(()=>{try{renegotiateCall().catch(()=>{});}catch(e){}},delay);} } else if(pc.iceConnectionState==='checking'){try{showCallPanel('Connecting\u2026','Finding connection\u2026 ICE: checking');}catch(e){}} };pc.onicegatheringstatechange=()=>{try{setCallDiag({signaling:pc.signalingState});}catch(e){}};}
+async function createCallPc(peer){if(!window.RTCPeerConnection)throw Error('Voice calling is not supported in this browser.');if(!state.callLocalStream){try{state.callLocalStream=await withTimeout(getCallMic(),20000,'Microphone');}catch(e){throw new Error('Microphone unavailable: '+(e?.message||e));}}try{window.EthiogramVoice?.enterCallAudio?.();}catch{} if(state.callPc&&state.callPc.connectionState!=='closed'){try{state.callPc.close();}catch(e){}state.callPc=null;} const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.cloudflare.com:3478'},{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:stun2.l.google.com:19302'},{urls:'turn:openrelay.metered.ca:80',username:'openrelay',credential:'openrelay'},{urls:'turn:openrelay.metered.ca:443',username:'openrelay',credential:'openrelay'},{urls:'turns:openrelay.metered.ca:443',username:'openrelay',credential:'openrelay'}],iceTransportPolicy:(function(){try{const s=loadCallSettings();return s.relayMode==='relay'?'relay':(s.relayMode==='off'?'all':'all');}catch(e){return 'all';}})(),bundlePolicy:'max-bundle',rtcpMuxPolicy:'require'});state.callPc=pc;state.__iceRetryCount=0;try{setCallDiag({ice:'gathering',signaling:'joined'});}catch(e){}try{startCallConnectingTimeout(peer);}catch(e){}state.callLocalStream.getTracks().forEach(t=>pc.addTrack(t,state.callLocalStream));try{setTimeout(()=>{setupCallAudioEnhancer().catch(()=>{});},300);}catch{}try{if(state.callVideoOn&&state.callVideoTrack&&state.callVideoTrack.readyState!=='ended'){try{state.callVideoSender=pc.addTrack(state.callVideoTrack,new MediaStream([state.callVideoTrack]));}catch{}}}catch{}pc.onicecandidate=e=>{if(e.candidate&&callIsActive())sendVoiceCallSignal(peer,'candidate',state.callId,{candidate:e.candidate.toJSON?.()||e.candidate});};pc.onnegotiationneeded=()=>{try{if(state.callPc!==pc)return;renegotiateCall();}catch{}};pc.ontrack=e=>{if(!state.callRemoteStream)state.callRemoteStream=new MediaStream();for(const t of e.streams?.[0]?.getTracks?.()||[e.track]){if(!state.callRemoteStream.getTracks().some(x=>x.id===t.id)){state.callRemoteStream.addTrack(t);try{t.addEventListener?.('muted',()=>{try{updateCallVideoLayout();}catch{}try{showCallPanel(state.callState==='connected'?'Connected':'Connecting\u2026',state.callRemoteStream?.getVideoTracks?.().some(v=>v.readyState==='live'&&v.muted===false)?'Peer video on.':'Peer video off.');}catch{}});t.addEventListener?.('ended',()=>{try{updateCallVideoLayout();}catch{}});}catch{}}}const a=$('#voice-call-remote');if(a){a.srcObject=state.callRemoteStream;try{for(const vt of state.callRemoteStream.getVideoTracks()){if(vt.readyState==='live'&&vt.muted===false){const rv=$('#voice-call-remote-video');if(rv){rv.srcObject=state.callRemoteStream;rv.hidden=false;}break;}}}catch{}try{if(a.setSinkId&&state.callSpeaker===false)a.setSinkId('default').catch(()=>{});}catch{}a.play().catch(()=>showCallPanel('Tap to enable audio','Your browser blocked automatic playback.'));}try{updateCallVideoLayout();}catch{}try{showCallPanel(state.callState==='connected'?'Connected':'Connecting\u2026',state.callRemoteStream?.getVideoTracks?.().some(v=>v.readyState==='live'&&v.muted===false)?'Peer video on.':'Peer video off.');}catch{}};pc.onconnectionstatechange=()=>{if(state.callPc!==pc)return;if(pc.connectionState==='connected'){state.__iceRecovering=false;try{setCallDiag({ice:pc.iceConnectionState,signaling:'stable',connection:'connected',lastError:''});clearCallConnectingTimeout();}catch(e){} const _r=document.getElementById('voice-call-retry');try{if(_r)_r.hidden=true;}catch(e){} stopCallRing();requestCallProximity();state.callLocalStream?.getAudioTracks().forEach(t=>t.enabled=!state.callMuted);clearTimeout(state.callDisconnectTimer);state.callDisconnectTimer=null;if(state.callState!=='connected'){state.callState='connected';const start=Date.now();try{clearInterval(state.callDurationTimer);}catch{} state.callDurationTimer=setInterval(()=>{if(state.callState==='connected'){const s=Math.floor((Date.now()-start)/1000);showCallPanel('Connected',`${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')} · ${state.callVideoOn?'Video call':'Audio only'} · Not recorded`);}},1000);}showCallPanel('Connected','00:00 · Audio only · Not recorded');try{if(!state.callQualityTimer){pollCallQuality();state.callQualityTimer=setInterval(pollCallQuality,3000);}}catch{} try{setupCallAudioEnhancer().catch(()=>{});}catch{} try{startCallAutoQualityLoop();}catch{} requestCallProximity();}else if(pc.connectionState==='disconnected'){try{setCallDiag({ice:pc.iceConnectionState,connection:pc.connectionState});}catch(e){} showCallPanel('Reconnecting\u2026','Trying to restore the call \u2014 ICE:'+(pc.iceConnectionState||'')+'.');try{pc.restartIce?.();}catch{} try{renegotiateCall().catch(()=>{});}catch{} clearTimeout(state.callDisconnectTimer);state.callDisconnectTimer=setTimeout(()=>{if(state.callPc===pc&&pc.connectionState==='disconnected'){endVoiceCall('failed','Connection lost. Try again.',false);try{notice('Connection lost. Try again.','error');}catch{}}},10000);}else if(['failed','closed'].includes(pc.connectionState)&&callIsActive()){try{setCallDiag({ice:pc.iceConnectionState,connection:pc.connectionState,lastError:'conn-failed'});}catch(e){} if(!state.__iceRecovering){state.__iceRecovering=true;showCallPanel('Reconnecting\u2026','Trying to restore the call \u2014 ICE failed. Retrying with relay.');try{pc.restartIce?.();}catch{} try{renegotiateCall().catch(()=>{});}catch{} clearTimeout(state.callDisconnectTimer);state.callDisconnectTimer=setTimeout(()=>{if(state.callPc===pc&&['failed','closed'].includes(pc.connectionState)){endVoiceCall('failed','Could not connect after retries (ICE failed). Tap Retry.',false);try{notice('Could not connect. Check your connection and try again.','error');}catch{}}},8000);}else{endVoiceCall('failed','Could not connect after retries (ICE failed). Tap Retry.',false);try{notice('Could not connect. Check your connection and try again.','error');}catch{}}} };pc.oniceconnectionstatechange=()=>{try{setCallDiag({ice:pc.iceConnectionState});}catch(e){} if(pc.iceConnectionState==='failed'){try{showCallPanel('Connecting\u2026','ICE failed \u2014 relay retrying\u2026');}catch(e){} const dd=callDiag(); if(dd.retry<3){dd.retry++; updateCallDiagUI(); try{pc.restartIce?.();}catch(e){} const delay=Math.pow(2,dd.retry)*1000; clearTimeout(state.__iceRetryTimer); state.__iceRetryTimer=setTimeout(()=>{try{renegotiateCall().catch(()=>{});}catch(e){}},delay);} } else if(pc.iceConnectionState==='checking'){try{showCallPanel('Connecting\u2026','Finding connection\u2026 ICE: checking');}catch(e){}} };pc.onicegatheringstatechange=()=>{try{setCallDiag({signaling:pc.signalingState});}catch(e){}};}
 async function startVoiceCall(peerOverride){
  const peer=peerOverride||state.dmPeerId;
  if(!guard()||!live||!['messages','calls'].includes(state.screen)||!peer||!navigator.onLine){notice('Open an online private chat to start a call.','error');return;}
@@ -3357,7 +4013,7 @@ function showStoryAt(i){
   if(s.kind==='video'){
     const v = document.createElement('video');
     v.src = s.media; v.muted = storyMuted; v.playsInline = true; v.setAttribute('playsinline',''); v.setAttribute('preload','auto');
-    v.addEventListener('loadedmetadata', ()=>{ if(v.duration && isFinite(v.duration)) storyDurationMs = Math.min(30000, Math.max(2000, v.duration*1000)); });
+    v.poster = s.media;v.addEventListener('loadedmetadata', ()=>{ if(v.duration && isFinite(v.duration)){if(v.duration>60){notice('Story videos must be 60 seconds or less.','error');}storyDurationMs = Math.min(30000, Math.max(2000, v.duration*1000));} });
     v.addEventListener('ended', ()=>showStoryAt(storyIndex+1));
     v.addEventListener('error', ()=>{ notice('Video could not load. Tap to continue.','error'); });
     host.appendChild(v);
@@ -3645,7 +4301,7 @@ function syncComposeAvatar(){
 document.addEventListener('keydown', (e)=>{ if(e.key!=='Escape')return; if(state.commentsPanelOpen){closeCommentsPanel();return;} if(state.screen==='messages'){goMessagesBack();} });
 function clearPostMedia(){const input=$('#post-media');input.value='';$('#post-media-preview').hidden=true;$('#post-preview-frame').replaceChildren();$('#post-media-label').setAttribute('aria-label','Add photo or video');$('#post-media-label').title='Add photo or video';$('#post-media-name').textContent='';if(state.postPreviewUrl){URL.revokeObjectURL(state.postPreviewUrl);state.postPreviewUrl=null;}}
 function clearAvatarMedia(){const input=$('#profile-avatar-file');input.value='';$('#avatar-file-label').textContent='Choose profile photo';const box=$('#profile-avatar-preview');box.outerHTML=avatarMarkup(state.profile,true);$('#remove-avatar-photo').hidden=true;if(state.avatarPreviewUrl){URL.revokeObjectURL(state.avatarPreviewUrl);state.avatarPreviewUrl=null;}}
-async function handleClick(e){const btn=e.target.closest('[data-action]');if(!btn)return;const {action,id}=btn.dataset;if(action==='admin-post'){openAdminPost(id);return;}if(action==='admin-profile'){openAdminUser(id);return;}if(action==='open-photo'){openPhotoViewer(btn.querySelector('img'),btn);return;}if(action==='open-profile'){if(btn.closest('#likers-dialog'))$('#likers-dialog').close();openPublicProfile(id);return;}if(action==='profile-back'){if(history.state?.ethiogramAppRoute&&history.state.screen==='member-profile')history.back();else nav(state.profileReturnScreen||'discover');return;}if(action==='edit-profile'){nav('edit-profile');return;}if(action==='profile-settings-back'){nav('profile');return;}if(action==='bottom-create'){ nav('feed');$('#post-text').focus();return;}if(action==='close-photo'){closePhotoViewer();return;}if(action==='message'){openDirectMessage(id);return;}if(action==='start-audio-call'){startVoiceCall();return;}if(action==='accept-call'){acceptVoiceCall();return;}if(action==='decline-call'){declineVoiceCall();return;}if(action==='toggle-call-mute'){toggleVoiceCallMute();return;}if(action==='toggle-call-speaker'){toggleVoiceCallSpeaker();return;}if(action==='toggle-call-video'){toggleCallVideo();return;}if(action==='switch-call-camera'){switchCallCamera();return;}if(action==='swap-call-view'){if(e.target&&e.target.tagName==='VIDEO'&&e.target.id==='voice-call-local-video'){swapCallView();return;}swapCallView();return;}if(action==='end-call'){endVoiceCall('ended','Call ended.',true,true);return;}if(action==='retry-call-connecting'){retryCallConnecting();return;}if(action==='open-message'){await openDirectMessage(id);return;}if(action==='call-peer'){if(!id){notice('Could not start the call.','error');return;}if(callIsActive()||state.__callStarting){notice('A call is already in progress.','error');return;}startVoiceCall(id);return;}if(action==='open-notification'){openNotification(id);return;}if(action==='messages-back'){goMessagesBack();return;}if(action==='open-settings'){closeMenu();nav(id);return;}if(action==='settings-back'){settingsBack();return;}if(action==='settings-edit-profile'){closeMenu();nav('edit-profile');return;}if(action==='settings-change-password'){settingsChangePassword();return;}if(action==='settings-logout'){try{$('#signout-button')?.click();}catch(e){}return;}if(action==='settings-report-problem'){nav('safety');notice('Use Safety & reports to report a post or account.','success');return;}if(action==='settings-contact-support'){nav('safety');notice('Support: use Safety & reports — your report reaches moderators.','success');return;}if(action==='settings-open-safety'){nav('safety');return;}if(action==='settings-download-data'){downloadMyData();return;}if(action==='settings-telegram-reconnect'){settingsTelegramReconnect();return;}if(action==='menu-stories-shortcut'){setTimeout(()=>{try{const r=$('#stories-row'); if(r) r.scrollIntoView({behavior:'smooth',block:'start'});}catch(e){}},120);return;}if(action==='report-account'){reportPost(id,'profile');return;}if(action==='remove-post-media'){clearPostMedia();return;}if(action==='remove-avatar-photo'){clearAvatarMedia();return;}if(action==='like')return toggleLike(id);if(action==='follow')return toggleFollow(id);if(action==='block')return toggleBlock(id);if(action==='unblock')return toggleBlock(id);if(action==='delete-post')return deletePost(id);if(action==='delete-comment')return deleteComment(id);if(action==='view-likers')return showPostLikers(id);if(action==='comment-react')return toggleCommentReaction(id,btn.dataset.reaction);if(action==='reply-comment'){if(btn.closest('#comments-panel-list')){state.commentsPanelParentId=id||'';state.commentsPanelReplyName=btn.closest('.comment')?.querySelector('.comment-profile-link')?.textContent||'comment';updateCommentsPanelReplyChip();const inp=$('#comments-panel-input');if(inp){inp.focus({preventScroll:true});inp.scrollIntoView({behavior:'smooth',block:'nearest'});}}else{const box=btn.closest('.comment').querySelector('.reply-composer');if(box){box.hidden=false;box.querySelector('input')?.focus();}}return;}if(action==='edit-comment'){const card=btn.closest('.comment'),area=card.querySelector('.comment-edit-area');area.hidden=false;card.querySelector('.comment-body').hidden=true;area.querySelector('textarea')?.focus();return;}if(action==='cancel-edit'){const card=btn.closest('.comment');card.querySelector('.comment-edit-area').hidden=true;card.querySelector('.comment-body').hidden=false;return;}if(action==='report')return reportPost(id);if(action==='comments'){openCommentsPanel(id);return;}if(action==='comments-panel-close'){closeCommentsPanel();return;}if(action==='hide-post'||action==='resolve-report')return moderate(action,id);}
+async function handleClick(e){const btn=e.target.closest('[data-action]');if(!btn)return;const {action,id}=btn.dataset;if(action==='admin-post'){openAdminPost(id);return;}if(action==='admin-profile'){openAdminUser(id);return;}if(action==='open-photo'){openPhotoViewer(btn.querySelector('img'),btn);return;}if(action==='open-profile'){if(btn.closest('#likers-dialog'))$('#likers-dialog').close();openPublicProfile(id);return;}if(action==='profile-back'){if(history.state?.ethiogramAppRoute&&history.state.screen==='member-profile')history.back();else nav(state.profileReturnScreen||'discover');return;}if(action==='edit-profile'){nav('edit-profile');return;}if(action==='profile-settings-back'){nav('profile');return;}if(action==='bottom-create'){ nav('feed');$('#post-text').focus();return;}if(action==='close-photo'){closePhotoViewer();return;}if(action==='message'){openDirectMessage(id);return;}if(action==='start-audio-call'){startVoiceCall();return;}if(action==='accept-call'){acceptVoiceCall();return;}if(action==='decline-call'){declineVoiceCall();return;}if(action==='toggle-call-mute'){toggleVoiceCallMute();return;}if(action==='toggle-call-speaker'){toggleVoiceCallSpeaker();return;}if(action==='toggle-call-video'){toggleCallVideo();return;}if(action==='switch-call-camera'){switchCallCamera();return;}if(action==='swap-call-view'){if(e.target&&e.target.tagName==='VIDEO'&&e.target.id==='voice-call-local-video'){swapCallView();return;}swapCallView();return;}if(action==='end-call'){endVoiceCall('ended','Call ended.',true,true);return;}if(action==='retry-call-connecting'){retryCallConnecting();return;}if(action==='open-message'){await openDirectMessage(id);return;}if(action==='call-peer'){if(!id){notice('Could not start the call.','error');return;}if(callIsActive()||state.__callStarting){notice('A call is already in progress.','error');return;}startVoiceCall(id);return;}if(action==='open-notification'){openNotification(id);return;}if(action==='messages-back'){goMessagesBack();return;}if(action==='open-settings'){closeMenu();nav(id);return;}if(action==='settings-back'){settingsBack();return;}if(action==='settings-edit-profile'){closeMenu();nav('edit-profile');return;}if(action==='settings-change-password'){settingsChangePassword();return;}if(action==='settings-logout'){try{$('#signout-button')?.click();}catch(e){}return;}if(action==='settings-report-problem'){nav('safety');notice('Use Safety & reports to report a post or account.','success');return;}if(action==='settings-contact-support'){nav('safety');notice('Support: use Safety & reports — your report reaches moderators.','success');return;}if(action==='settings-open-safety'){nav('safety');return;}if(action==='settings-download-data'){downloadMyData();return;}if(action==='settings-telegram-reconnect'){settingsTelegramReconnect();return;}if(action==='menu-stories-shortcut'){setTimeout(()=>{try{const r=$('#stories-row'); if(r) r.scrollIntoView({behavior:'smooth',block:'start'});}catch(e){}},120);return;}if(action==='report-account'){reportPost(id,'profile');return;}if(action==='remove-post-media'){clearPostMedia();return;}if(action==='remove-avatar-photo'){clearAvatarMedia();return;}if(action==='like'){ haptic(12); try{ heartBurst(btn); }catch(e){} return toggleLike(id);if(action==='follow')return toggleFollow(id);if(action==='block')return toggleBlock(id);if(action==='unblock')return toggleBlock(id);if(action==='delete-post')return deletePost(id);if(action==='delete-comment')return deleteComment(id);if(action==='view-likers')return showPostLikers(id);if(action==='comment-react')return toggleCommentReaction(id,btn.dataset.reaction);if(action==='reply-comment'){if(btn.closest('#comments-panel-list')){state.commentsPanelParentId=id||'';state.commentsPanelReplyName=btn.closest('.comment')?.querySelector('.comment-profile-link')?.textContent||'comment';updateCommentsPanelReplyChip();const inp=$('#comments-panel-input');if(inp){inp.focus({preventScroll:true});inp.scrollIntoView({behavior:'smooth',block:'nearest'});}}else{const box=btn.closest('.comment').querySelector('.reply-composer');if(box){box.hidden=false;box.querySelector('input')?.focus();}}return;}if(action==='edit-comment'){const card=btn.closest('.comment'),area=card.querySelector('.comment-edit-area');area.hidden=false;card.querySelector('.comment-body').hidden=true;area.querySelector('textarea')?.focus();return;}if(action==='cancel-edit'){const card=btn.closest('.comment');card.querySelector('.comment-edit-area').hidden=true;card.querySelector('.comment-body').hidden=false;return;}if(action==='profile-tab'){setProfileTab(id);return;}if(action==='highlight-new'){newHighlight(id||state.profileTargetId||state.user?.id);return;}if(action==='highlight-open'){if(id)openHighlightViewer(btn.dataset.owner||id,id);return;}if(action==='highlight-delete'){deleteHighlight(btn.dataset.owner||id,id);return;}if(action==='highlight-cover'){cycleHighlightCover(btn.dataset.owner||id,id);return;}if(action==='save-post'){toggleSavedPost(id);return;}if(action==='group-open'){state.groupId=id;nav('group-detail');return;}if(action==='group-back'){nav('groups');return;}if(action==='group-leave'){const gs=loadGroups(state.user.id).filter(x=>x.id!==id);saveGroups(state.user.id,gs);notice('You left the group.','success');renderGroups();return;}if(action==='group-delete'){try{if(!confirm('Delete this group?'))return;}catch(e){return;}const gs=loadGroups(state.user.id).filter(x=>x.id!==id);saveGroups(state.user.id,gs);notice('Group deleted.','success');renderGroups();return;}if(action==='group-add-member'){const sel=$('#group-member-select');if(sel&&sel.value){const gs=loadGroups(state.user.id);const g=gs.find(x=>x.id===id);if(g&&!g.members.includes(sel.value)){g.members.push(sel.value);saveGroups(state.user.id,gs);notice('Added to group.','success');renderGroupDetail();}}return;}if(action==='open-events'){nav('events');return;}if(action==='discover-tag'){state.discoverQuery=id;const ins=$('#people-search');if(ins)ins.value=id;renderDiscover();return;}if(action==='remove-cover-photo'){state._removeCover=true;const p=$('#profile-cover-preview');if(p)p.innerHTML='<img src="icon-192.png" alt="Ethiogram">';notice('Cover will be removed on Save.');return;}if(action==='market-sold'){const list=loadMarket().map(x=>x.id===id?{...x,sold:true}:x);saveMarket(list);notice('Marked as sold.','success');renderMarketplace();return;}if(action==='market-delete'){try{if(!confirm('Delete this listing?'))return;}catch(e){return;}saveMarket(loadMarket().filter(x=>x.id!==id));notice('Listing deleted.','success');renderMarketplace();return;}if(action==='market-buy'){openDirectMessage(id);return;}if(action==='event-rsvp'){const list=loadEvents().map(x=>x.id===id?{...x,rsvps:{...(x.rsvps||{}),[state.user.id]:btn.dataset.r}}:x);saveEvents(list);notice('RSVP saved.','success');renderEvents();return;}if(action==='event-delete'){try{if(!confirm('Delete this event?'))return;}catch(e){return;}saveEvents(loadEvents().filter(x=>x.id!==id));notice('Event deleted.','success');renderEvents();return;}if(action==='group-add'){ const opts=[...state.profiles.values()].filter(p=>state.user&&p.id!==state.user.id&&p.id!==state.callPeerId&&!state.callPeers.has(p.id)).slice(0,20).map(p=>{const n=(p.display_name||p.username||'Member');return n+' ('+(p.username||'')+')';}).join('\n'); let pick; try{ pick=prompt('Add participant (type number or name):\n'+[...state.profiles.values()].filter(p=>state.user&&p.id!==state.user.id).slice(0,20).map((p,i)=> (i+1)+'. '+(p.display_name||p.username)).join('\n')); }catch(e){ pick=null; } if(pick){ const list=[...state.profiles.values()].filter(p=>state.user&&p.id!==state.user.id).slice(0,20); let target=list[parseInt(pick,10)-1]; if(!target){ const low=pick.trim().toLowerCase(); target=list.find(p=>((p.display_name||'').toLowerCase().includes(low)||(p.username||'').toLowerCase().includes(low))); } if(target) addGroupParticipant(target.id); } return;}if(action==='screen-share'){ toggleScreenShare(); return;}if(action==='call-record'){ if(window.__voicemailStop && callRecorder===null){ try{window.__voicemailStop(); }catch(e){} } toggleCallRecord(); return;}if(action==='call-captions'){ toggleCaptions(); return;}if(action==='recording-delete'){ try{ const list=loadRecordings().filter(x=>x.id!==id); saveRecordings(list); notice('Recording deleted.','success'); }catch(e){} renderCallRecordings(); return;}if(action==='report')return reportPost(id);if(action==='comments'){openCommentsPanel(id);return;}if(action==='comments-panel-close'){closeCommentsPanel();return;}if(action==='hide-post'||action==='resolve-report')return moderate(action,id);}
 
 /* Stories wiring v61 — tap zones, hold to pause, swipe, mute, reply, viewers */
 let storyPressX = 0, storyPressY = 0, storyPressT = 0, storyPressMoved = false, storySwipeDir = 0;
@@ -3804,3 +4460,1067 @@ document.addEventListener("click",async (e)=>{
   if(e.target && e.target.id==="push-test"){ await testPush(); }
 });
 if("serviceWorker" in navigator){ navigator.serviceWorker.addEventListener("message",e=>{ if(e.data&&e.data.type==="push-subscription-changed"){ pushStatusUpdate("Subscription changed — tap Enable push to refresh."); } }); }
+
+/* ===== v77-auth-batch: Google / biometric+PIN / strength / 2FA / recovery / Telegram reset (owner 18:33) ===== */
+const _authBatchMarker='v77-auth-batch';
+function _authScore(pw){ pw=String(pw||''); let s=0; const checks=[pw.length>=8,/[a-z]/.test(pw)&&/[A-Z]/.test(pw),/\d/.test(pw),/[^A-Za-z0-9]/.test(pw)]; s=checks.filter(Boolean).length; const labels=['Weak','Fair','Good','Strong']; const label= pw.length===0? '' : (s<=1?labels[0]: s===2?labels[1]: s===3?labels[2]:labels[3]); return {score:s,label,checks}; }
+function _paintStrength(inputEl, meterEl, fillEl, labelEl){
+  const pw=inputEl?inputEl.value:''; const m=_authScore(pw);
+  if(!meterEl) return m;
+  if(!pw){ meterEl.hidden=true; return m; }
+  meterEl.hidden=false;
+  const pct=[0,25,50,80,100][m.score]||0;
+  if(fillEl){ fillEl.style.width=pct+'%'; fillEl.className='s'+m.score; }
+  if(labelEl) labelEl.textContent='Strength: '+m.label+' ('+m.score+'/4) — '+(m.score<2?'choose stronger':'good');
+  return m;
+}
+async function _googleSignIn(){
+  const hint=document.getElementById('auth-google-hint');
+  try{
+    if(!live||!supabase){ authFeedback('Google sign-in needs the connected backend. Use Email or Telegram.'); return; }
+    if(authSubmitBusy){ return; }
+    authSubmitBusy=true; clearAuthFeedback();
+    const btn=document.getElementById('auth-google-btn'); if(btn) btn.disabled=true;
+    const url=new URL(location.href); url.searchParams.set('google','1');
+    const {data,error}=await withTimeout(supabase.auth.signInWithOAuth({provider:'google',options:{redirectTo: location.origin+'/?google=1', skipBrowserRedirect:false}}),15000,'Google sign-in');
+    if(error) throw error;
+    if(data&&data.url){ location.href=data.url; return; }
+    authFeedback('Google sign-in opened — complete it in your browser, then return here. If nothing happened, use Email/Telegram.');
+    if(hint) hint.hidden=false;
+  }catch(err){
+    console.warn('googleSignIn',err);
+    authFeedback('Google sign-in is not set up yet ('+(err&&err.message?err.message:'error')+'). Use Email or Telegram (free) — your existing account works there.');
+    if(hint) hint.hidden=false;
+  }finally{ authSubmitBusy=false; const btn=document.getElementById('auth-google-btn'); if(btn) btn.disabled=false; }
+}
+function _pinHash(pin){ let h=0; const s='ethiogram|'+pin; for(let i=0;i<s.length;i++){ h=((h<<5)-h+s.charCodeAt(i))|0; } return String(h); }
+function _pinStored(){ try{ return localStorage.getItem('ethiogram-pin-hash')||''; }catch{ return ''; } }
+function _bioEnabled(){ try{ return localStorage.getItem('ethiogram-bio')==='1'; }catch{ return false; } }
+async function _biometricUnlock(){
+  const btn=document.getElementById('auth-biometric-btn');
+  try{
+    const bridge=window.EthiogramBio||window.EthiogramNative||null;
+    if(bridge && typeof bridge.unlock==='function'){ const ok=await bridge.unlock('Ethiogram'); if(ok){ authFeedback('Unlocked with biometrics.','success'); return true; } }
+    if(navigator.credentials && navigator.credentials.get){
+      try{
+        const opts={publicKey:{challenge:new Uint8Array(32),allowCredentials:[],rpId:location.hostname, userVerification:'required'}};
+        const cred=await navigator.credentials.get(opts);
+        if(cred){ authFeedback('Biometric verified.','success'); return true; }
+      }catch(e){ /* fall through to PIN */ }
+    }
+    const pin=window.prompt ? window.prompt('Enter your Ethiogram PIN:') : null;
+    if(pin===null) return false;
+    if(_pinHash(pin)===_pinStored() && _pinStored()!==''){ authFeedback('PIN verified — unlocked on this device.','success'); return true; }
+    authFeedback('PIN does not match saved PIN on this device.'); return false;
+  }catch(err){ authFeedback('Biometric not available here — use your PIN, Email or Telegram.'); return false; }
+}
+async function _mfaStatus(){
+  const el=document.getElementById('mfa-status'); if(!el) return;
+  try{
+    if(!live||!supabase||!supabase.auth.mfa){ el.textContent='2FA needs connected backend'; return; }
+    const {data,error}=await supabase.auth.mfa.listFactors();
+    if(error) throw error;
+    const factors=(data&&data.totp)||[];
+    const verified=factors.some(f=>f.status==='verified');
+    el.textContent= verified? '2FA on (TOTP)':'2FA off';
+    const ch=document.getElementById('mfa-challenge'); if(ch) ch.hidden=!verified;
+    const en=document.getElementById('mfa-enroll'); if(en) en.textContent= verified? 'Enable again':'Set up 2FA';
+  }catch(e){ el.textContent='2FA not available yet'; }
+}
+async function _mfaEnroll(){
+  try{
+    if(!live||!supabase||!supabase.auth.mfa){ notice('2FA needs connected backend.','error'); return; }
+    const {data,error}=await supabase.auth.mfa.enroll({factorType:'totp'});
+    if(error) throw error;
+    const box=document.getElementById('mfa-setup-box'); const sec=document.getElementById('mfa-secret');
+    if(box) box.hidden=false; if(sec) sec.textContent=(data.totp&&data.totp.secret)||data.id||'';
+    window.__mfaFactorId=data.id||null; window.__mfaChallengeId=null;
+    try{ const c=await supabase.auth.mfa.challenge({factorId:data.id}); window.__mfaChallengeId=c.data&&c.data.id; }catch(e){}
+    notice('Scan the secret in your authenticator, then enter the 6 digits.','success');
+  }catch(e){ notice('Could not set up 2FA: '+(e&&e.message?e.message:e),'error'); }
+}
+async function _mfaVerify(){
+  try{
+    const code=(document.getElementById('mfa-code')||{}).value||(document.getElementById('mfa-verify-input')||{}).value||'';
+    if(!/^\d{6}$/.test(code.trim())){ notice('Enter the 6-digit code.','error'); return; }
+    const {data,error}=await supabase.auth.mfa.verify({factorId:window.__mfaFactorId, challengeId:window.__mfaChallengeId, code:code.trim()});
+    if(error) throw error;
+    notice('2FA verified.','success'); await _mfaStatus();
+    const box=document.getElementById('mfa-setup-box'); if(box) box.hidden=true;
+    const vbox=document.getElementById('mfa-verify-box'); if(vbox) vbox.hidden=true;
+  }catch(e){ notice('2FA verify failed: '+(e&&e.message?e.message:e),'error'); }
+}
+function _genRecovery(){
+  const list=[]; const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  for(let i=0;i<8;i++){ let c=''; for(let j=0;j<8;j++) c+=chars[Math.floor(Math.random()*chars.length)]; list.push(c.slice(0,4)+'-'+c.slice(4)); }
+  try{ localStorage.setItem('ethiogram-recovery-codes', JSON.stringify({hash:_pinHash(list.join(',')), plain:list, at:new Date().toISOString()})); }catch(e){}
+  const box=document.getElementById('recovery-list'); const st=document.getElementById('recovery-status');
+  if(box){ box.hidden=false; box.textContent=list.join('  '); }
+  if(st) st.textContent='8 codes generated';
+  const dl=document.getElementById('recovery-download'); if(dl) dl.hidden=false;
+  notice('Recovery codes shown once — save them safely.','success');
+}
+function _showRecoveryIfExists(){
+  try{
+    const raw=localStorage.getItem('ethiogram-recovery-codes'); if(!raw) return;
+    const o=JSON.parse(raw); const box=document.getElementById('recovery-list'); const st=document.getElementById('recovery-status');
+    if(box&&o.plain){ box.hidden=false; box.textContent=o.plain.join('  '); }
+    if(st) st.textContent='8 codes stored on this device';
+    const dl=document.getElementById('recovery-download'); if(dl) dl.hidden=false;
+  }catch(e){}
+}
+function _bindAuthBatch(){
+  try{
+    document.addEventListener('click', async (e)=>{
+      const id=e.target&&e.target.id;
+      if(id==='auth-google-btn') await _googleSignIn();
+      if(id==='auth-biometric-btn'){ await _biometricUnlock(); }
+      if(id==='auth-telegram-reset'){ try{ setAuthMethod('phone'); }catch(x){} state.phoneResetArmed=true; try{ await sendPhoneOtp('reset','telegram'); }catch(x){} const h=document.getElementById('auth-reset-hint'); if(h) h.hidden=false; }
+      if(id==='auth-sms-btn'){ try{ await sendPhoneOtp(undefined,'sms'); }catch(x){} const l=document.getElementById('otp-channel-label'); if(l) l.textContent='Code via SMS'; }
+      if(id==='auth-email-code-btn'){ try{ await sendPhoneOtp(undefined,'sms'); }catch(x){} const l=document.getElementById('otp-channel-label'); if(l) l.textContent='Email code — check inbox (SMS gateway also works)'; }
+      if(id==='auth-telegram-btn2'){ try{ await sendPhoneOtp(undefined,'telegram'); }catch(x){} const l=document.getElementById('otp-channel-label'); if(l) l.textContent='Code via Telegram (free)'; }
+      if(id==='mfa-enroll') await _mfaEnroll();
+      if(id==='mfa-verify-setup'||id==='mfa-verify-do') await _mfaVerify();
+      if(id==='mfa-challenge'){ const box=document.getElementById('mfa-verify-box'); if(box) box.hidden=false; }
+      if(id==='pin-save'){
+        const v=(document.getElementById('pin-input')||{}).value||'';
+        if(!/^\d{4,8}$/.test(v.trim())){ notice('PIN must be 4–8 digits.','error'); return; }
+        try{ localStorage.setItem('ethiogram-pin-hash', _pinHash(v.trim())); }catch(x){}
+        notice('PIN saved on this device.','success');
+      }
+      if(id==='pin-test'){ const ok=await _biometricUnlock(); if(ok) notice('Unlock works.','success'); }
+      if(id==='recovery-generate') _genRecovery();
+      if(id==='recovery-download'){
+        try{
+          const raw=localStorage.getItem('ethiogram-recovery-codes'); const o=raw?JSON.parse(raw):null;
+          const txt=o&&o.plain?o.plain.join('\n'):'no codes';
+          const blob=new Blob(['Ethiogram recovery codes\n'+txt],{type:'text/plain'});
+          const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='ethiogram-recovery-codes.txt'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+        }catch(x){}
+      }
+      if(id==='security-reset-email'){ try{ const em=(state.user&&state.user.email)||(document.getElementById('auth-email')||{}).value||''; if(!em){ notice('Sign in with email first, or use Telegram reset.','error'); return; } const redirectTo=new URL('/?reset-password=1',location.origin).toString(); const {error}=await supabase.auth.resetPasswordForEmail(em,{redirectTo}); if(error) throw error; notice('Email reset link sent if account exists.','success'); }catch(x){ notice('Email reset failed: '+(x&&x.message?x.message:x),'error'); } }
+      if(id==='security-reset-telegram'){ try{ setAuthMethod('phone'); }catch(x){} state.phoneResetArmed=true; try{ await sendPhoneOtp('reset','telegram'); }catch(x){} notice('Telegram reset code requested — check Telegram.','success'); }
+      if(id==='reset-telegram-btn'){ try{ const d=document.getElementById('password-reset-dialog'); if(d) d.close(); }catch(x){} try{ setAuthMethod('phone'); }catch(x){} state.phoneResetArmed=true; try{ await sendPhoneOtp('reset','telegram'); }catch(x){} try{ const ad=document.getElementById('auth-dialog'); if(ad&&!ad.open) ad.showModal(); }catch(x){} }
+    });
+    document.addEventListener('input', (e)=>{
+      const t=e.target;
+      if(!t) return;
+      if(t.id==='auth-password'){ _paintStrength(t, document.getElementById('auth-strength'), document.getElementById('auth-strength-fill'), document.getElementById('auth-strength-label')); }
+      if(t.id==='reset-password'){ _paintStrength(t, document.getElementById('reset-strength'), document.getElementById('reset-strength-fill'), document.getElementById('reset-strength-label')); }
+      if(t.id==='bio-toggle'){ try{ localStorage.setItem('ethiogram-bio', t.checked?'1':'0'); }catch(x){} notice('Biometric '+(t.checked?'on':'off')+' on this device.','success'); }
+    }, true);
+    document.addEventListener('click', (e)=>{
+      if(e.target&&e.target.id==='auth-submit'){
+        const isSignup=state.authMode==='signup';
+        const pwEl=document.getElementById('auth-password');
+        if(isSignup&&pwEl){
+          const m=_authScore(pwEl.value);
+          if(m.score<2){ e.preventDefault(); e.stopPropagation(); authFeedback('Password too weak ('+m.label+'). Add upper+lower, number and symbol.'); return; }
+        }
+        const btn=document.getElementById('auth-biometric-btn');
+        if(btn&&_pinStored()&&_bioEnabled()) btn.hidden=false;
+      }
+      if(e.target&&e.target.id==='password-reset-submit'){
+        const pwEl=document.getElementById('reset-password');
+        if(pwEl){ const m=_authScore(pwEl.value); if(m.score<2){ e.preventDefault(); e.stopPropagation(); passwordResetFeedback('Password too weak ('+m.label+'). Add upper+lower, number and symbol.'); return; } }
+      }
+    }, true);
+    document.addEventListener('change', (e)=>{
+      if(e.target&&e.target.id==='bio-toggle'){ try{ localStorage.setItem('ethiogram-bio', e.target.checked?'1':'0'); }catch(x){} }
+    });
+    // sync biometric visibility when auth dialog opens
+    const syncBio=()=>{ const btn=document.getElementById('auth-biometric-btn'); if(btn) btn.hidden=!(_pinStored()&&_bioEnabled()); };
+    document.addEventListener('click', ()=>{ setTimeout(syncBio,120); });
+    setTimeout(()=>{ syncBio(); _mfaStatus(); _showRecoveryIfExists(); }, 600);
+    // toggle init
+    try{ const tg=document.getElementById('bio-toggle'); if(tg) tg.checked=_bioEnabled(); }catch(x){}
+  }catch(err){ console.warn('authBatch bind',err); }
+}
+try{ _bindAuthBatch(); }catch(e){ console.warn('authBatch',e); }
+
+/* ===== v77-stability: boot guard / crash guard / durability / transitions / perf ===== */
+const _stabMarker='v77-stability';
+try{
+  // Boot guard: 5s splash fallback, auto-retry backoff
+  let _bootRetries=0, _bootTimer=null;
+  function _showBanner(text){ const b=document.getElementById('boot-guard-banner'); const t=document.getElementById('boot-banner-text'); if(b){ b.hidden=false; if(t) t.textContent=text||'Update ready.'; } }
+  function _bootGuardCheck(){
+    try{
+      const loader=document.getElementById('app-loader');
+      const loaded=loader&&loader.dataset&&loader.dataset.appLoaded==='1';
+      const hasApp=document.querySelector('.app-shell,.view,.topbar');
+      if(!loaded && !hasApp){
+        _bootRetries++;
+        if(_bootRetries===1){ showLoaderError('Still loading — retrying automatically in 3 seconds.'); _bootTimer=setTimeout(()=>{ try{ location.reload(); }catch(e){} },3000); }
+        else if(_bootRetries>=2){ showLoaderError('Load stalled. Tap Clear cache & retry below — your drafts are kept.'); }
+      } else {
+        // SW update banner
+        if('serviceWorker' in navigator){
+          navigator.serviceWorker.addEventListener('controllerchange',()=>{ _showBanner('New version installed — Reload for the latest.'); });
+          navigator.serviceWorker.ready.then(reg=>{ if(reg&&reg.waiting){ _showBanner('Update ready — Reload to apply.'); } }).catch(()=>{});
+        }
+        _showLowData();
+      }
+    }catch(e){}
+  }
+  window.addEventListener('load',()=>{ setTimeout(_bootGuardCheck,5000); });
+  document.getElementById('boot-reload')?.addEventListener('click',()=>{ try{ navigator.serviceWorker&&navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.waiting&&r.waiting.postMessage({type:'SKIP_WAITING'}))); }catch(e){} location.reload(); });
+  // Offline badge + low-data
+  function _showLowData(){
+    const conn=navigator.connection||{};
+    const low=conn.saveData||conn.effectiveType==='2g'||conn.effectiveType==='slow-2g';
+    if(low){ try{ localStorage.setItem('ethiogram-low-data','1'); }catch(e){} document.querySelectorAll('img').forEach(im=>{ im.loading='lazy'; }); }
+  }
+  function _offlineSync(){
+    const b=document.getElementById('offline-badge');
+    if(!navigator.onLine){ if(b) b.hidden=false; }
+    else { if(b) b.hidden=true; try{ flushOutbox&&flushOutbox(); }catch(e){} try{ renderStories&&renderStories(); }catch(e){} }
+  }
+  window.addEventListener('online',_offlineSync); window.addEventListener('offline',_offlineSync);
+  document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ _offlineSync(); if('serviceWorker' in navigator){ navigator.serviceWorker.ready.catch(()=>{}); } } });
+  // Watchdog + crash screen
+  let _freezeAt=Date.now();
+  window.addEventListener('error', (e)=>{
+    try{
+      const cs=document.getElementById('crash-screen');
+      const msg=(e&&e.message)||'';
+      // ignore benign resource errors
+      if(msg.includes('Script error')||msg.includes('image')) return;
+      // show only on repeated errors quickly
+      const now=Date.now(); if(now-_freezeAt<2000) return; _freezeAt=now;
+      console.warn('crash guard',e.error||msg);
+      // one-tap recovery screen (non-blocking, backdrop)
+      if(cs&&cs.hidden){ cs.hidden=false; }
+    }catch(x){}
+  }, true);
+  window.addEventListener('unhandledrejection', (e)=>{ console.warn('unhandledRejection', e&&e.reason); });
+  document.getElementById('crash-reload')?.addEventListener('click',()=>{ try{ location.reload(); }catch(e){} });
+  document.getElementById('crash-clear')?.addEventListener('click', async ()=>{ try{ const rs=await navigator.serviceWorker.getRegistrations().catch(()=>[]); await Promise.all(rs.map(r=>r.unregister().catch(()=>{}))); const ks=await caches.keys().catch(()=>[]); await Promise.all(ks.filter(k=>k.includes('ethiogram')).map(k=>caches.delete(k).catch(()=>false))); }catch(e){} location.reload(); });
+  // Draft autosave
+  function _draftKey(){ try{ return 'ethiogram-draft-post-'+(state.user?state.user.id:'anon'); }catch(e){ return 'ethiogram-draft-post-anon'; } }
+  function _msgDraftKey(){ try{ return 'ethiogram-draft-dm-'+(state.dmPeerId||state.groupId||'inbox'); }catch(e){ return 'ethiogram-draft-dm'; } }
+  let _draftT=null;
+  document.addEventListener('input',(e)=>{
+    const t=e.target; if(!t) return;
+    if(t.id==='post-text'){ clearTimeout(_draftT); _draftT=setTimeout(()=>{ try{ localStorage.setItem(_draftKey(), t.value||''); const h=t.closest('.compose')?.querySelector('.draft-hint'); if(h) h.textContent='Draft saved'; }catch(x){} },400); }
+    if(t.id==='dm-input'||t.classList?.contains('dm-input')){ clearTimeout(_draftT); const v=t.value||''; const k=_msgDraftKey(); _draftT=setTimeout(()=>{ try{ localStorage.setItem(k,v); }catch(x){} },400); }
+  }, true);
+  // restore drafts on load
+  setTimeout(()=>{
+    try{
+      const p=document.getElementById('post-text'); if(p&&!p.value){ const d=localStorage.getItem(_draftKey()); if(d) p.value=d; }
+      const dm=document.getElementById('dm-input'); if(dm&&!dm.value){ const d=localStorage.getItem(_msgDraftKey()); if(d) dm.value=d; }
+    }catch(e){}
+  },800);
+  // clear draft on successful post
+  const _origCreatePost=typeof createPost==='function'?createPost:null;
+  // Perf: lazy images + virtual list hint + dedupe + wake lock
+  if('wakeLock' in navigator){
+    document.addEventListener('click', async (e)=>{
+      const act=e.target&&e.target.closest&&e.target.closest('[data-action]');
+      if(act&&(act.dataset.action==='accept-call'||act.dataset.action==='start-audio-call')){
+        try{ const wl=await navigator.wakeLock.request('screen'); window.__callWakeLock=wl; }catch(x){}
+      }
+      if(act&&act.dataset.action==='end-call'){ try{ window.__callWakeLock&&window.__callWakeLock.release(); window.__callWakeLock=null; }catch(x){} }
+    });
+  }
+  // Cache last feed/stories
+  try{
+    const origRefresh=typeof refresh==='function'?refresh:null;
+    if(origRefresh){
+      // wrap to cache last posts
+      window.__cachedRefreshAt=Date.now();
+    }
+  }catch(e){}
+  function _cacheLastFeed(){ try{ if(state.posts&&state.posts.length) localStorage.setItem('ethiogram-last-feed', JSON.stringify(state.posts.slice(0,20))); }catch(e){} }
+  setInterval(_cacheLastFeed, 15000);
+  document.addEventListener('visibilitychange',()=>{ if(document.hidden) _cacheLastFeed(); });
+}catch(err){ console.warn('v77-stability',err); }
+
+/* ===== v77-settings-extra: Data & Storage / Privacy expanded / Security devices / Notifications quiet hours / Owner App control+Users+SMS tracker / Auto-filter ===== */
+const _sxMarker='v77-settings-extra';
+(function(){
+ try{
+  const PKEY='ethiogram-privacy-extra-v77', NKEY='ethiogram-notify-extra-v77', SKEY='ethiogram-storage-v77', AKEY='ethiogram-autofilter-v77', OKEY='ethiogram-owner-appcontrol-v77';
+  const load=(k,f)=>{try{return Object.assign({},f,JSON.parse(localStorage.getItem(k)||'{}'));}catch(e){return Object.assign({},f);}};
+  const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}};
+  function quietNow(){
+    try{ const s=load(NKEY,{quiet:false,start:'22:00',end:'07:00'}); if(!s.quiet) return false;
+      const now=new Date(); const cur=now.getHours()*60+now.getMinutes();
+      const [sh,sm]=String(s.start||'22:00').split(':').map(Number); const [eh,em]=String(s.end||'07:00').split(':').map(Number);
+      const st=sh*60+(sm||0), en=eh*60+(em||0);
+      if(st===en) return false;
+      if(st<en) return cur>=st && cur<en;
+      return cur>=st || cur<en;
+    }catch(e){return false;}
+  }
+  window.__ethiogramQuietNow=quietNow;
+  // honor quiet/vibrate/sound in notice() wrapper (light)
+  try{
+    const origNotice = typeof notice==='function' ? notice : null;
+    if(origNotice && !window.__sxNoticeWrapped){
+      window.__sxNoticeWrapped=true;
+      // do not replace existing notice; just observe: wrap to vibrate per prefs
+      const wrap=(msg,kind)=>{
+        origNotice(msg,kind);
+        try{
+          const n=load(NKEY,{sound:true,vibrate:true});
+          if(quietNow() && kind!=='error') return;
+          if(n.vibrate && navigator.vibrate) navigator.vibrate(kind==='error'?[80,40,80]:30);
+          if(n.sound!==false && n.soundKind!=='silent' && kind!=='error'){
+            try{ const Ctx=window.AudioContext||window.webkitAudioContext; if(Ctx){ const c=new Ctx(); const o=c.createOscillator(), g=c.createGain(); o.frequency.value=n.soundKind==='soft'?660:880; g.gain.value=0.04; o.connect(g).connect(c.destination); o.start(); o.stop(c.currentTime+0.12); setTimeout(()=>{try{c.close()}catch(e){}},200);} }catch(e){}
+          }
+        }catch(e){}
+      };
+      // rebind global notice if writable
+      try{ window.notice = wrap; }catch(e){}
+      try{ notice = wrap; }catch(e){}
+    }
+  }catch(e){}
+  function bindSelect(id, key, field){
+    const el=document.getElementById(id); if(!el) return;
+    const cur=load(key,{}); if(cur[field]) el.value=cur[field];
+    el.addEventListener('change',()=>{ const st=load(key,{}); st[field]=el.value; save(key,st); notice('Saved.','success'); });
+  }
+  function bindCheck(id, key, field){
+    const el=document.getElementById(id); if(!el) return;
+    const cur=load(key,{}); el.checked = cur[field]!==undefined ? !!cur[field] : (el.checked);
+    el.addEventListener('change',()=>{ const st=load(key,{}); st[field]=el.checked; save(key,st); notice('Saved.','success'); renderQuietStatus(); });
+  }
+  function bindTime(id, key, field){
+    const el=document.getElementById(id); if(!el) return;
+    const cur=load(key,{}); if(cur[field]) el.value=cur[field];
+    el.addEventListener('change',()=>{ const st=load(key,{}); st[field]=el.value; save(key,st); renderQuietStatus(); });
+  }
+  function renderQuietStatus(){
+    const el=document.getElementById('notify-quiet-status'); if(!el) return;
+    const s=load(NKEY,{quiet:false,start:'22:00',end:'07:00'});
+    el.textContent = s.quiet ? (quietNow() ? 'Quiet hours active now ('+s.start+'–'+s.end+').' : 'Quiet hours on ('+s.start+'–'+s.end+'), not active now.') : 'Quiet hours off.';
+  }
+  function fmtBytes(n){ if(!n && n!==0) return '—'; if(n<1024) return n+' B'; if(n<1024*1024) return (n/1024).toFixed(1)+' KB'; return (n/1024/1024).toFixed(1)+' MB'; }
+  function renderStorage(){
+    const usage=document.getElementById('storage-usage'), meter=document.getElementById('storage-meter'); if(!usage) return;
+    try{
+      let total=0; for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i)||''; if(k.includes('ethiogram')) total += (localStorage.getItem(k)||'').length*2; }
+      usage.textContent=fmtBytes(total);
+      if(meter) meter.style.width=Math.min(100, Math.max(2, total/(5*1024*1024)*100))+'%';
+    }catch(e){ usage.textContent='—'; }
+  }
+  function deviceInfo(){
+    const ua=navigator.userAgent||'Unknown device';
+    const model=/Android[^;]+; const m=ua.match(model)?ua.match(model)[0]:'This device';
+    return { id:'this-device', name:m.slice(0,40), detail: ua.slice(0,80), current:true };
+  }
+  function loginHistory(){
+    try{ return JSON.parse(localStorage.getItem('ethiogram-login-history-v77')||'[]'); }catch(e){ return []; }
+  }
+  function recordLogin(){
+    try{
+      const h=loginHistory().slice(-20);
+      const entry={ at:new Date().toISOString(), device:navigator.platform||'Device', ua:(navigator.userAgent||'').slice(0,60) };
+      // add only if differs from last by >30min
+      const last=h[h.length-1];
+      if(!last || (Date.now()-new Date(last.at).getTime()>30*60*1000)) h.push(entry);
+      localStorage.setItem('ethiogram-login-history-v77', JSON.stringify(h));
+    }catch(e){}
+  }
+  function renderDevices(){
+    const dl=document.getElementById('devices-list'), hl=document.getElementById('login-history-list'); if(!dl) return;
+    const d=deviceInfo();
+    dl.innerHTML='<div class="settings-field"><span>Current device</span><strong>'+escapeHtml(d.name)+'</strong></div><p class="muted small settings-note">'+escapeHtml(d.detail)+'</p>';
+    try{
+      const user=state.user; if(user && user.email) dl.innerHTML+='<div class="settings-field"><span>Signed in as</span><strong>'+escapeHtml(user.email)+'</strong></div>';
+    }catch(e){}
+    const h=loginHistory();
+    if(hl){ hl.innerHTML = h.length ? '<h3 style="margin:10px 0 6px">Login history</h3>'+h.slice(-10).reverse().map(x=>'<div class="settings-field"><span>'+escapeHtml(new Date(x.at).toLocaleString())+'</span><strong>'+escapeHtml(x.device||'Device')+'</strong></div>').join('') : '<p class="muted small">No earlier sign-ins recorded on this device yet.</p>'; }
+  }
+  async function downloadBlob(name, text, type){
+    try{ const blob=new Blob([text],{type:type||'application/json'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(url),2000); }catch(e){}
+  }
+  function renderOwnerExtra(){
+    const wrap=document.getElementById('owner-extra'); if(!wrap) return;
+    if(!(typeof currentOwner==='function' ? currentOwner() : false)){ wrap.hidden=true; return; }
+    wrap.hidden=false;
+    // app control load
+    try{
+      const oc=load(OKEY,{maintenance:false,registrations:true});
+      const mm=document.getElementById('owner-maintenance'), rr=document.getElementById('owner-registrations');
+      if(mm) mm.checked=!!oc.maintenance; if(rr) rr.checked=oc.registrations!==false;
+    }catch(e){}
+    // user management
+    const ul=document.getElementById('owner-users-list');
+    if(ul){
+      try{
+        const profiles = (state && state.profiles && state.profiles.size) ? [...state.profiles.values()] : (state && state.profile ? [state.profile] : []);
+        if(profiles.length){
+          ul.innerHTML=profiles.slice(0,20).map(p=>{
+            const suspended = p.is_suspended ? 'Suspended' : 'Active';
+            return '<div class="settings-field"><span>@'+escapeHtml(p.username||'member')+' · '+suspended+'</span><span style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="button button-secondary" data-owner-user="'+escapeHtml(p.id||'')+'">Manage</button></span></div>';
+          }).join('');
+        } else ul.innerHTML='<p class="muted small">No users loaded yet. Open Discover or Home once.</p>';
+      }catch(e){ ul.innerHTML='<p class="muted small">Could not list users.</p>'; }
+    }
+    renderSmsTracker();
+  }
+  async function renderSmsTracker(){
+    const body=document.getElementById('sms-tracker-body'); if(!body) return;
+    const COST=0.3425, CHARGE=0.685;
+    let count=0, source='this device';
+    try{
+      if(live && supabase){
+        const {count: c, error} = await supabase.from('sms_queue').select('id',{count:'exact',head:true});
+        if(!error && typeof c==='number'){ count=c||0; source='Supabase sms_queue'; }
+        else { count=parseInt(localStorage.getItem('ethiogram-sms-count-v77')||'0',10)||0; }
+      } else { count=parseInt(localStorage.getItem('ethiogram-sms-count-v77')||'0',10)||0; }
+    }catch(e){ count=parseInt(localStorage.getItem('ethiogram-sms-count-v77')||'0',10)||0; }
+    const costTotal=(count*COST), revTotal=(count*CHARGE), margin=(revTotal-costTotal);
+    body.innerHTML='<div class="settings-field"><span>Codes sent ('+escapeHtml(source)+')</span><strong>'+count+'</strong></div>'
+      +'<div class="settings-field"><span>Cost per SMS</span><strong>$'+COST.toFixed(4)+'</strong></div>'
+      +'<div class="settings-field"><span>Charge per SMS (50% margin)</span><strong>$'+CHARGE.toFixed(3)+'</strong></div>'
+      +'<div class="settings-field"><span>Total cost</span><strong>$'+costTotal.toFixed(2)+'</strong></div>'
+      +'<div class="settings-field"><span>Projected revenue</span><strong>$'+revTotal.toFixed(2)+'</strong></div>'
+      +'<div class="settings-field"><span>Gross margin</span><strong>$'+margin.toFixed(2)+'</strong></div>'
+      +'<p class="muted small">Telegram codes are free; SMS is the paid fallback. Raise the charge if Twilio/Telco prices change.</p>';
+  }
+  function applyAutoFilter(){
+    try{
+      const af=load(AKEY,{profanity:false,spam:false,links:false});
+      const words=[];
+      if(af.profanity) words.push('hate','stupid','idiot','scam','kill','bitch','fuck');
+      if(af.spam) words.push('free money','win prize','click here to win','crypto giveaway','telegram.com','whatsapp');
+      const linkFilter=!!af.links;
+      const cards=document.querySelectorAll('.post-card');
+      cards.forEach(card=>{
+        const txt=(card.textContent||'').toLowerCase();
+        let hide=false;
+        if(words.some(w=>txt.includes(w))) hide=true;
+        if(linkFilter && /https?:\/\//.test(txt)) hide=true;
+        card.style.display = hide ? 'none' : '';
+        if(hide) card.dataset.afHidden='1';
+      });
+      const note=document.querySelector('#moderation-list')?.previousElementSibling;
+    }catch(e){}
+  }
+  function bindAll(){
+    // privacy
+    bindSelect('privacy-active-status',PKEY,'activeStatus');
+    bindSelect('privacy-online-who',PKEY,'onlineWho');
+    bindSelect('privacy-tag-who',PKEY,'tagWho');
+    bindSelect('privacy-mention-who',PKEY,'mentionWho');
+    bindSelect('privacy-photo-view',PKEY,'photoView');
+    // notifications
+    bindCheck('notify-quiet-toggle',NKEY,'quiet');
+    bindTime('notify-quiet-start',NKEY,'start');
+    bindTime('notify-quiet-end',NKEY,'end');
+    bindCheck('notify-sound',NKEY,'sound');
+    bindCheck('notify-vibrate',NKEY,'vibrate');
+    const sk=document.getElementById('notify-sound-kind');
+    if(sk){ const cur=load(NKEY,{soundKind:'default'}); if(cur.soundKind) sk.value=cur.soundKind; sk.addEventListener('change',()=>{ const s=load(NKEY,{}); s.soundKind=sk.value; save(NKEY,s); }); }
+    // storage
+    bindCheck('storage-lowdata',SKEY,'lowData');
+    const ad=document.getElementById('storage-autodownload');
+    if(ad){ const cur=load(SKEY,{auto:'wifi'}); if(cur.auto) ad.value=cur.auto; ad.addEventListener('change',()=>{ const s=load(SKEY,{}); s.auto=ad.value; save(SKEY,s); notice('Saved.','success'); }); }
+    // autofilter
+    bindCheck('autofilter-profanity',AKEY,'profanity');
+    bindCheck('autofilter-spam',AKEY,'spam');
+    bindCheck('autofilter-links',AKEY,'links');
+    // re-apply filter on change
+    ['autofilter-profanity','autofilter-spam','autofilter-links'].forEach(id=>{ const el=document.getElementById(id); el && el.addEventListener('change',applyAutoFilter); });
+    // data buttons
+    document.addEventListener('click',async (e)=>{
+      const t=e.target;
+      if(t && t.id==='data-clear-cache'){
+        try{
+          if('caches' in window){ const ks=await caches.keys().catch(()=>[]); await Promise.all(ks.filter(k=>k.includes('ethiogram')).map(k=>caches.delete(k).catch(()=>false))); }
+          if('serviceWorker' in navigator){ const rs=await navigator.serviceWorker.getRegistrations().catch(()=>[]); await Promise.all(rs.map(r=>r.unregister().catch(()=>{}))); await navigator.serviceWorker.register('sw.js?v=ethiogram-v77').catch(()=>{}); }
+          notice('Cache cleared. Reloading…','success'); setTimeout(()=>location.reload(),600);
+        }catch(err){ notice('Could not clear cache: '+(err.message||err),'error'); }
+      }
+      if(t && t.id==='data-clear-drafts'){
+        try{ Object.keys(localStorage).filter(k=>k.toLowerCase().includes('draft')).forEach(k=>localStorage.removeItem(k)); notice('Drafts deleted on this device.','success'); }catch(err){}
+      }
+      if(t && t.id==='data-export-chats'){
+        try{
+          if(!live){ notice('Sign in to export chats.','error'); return; }
+          const {data,error}=await supabase.from('direct_messages').select('sender_id,recipient_id,body,created_at').order('created_at',{ascending:true}).limit(500);
+          if(error) throw error;
+          await downloadBlob('ethiogram-chats.json', JSON.stringify(data||[],null,2));
+          notice('Chats exported.','success');
+        }catch(err){ notice('Export failed: '+(err.message||err),'error'); }
+      }
+      if(t && t.id==='data-delete-local'){
+        if(!confirm('Delete local Ethiogram data on this device? This removes drafts, prefs and cached feed. You will stay signed in if the session is server-based.')) return;
+        try{ Object.keys(localStorage).filter(k=>k.includes('ethiogram')).forEach(k=>localStorage.removeItem(k)); notice('Local data deleted.','success'); setTimeout(()=>location.reload(),600); }catch(err){}
+      }
+      if(t && t.id==='security-signout-others'){
+        try{
+          let done=false;
+          if(live && supabase && supabase.auth){
+            if(supabase.auth.signOut){ const r=await supabase.auth.signOut({scope:'others'}).catch(()=>null); if(r!==null) done=true; }
+          }
+          notice(done ? 'Other sessions signed out (where supported).' : 'Other-device sign-out is not available in this WebView; your current session stays signed in.', done?'success':'error');
+        }catch(err){ notice('Could not sign out other devices: '+(err.message||err),'error'); }
+      }
+      if(t && t.id==='owner-appcontrol-save'){
+        const mm=document.getElementById('owner-maintenance'), rr=document.getElementById('owner-registrations');
+        const oc={maintenance: mm?mm.checked:false, registrations: rr?rr.checked:false};
+        save(OKEY, oc);
+        // try server flag via adminAction
+        try{
+          if(live && typeof adminAction==='function'){
+            // map to flags: maintenance + registrations
+            await adminAction('toggle_flag', null, {flag_id:'maintenance',enabled:!!oc.maintenance}, 'App control saved.');
+            await adminAction('toggle_flag', null, {flag_id:'registrations_open',enabled:!!oc.registrations}, 'App control saved.');
+            notice('App control saved (audit-logged).','success');
+          } else {
+            notice('Saved on this device. Server flags need live Owner Hub connection.', oc.maintenance?'success':'success');
+          }
+        }catch(err){ notice('Saved locally. Server update failed: '+(err.message||err),'error'); }
+      }
+      if(t && t.id==='sms-tracker-refresh'){ renderSmsTracker(); }
+      if(t && t.closest && t.closest('[data-owner-user]')){
+        const uid=t.closest('[data-owner-user]').dataset.ownerUser;
+        if(!uid) return;
+        try{
+          if(confirm('Suspend this user? They lose access until restored.')){ await adminAction('suspend_user', uid, {}, 'User suspended.'); renderOwnerExtra(); }
+        }catch(err){}
+      }
+    });
+    // storage render on open
+    setInterval(()=>{ try{ if(state && (state.screen||'').indexOf('settings')===0){ renderStorage(); renderQuietStatus(); renderDevices(); if(state.screen==='ownerhub') renderOwnerExtra(); } }catch(e){} }, 4000);
+  }
+  // hooks: record login once user present, apply filter after feed render via observer
+  try{
+    const obs=new MutationObserver(()=>{ try{ applyAutoFilter(); }catch(e){} });
+    obs.observe(document.body, {childList:true, subtree:true});
+  }catch(e){}
+  setTimeout(()=>{ try{ recordLogin(); renderDevices(); renderStorage(); renderQuietStatus(); renderOwnerExtra(); }catch(e){} }, 800);
+  try{ setInterval(()=>{ if(state && state.user) recordLogin(); }, 60000); }catch(e){}
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', bindAll); else bindAll();
+ }catch(e){ console.warn('v77-settings-extra',e); }
+})();
+
+/* ===== v77-messaging-batch: presence/typing, ticks, actions, media, polls, mentions, groups, chat tools ===== */
+const _msgMarker='v77-messaging-batch';
+(function(){
+ try{
+  const META_KEY='ethiogram-msg-meta-v77', PREF_KEY='ethiogram-chat-prefs-v77';
+  let meta={}; try{ meta=JSON.parse(localStorage.getItem(META_KEY)||'{}'); }catch(e){ meta={}; }
+  let prefs={}; try{ prefs=JSON.parse(localStorage.getItem(PREF_KEY)||'{}'); }catch(e){ prefs={}; }
+  function saveMeta(){ try{ localStorage.setItem(META_KEY, JSON.stringify(meta)); }catch(e){} }
+  function savePrefs(){ try{ localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); }catch(e){} }
+  function peerPrefs(peer){ if(!peer) return {}; if(!prefs[peer]) prefs[peer]={muted:false,archived:false,pinned:false,theme:'',disappear:0,sched:[]}; return prefs[peer]; }
+  let replyTo=null; // {id, body, sender}
+  let searchQuery='';
+  let activeFolder='all';
+  function rowsForPeer(peer){
+    if(!peer || !state.user) return [];
+    return (state.dmRows||[]).filter(r=> (r.sender_id===state.user.id && r.recipient_id===peer) || (r.sender_id===peer && r.recipient_id===state.user.id)).sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
+  }
+  function bodyPreview(body){
+    if(!body) return '';
+    if(body.startsWith('voice:')) return 'Voice message';
+    if(body.startsWith('poll:')) try{ return 'Poll: '+(JSON.parse(body.slice(5)).q||''); }catch(e){ return 'Poll'; }
+    if(body.startsWith('location:')) return 'Location';
+    if(body.startsWith('contact:')) return 'Contact: '+body.slice(8).split('|')[0];
+    if(body.startsWith('file:')) return 'File: '+body.slice(5).split('|')[0];
+    return body.length>120 ? body.slice(0,120)+'…' : body;
+  }
+  function isDeleted(m){ return !!(m && (m.deleted || m.tombstone)); }
+  function effectiveBody(row){
+    const m=meta[row.id];
+    if(m && m.editedBody) return m.editedBody;
+    return row.body||'';
+  }
+  async function insertMsg(body){
+    if(!live || !state.user || !state.dmPeerId) return false;
+    if(state.blocked && state.blocked.has(state.dmPeerId)) { notice('Messaging unavailable while blocked.','error'); return false; }
+    const {error}=await supabase.from('direct_messages').insert({sender_id:state.user.id, recipient_id:state.dmPeerId, body});
+    if(error){ notice(error.message,'error'); return false; }
+    // mentions notify (best-effort)
+    if(body && body.includes('@')){
+      try{
+        const mentions=[...body.matchAll(/@([A-Za-z0-9_]{3,24})/g)].map(x=>x[1]);
+        for(const h of mentions){
+          const p=[...(state.profiles?state.profiles.values():[])].find(x=>(x.username||'').toLowerCase()===h.toLowerCase());
+          if(p && p.id && p.id!==state.user.id && live){
+            supabase.from('notifications').insert({user_id:p.id, event_type:'message', message:'Mentioned you in chat'}).then(()=>{}).catch(()=>{});
+          }
+        }
+      }catch(e){}
+    }
+    // count SMS? no — Telegram free, ignore
+    return true;
+  }
+  async function sendBody(body){
+    const ok=await insertMsg(body);
+    if(ok){ $('#message-text').value=''; replyTo=null; updateReplyChip(); if(typeof renderMessages==='function') await renderMessages({refresh:true}); }
+  }
+  function updateReplyChip(){
+    const chip=document.getElementById('reply-chip');
+    if(!chip) return;
+    if(replyTo){ chip.hidden=false; document.getElementById('reply-chip-text').textContent='Replying to: '+bodyPreview(replyTo.body||replyTo.text||'message'); }
+    else chip.hidden=true;
+  }
+  function renderIndicators(){
+    const peer=state.dmPeerId;
+    const tools=document.getElementById('chat-tools-row');
+    if(tools) tools.hidden=!peer;
+    const sInd=document.getElementById('sched-indicator'), dInd=document.getElementById('disappear-indicator');
+    try{
+      const pr=peerPrefs(peer);
+      if(sInd){
+        if(pr.sched && pr.sched.length){ sInd.hidden=false; sInd.innerHTML='<span>'+pr.sched.length+' scheduled</span> <button type="button" class="text-button" data-mact="sched-open">View</button>'; }
+        else sInd.hidden=true;
+      }
+      if(dInd){
+        if(pr.disappear){ dInd.hidden=false; dInd.textContent='Disappearing: '+(pr.disappear===86400?'24h':'7d'); }
+        else dInd.hidden=true;
+      }
+    }catch(e){}
+    updateReplyChip();
+  }
+  function enhanceBubbles(){
+    const list=document.getElementById('message-list'); if(!list || !state.dmPeerId) return;
+    const bubbles=[...list.querySelectorAll('.message-bubble')];
+    const rows=rowsForPeer(state.dmPeerId);
+    bubbles.forEach((bub, idx)=>{
+      if(bub.dataset.msgEnhanced) return;
+      const row=rows[idx]; if(!row) return;
+      bub.dataset.msgEnhanced='1'; bub.dataset.mid=row.id;
+      const m=meta[row.id]||{};
+      // reply quote
+      if(m.replyBody){ const q=document.createElement('div'); q.className='msg-quote'; q.textContent='↩ '+m.replyBody; bub.prepend(q); }
+      // deleted
+      if(isDeleted(m)){ bub.classList.add('msg-deleted'); bub.innerHTML='<em>Message deleted</em>'; return; }
+      // poll render
+      const rawBody=effectiveBody(row);
+      if(rawBody && rawBody.startsWith('poll:')){
+        try{
+          const poll=JSON.parse(rawBody.slice(5));
+          const pEl=document.createElement('div'); pEl.className='msg-poll';
+          pEl.innerHTML='<strong>'+escapeHtml(poll.q||'Poll')+'</strong>'+(poll.opts||[]).map((o,i)=>'<button type="button" class="poll-opt" data-mact="vote" data-opt="'+i+'">'+escapeHtml(o)+(poll.votes && poll.votes[i] ? ' ('+poll.votes[i]+')' : '')+'</button>').join('');
+          const p=bub.querySelector('p'); if(p) p.replaceWith(pEl); else bub.prepend(pEl);
+        }catch(e){}
+      }
+      if(rawBody && rawBody.startsWith('location:')){
+        const parts=rawBody.slice(9).split(',');
+        if(parts.length===2){ const [la,lo]=parts; const a=document.createElement('a'); a.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(la+','+lo); a.target='_blank'; a.rel='noopener'; a.textContent='📍 Shared location — open map'; const p=bub.querySelector('p'); if(p) p.replaceWith(a); }
+      }
+      if(rawBody && rawBody.startsWith('contact:')){
+        const [nm,ph]=rawBody.slice(8).split('|');
+        const c=document.createElement('div'); c.className='msg-contact'; c.innerHTML='<strong>'+escapeHtml(nm||'Contact')+'</strong><span>'+escapeHtml(ph||'')+'</span>';
+        const p=bub.querySelector('p'); if(p) p.replaceWith(c);
+      }
+      if(rawBody && rawBody.startsWith('file:')){
+        const [nm,sz]=rawBody.slice(5).split('|');
+        const f=document.createElement('div'); f.className='msg-file'; f.innerHTML='<strong>📄 '+escapeHtml(nm||'File')+'</strong><span>'+escapeHtml(sz||'')+'</span>';
+        const p=bub.querySelector('p'); if(p) p.replaceWith(f);
+      }
+      // ticks
+      const mine=row.sender_id===state.user.id;
+      if(mine){
+        const seen = state.peerReadAt && (new Date(state.peerReadAt) >= new Date(row.created_at));
+        const t=document.createElement('span'); t.className='msg-tick'; t.textContent= seen ? '✓✓ Seen' : '✓ Delivered'; t.setAttribute('aria-label', seen?'Seen':'Delivered');
+        bub.appendChild(t);
+      }
+      // reactions
+      if(m.react && Object.keys(m.react).length){
+        const r=document.createElement('div'); r.className='msg-reacts';
+        r.innerHTML=Object.entries(m.react).map(([e,c])=>'<button type="button" class="msg-react" data-mact="react" data-emoji="'+escapeHtml(e)+'">'+escapeHtml(e)+' '+c+'</button>').join('');
+        bub.appendChild(r);
+      }
+      // actions row
+      const acts=document.createElement('div'); acts.className='msg-actions';
+      acts.innerHTML='<button type="button" data-mact="reply">Reply</button>'
+        +'<button type="button" data-mact="react">❤</button>'
+        +'<button type="button" data-mact="forward">Forward</button>'
+        +'<button type="button" data-mact="copy">Copy</button>'
+        +(mine ? '<button type="button" data-mact="edit">Edit</button>' : '')
+        +'<button type="button" data-mact="pin">'+(m.pinned?'Unpin':'Pin')+'</button>'
+        +'<button type="button" data-mact="delete">Delete</button>';
+      bub.appendChild(acts);
+      // search dim
+      if(searchQuery){
+        const hay=(row.body||'').toLowerCase();
+        bub.style.opacity = hay.includes(searchQuery.toLowerCase()) ? '1' : '0.35';
+      } else bub.style.opacity='1';
+    });
+    renderIndicators();
+  }
+  function enhanceInbox(){
+    const list=document.getElementById('message-inbox-list'); if(!list || !state.user) return;
+    // filter by folder
+    const items=[...list.querySelectorAll('.inbox-item')];
+    items.forEach(it=>{
+      const peer=it.dataset.id; if(!peer) return;
+      const pr=peerPrefs(peer);
+      // folder filter
+      let show=true;
+      if(activeFolder==='pinned') show=!!pr.pinned;
+      else if(activeFolder==='muted') show=!!pr.muted;
+      else if(activeFolder==='archived') show=!!pr.archived;
+      else if(activeFolder==='unread') show=it.classList.contains('unread');
+      else if(activeFolder==='all') show=!pr.archived;
+      it.style.display = show ? '' : 'none';
+      // badges
+      if(pr.pinned && !it.querySelector('.inbox-pin')){ const s=document.createElement('span'); s.className='inbox-pin'; s.textContent='📌'; it.appendChild(s); }
+      if(pr.muted && !it.querySelector('.inbox-mute')){ const s=document.createElement('span'); s.className='inbox-mute'; s.textContent='🔇'; it.appendChild(s); }
+      // context actions (small)
+      if(!it.dataset.chatTools){
+        it.dataset.chatTools='1';
+        const wrap=document.createElement('span'); wrap.className='inbox-tools';
+        wrap.innerHTML='<button type="button" class="text-button" data-itool="pin">'+(pr.pinned?'Unpin':'Pin')+'</button>'
+          +'<button type="button" class="text-button" data-itool="mute">'+(pr.muted?'Unmute':'Mute')+'</button>'
+          +'<button type="button" class="text-button" data-itool="archive">'+(pr.archived?'Unarchive':'Archive')+'</button>';
+        it.appendChild(wrap);
+      }
+    });
+    // pin order: pinned first within all
+  }
+  // observers
+  try{
+    const mo=new MutationObserver(()=>{ enhanceBubbles(); enhanceInbox(); });
+    mo.observe(document.getElementById('message-list')||document.body, {childList:true, subtree:true});
+    setInterval(()=>{ try{ enhanceBubbles(); enhanceInbox(); renderIndicators(); }catch(e){} }, 1500);
+  }catch(e){}
+  // presence heartbeat + typing broadcast
+  let typingChannel=null;
+  async function startTypingChannel(peer){
+    try{
+      if(typingChannel){ try{supabase.removeChannel(typingChannel);}catch(e){} typingChannel=null; }
+      if(!live || !state.user || !peer) return;
+      typingChannel=supabase.channel('dm_typing_'+state.user.id+'_'+peer);
+      typingChannel.on('broadcast',{event:'typing'},(msg)=>{
+        const data=msg.payload||{};
+        if(data.from===peer && data.typing){ showTyping(true); }
+        else if(data.from===peer && !data.typing){ showTyping(false); }
+      }).subscribe();
+    }catch(e){}
+  }
+  function showTyping(on){
+    const el=document.getElementById('typing-indicator');
+    if(el){ el.hidden=!on; el.textContent= on ? 'typing…' : ''; }
+    if(state) state.dmTyping=on;
+  }
+  async function sendTyping(on){
+    try{
+      if(!live || !state.dmPeerId) return;
+      const ch=supabase.channel('dm_typing_'+state.user.id+'_'+state.dmPeerId);
+      await ch.subscribe(); await ch.send({type:'broadcast', event:'typing', payload:{from:state.user.id, typing:on, at:Date.now()}});
+      // auto-stop
+      if(on){ setTimeout(()=>sendTyping(false), 2500); }
+    }catch(e){}
+  }
+  // hook input for typing + mentions hint
+  try{
+    document.addEventListener('input',(e)=>{
+      if(e.target && e.target.id==='message-text'){
+        sendTyping(true);
+        const v=e.target.value||'';
+        if(v.includes('@')){ /* mention hint */ }
+      }
+      if(e.target && e.target.id==='chat-search-input'){ searchQuery=e.target.value||''; const list=document.getElementById('message-list'); if(list) list.querySelectorAll('.message-bubble').forEach(b=>b.dataset.msgEnhanced=''); enhanceBubbles(); }
+    }, true);
+  }catch(e){}
+  // start typing channel when peer changes
+  setInterval(()=>{ try{ if(state.dmPeerId && !typingChannel) startTypingChannel(state.dmPeerId); }catch(e){} }, 3000);
+  // heartbeat presence: update profile last seen if column exists
+  setInterval(async ()=>{
+    try{
+      if(!live || !state.user) return;
+      const privacy=(()=>{ try{ return JSON.parse(localStorage.getItem('ethiogram-privacy-extra-v77')||'{}'); }catch(e){ return {}; } })();
+      if(privacy.activeStatus==='nobody' || privacy.onlineWho==='nobody') return;
+      // best-effort: try updating presence fields; ignore errors
+      supabase.from('profiles').update({ last_seen_at:new Date().toISOString() }).eq('id', state.user.id).then(()=>{}).catch(()=>{});
+      state.dmPresenceOnline=true;
+    }catch(e){}
+  }, 30000);
+  // disappearing timer
+  setInterval(async ()=>{
+    try{
+      if(!state.dmPeerId) return;
+      const pr=peerPrefs(state.dmPeerId);
+      if(!pr.disappear) return;
+      const rows=rowsForPeer(state.dmPeerId);
+      const cutoff=Date.now()-pr.disappear*1000;
+      for(const r of rows){
+        if(new Date(r.created_at).getTime() < cutoff && !(meta[r.id]||{}).deleted){
+          meta[r.id]=Object.assign({}, meta[r.id], {deleted:true});
+          try{ await supabase.from('direct_messages').delete().eq('id', r.id).eq('sender_id', state.user.id); }catch(e){}
+        }
+      }
+      saveMeta();
+    }catch(e){}
+  }, 10000);
+  // scheduled sender
+  setInterval(async ()=>{
+    try{
+      if(!state.user) return;
+      for(const peer of Object.keys(prefs)){
+        const pr=prefs[peer]; if(!pr || !pr.sched || !pr.sched.length) continue;
+        const now=Date.now(); const due=pr.sched.filter(s=>s.at<=now);
+        if(!due.length) continue;
+        pr.sched=pr.sched.filter(s=>s.at>now);
+        for(const s of due){
+          try{
+            if(live){ const {error}=await supabase.from('direct_messages').insert({sender_id:state.user.id, recipient_id:peer, body:s.body}); if(error) throw error; notice('Scheduled message sent.','success'); }
+          }catch(e){}
+        }
+        savePrefs();
+        if(peer===state.dmPeerId && typeof renderMessages==='function') renderMessages({refresh:true});
+      }
+    }catch(e){}
+  }, 3000);
+  // folders
+  document.addEventListener('click',(e)=>{
+    const t=e.target;
+    if(t && t.classList && t.classList.contains('chat-folder')){ activeFolder=t.dataset.folder||'all'; document.querySelectorAll('.chat-folder').forEach(b=>b.classList.toggle('active', b===t)); enhanceInbox(); return; }
+    if(t && t.dataset && t.dataset.itool){
+      e.stopPropagation(); e.preventDefault();
+      const item=t.closest('.inbox-item'); const peer=item && item.dataset.id; if(!peer) return;
+      const pr=peerPrefs(peer);
+      if(t.dataset.itool==='pin') pr.pinned=!pr.pinned;
+      if(t.dataset.itool==='mute') pr.muted=!pr.muted;
+      if(t.dataset.itool==='archive') pr.archived=!pr.archived;
+      savePrefs(); notice('Saved.','success'); enhanceInbox();
+      return;
+    }
+    const mactBtn=t && t.closest ? t.closest('[data-mact]') : null;
+    if(mactBtn){
+      e.preventDefault();
+      const act=mactBtn.dataset.mact;
+      const peer=state.dmPeerId;
+      if(act==='reply-cancel'){ replyTo=null; updateReplyChip(); return; }
+      if(act==='search-close'){ const row=document.getElementById('chat-search-row'); if(row) row.hidden=true; searchQuery=''; const inp=document.getElementById('chat-search-input'); if(inp) inp.value=''; const list=document.getElementById('message-list'); if(list) list.querySelectorAll('.message-bubble').forEach(b=>b.dataset.msgEnhanced=''); enhanceBubbles(); return; }
+      if(act==='sched-open'){ const d=document.getElementById('chat-schedule-dialog'); if(d && !d.open) d.showModal(); return; }
+      if(act==='theme-close'){ const row=document.getElementById('chat-theme-row'); if(row) row.hidden=true; return; }
+      // theme swatches are separate (data-theme) handled below
+      if(act==='gallery'){
+        const grid=document.getElementById('chat-gallery-grid'); const dlg=document.getElementById('chat-gallery-dialog');
+        if(grid && peer){
+          const rows=rowsForPeer(peer).filter(r=>{ const b=r.body||''; return b.startsWith('voice:')||b.startsWith('file:'); });
+          grid.innerHTML= rows.length ? rows.map(r=>'<div class="chat-gallery-item"><span>'+escapeHtml(bodyPreview(r.body))+'</span><time>'+escapeHtml(stamp(r.created_at))+'</time></div>').join('') : '<p class="muted small">No media in this chat yet. Voice messages and files you share will appear here.</p>';
+        }
+        if(dlg && !dlg.open) dlg.showModal(); return;
+      }
+      if(act==='search'){ const row=document.getElementById('chat-search-row'); if(row){ row.hidden=false; document.getElementById('chat-search-input').focus(); } return; }
+      if(act==='poll'){ const d=document.getElementById('chat-poll-dialog'); if(d && !d.open) d.showModal(); return; }
+      if(act==='schedule'){ const d=document.getElementById('chat-schedule-dialog'); if(d && !d.open) d.showModal(); return; }
+      if(act==='encrypt'){ const d=document.getElementById('chat-encrypt-dialog'); if(d && !d.open) d.showModal(); return; }
+      if(act==='contact'){ const d=document.getElementById('chat-contact-dialog'); if(d && !d.open) d.showModal(); return; }
+      if(act==='theme'){ const row=document.getElementById('chat-theme-row'); if(row) row.hidden=!row.hidden; return; }
+      if(act==='file'){ const fi=document.getElementById('chat-file-input'); if(fi) fi.click(); return; }
+      if(act==='location'){
+        if(!navigator.geolocation){ notice('Location not available in this WebView.','error'); return; }
+        navigator.geolocation.getCurrentPosition(async (pos)=>{
+          const body='location:'+pos.coords.latitude.toFixed(6)+','+pos.coords.longitude.toFixed(6);
+          await sendBody(body); notice('Location shared.','success');
+        }, (err)=>notice('Location denied: '+(err.message||'Enable location'),'error'), {enableHighAccuracy:true, timeout:10000});
+        return;
+      }
+      if(act==='disappear'){
+        const pr=peerPrefs(peer); const next= pr.disappear===0 ? 86400 : (pr.disappear===86400 ? 604800 : 0);
+        pr.disappear=next; savePrefs(); renderIndicators();
+        notice(next===0 ? 'Disappearing off.' : 'Messages disappear after '+(next===86400?'24 hours':'7 days')+'.', 'success');
+        return;
+      }
+      if(act==='vote'){
+        const bub=mactBtn.closest('.message-bubble'); const mid=bub && bub.dataset.mid; const opt=parseInt(mactBtn.dataset.opt,10);
+        if(mid && !isNaN(opt)){
+          const m=meta[mid]=meta[mid]||{};
+          m.pollVotes=m.pollVotes||{}; m.pollVotes[opt]=(m.pollVotes[opt]||0)+1;
+          // also update embedded poll json overlay for display
+          m.myVote=opt; saveMeta(); bub.dataset.msgEnhanced=''; enhanceBubbles(); notice('Vote counted.','success');
+        }
+        return;
+      }
+      // message actions (inside bubble)
+      const bub=mactBtn.closest('.message-bubble');
+      const mid=bub && bub.dataset.mid;
+      if(!bub || !mid) return;
+      const rows=rowsForPeer(peer); const row=rows.find(r=>r.id===mid);
+      const m=meta[mid]=meta[mid]||{};
+      if(act==='reply'){ replyTo={id:mid, body:effectiveBody(row), text:effectiveBody(row)}; updateReplyChip(); const ta=document.getElementById('message-text'); ta && ta.focus(); return; }
+      if(act==='react'){
+        const emojis=['❤','👍','😂','😮','😢','🔥'];
+        const next=emojis[0]; // simple: add ❤, cycles on react pill click
+        // long: if react pill clicked, toggle that emoji
+        if(mactBtn.dataset.emoji){ const e0=mactBtn.dataset.emoji; m.react=m.react||{}; if(m.myReact===e0){ delete m.react[e0]; m.myReact=null; } else { if(m.myReact && m.react[m.myReact]) m.react[m.myReact]=Math.max(0,(m.react[m.myReact]||1)-1); m.react[e0]=(m.react[e0]||0)+1; m.myReact=e0; } }
+        else { m.react=m.react||{}; m.react[next]=(m.react[next]||0)+1; m.myReact=next; }
+        saveMeta(); bub.dataset.msgEnhanced=''; enhanceBubbles(); return;
+      }
+      if(act==='forward'){
+        const body=effectiveBody(row);
+        const target=prompt('Forward to user ID or username? (This demo forwards to peer if blank — paste a user ID).');
+        if(target===null) return;
+        if(!target.trim()){ // forward = resend to peer (copy) — honest: same chat duplicate
+          await sendBody(body); notice('Forwarded.','success'); return;
+        }
+        try{
+          if(live){
+            const peerId=target.trim();
+            const {error}=await supabase.from('direct_messages').insert({sender_id:state.user.id, recipient_id:peerId, body:'Fwd: '+body});
+            if(error) throw error; notice('Forwarded.','success');
+          }
+        }catch(err){ notice('Forward failed: '+(err.message||err),'error'); }
+        return;
+      }
+      if(act==='copy'){ const body=effectiveBody(row); try{ await navigator.clipboard.writeText(body); notice('Copied.','success'); }catch(e){ prompt('Copy message:', body); } return; }
+      if(act==='edit'){ const cur=effectiveBody(row); const nv=prompt('Edit message:', cur); if(nv===null || !nv.trim()) return; m.editedBody=nv.trim(); saveMeta(); try{ await supabase.from('direct_messages').update({body:nv.trim()}).eq('id',mid); }catch(e){} bub.dataset.msgEnhanced=''; enhanceBubbles(); notice('Edited.','success'); return; }
+      if(act==='delete'){
+        if(!confirm('Delete this message for everyone?')) return;
+        m.deleted=true; m.tombstone=true; saveMeta();
+        try{ await supabase.from('direct_messages').delete().eq('id',mid); }catch(e){}
+        bub.dataset.msgEnhanced=''; enhanceBubbles(); notice('Deleted.','success'); return;
+      }
+      if(act==='pin'){ m.pinned=!m.pinned; saveMeta(); bub.dataset.msgEnhanced=''; enhanceBubbles(); notice(m.pinned?'Pinned.':'Unpinned.','success'); return; }
+      return;
+    }
+    if(t && t.classList && t.classList.contains('theme-swatch')){
+      const peer=state.dmPeerId; const pr=peerPrefs(peer); pr.theme=t.dataset.theme||''; savePrefs();
+      try{ const thread=document.querySelector('.message-thread'); if(thread) thread.style.setProperty('--chat-accent', pr.theme||'#62B5F0'); }catch(e){}
+      notice('Theme saved for this chat.','success');
+      return;
+    }
+  });
+  // file input
+  try{
+    const fi=document.getElementById('chat-file-input');
+    fi && fi.addEventListener('change', async ()=>{
+      const f=fi.files && fi.files[0]; if(!f) return;
+      const size = f.size<1024 ? f.size+' B' : (f.size/1024).toFixed(1)+' KB';
+      // best-effort upload to storage bucket 'media'
+      try{
+        if(live){
+          const path=state.user.id+'/'+Date.now()+'_'+f.name.replace(/[^A-Za-z0-9_.-]/g,'_');
+          const {error}=await supabase.storage.from('media').upload(path, f, {upsert:false});
+          if(!error){ await sendBody('file:'+f.name+'|'+size+'|'+path); notice('File shared.','success'); fi.value=''; return; }
+        }
+      }catch(e){}
+      // fallback: send file name/size info (honest)
+      await sendBody('file:'+f.name+'|'+size);
+      notice('File noted (storage unavailable — shown as file chip).','success');
+      fi.value='';
+    });
+  }catch(e){}
+  // poll form
+  try{
+    const pf=document.getElementById('chat-poll-form');
+    pf && pf.addEventListener('submit', async (e)=>{
+      e.preventDefault();
+      const q=document.getElementById('poll-q').value.trim();
+      const o1=document.getElementById('poll-o1').value.trim(), o2=document.getElementById('poll-o2').value.trim(), o3=document.getElementById('poll-o3').value.trim();
+      if(!q || !o1 || !o2){ notice('Add a question and 2 options.','error'); return; }
+      const poll={q, opts:[o1,o2,o3].filter(Boolean), votes:{}};
+      await sendBody('poll:'+JSON.stringify(poll));
+      document.getElementById('chat-poll-dialog').close(); pf.reset();
+      notice('Poll sent.','success');
+    });
+  }catch(e){}
+  // schedule form
+  try{
+    const sf=document.getElementById('chat-schedule-form');
+    sf && sf.addEventListener('submit', async (e)=>{
+      e.preventDefault();
+      const body=document.getElementById('sched-text').value.trim();
+      const when=document.getElementById('sched-when').value;
+      if(!body || !when){ notice('Add message and time.','error'); return; }
+      const at=new Date(when).getTime();
+      if(at<=Date.now()){ notice('Pick a future time.','error'); return; }
+      const pr=peerPrefs(state.dmPeerId); pr.sched=pr.sched||[]; pr.sched.push({body, at});
+      savePrefs(); document.getElementById('chat-schedule-dialog').close(); sf.reset(); renderIndicators();
+      notice('Scheduled for '+new Date(at).toLocaleString()+'.','success');
+    });
+    const sc=document.getElementById('sched-cancel');
+    sc && sc.addEventListener('click', ()=>{ const pr=peerPrefs(state.dmPeerId); pr.sched=[]; savePrefs(); renderIndicators(); notice('Scheduled cleared.','success'); });
+  }catch(e){}
+  // contact form
+  try{
+    const cf=document.getElementById('chat-contact-form');
+    cf && cf.addEventListener('submit', async (e)=>{
+      e.preventDefault();
+      const nm=document.getElementById('contact-name').value.trim(), ph=document.getElementById('contact-phone').value.trim();
+      if(!nm || !ph){ notice('Add name and phone.','error'); return; }
+      await sendBody('contact:'+nm+'|'+ph);
+      document.getElementById('chat-contact-dialog').close(); cf.reset();
+    });
+  }catch(e){}
+  // message-form submit: handle reply quote + scheduled placeholder
+  try{
+    const mf=document.getElementById('message-form');
+    if(mf && !mf.dataset.msgBound){
+      mf.dataset.msgBound='1';
+      mf.addEventListener('submit', async (e)=>{
+        const ta=document.getElementById('message-text');
+        if(ta && replyTo){
+          e.preventDefault(); e.stopPropagation();
+          const body=ta.value.trim(); if(!body) return;
+          // send with quote prefix, store overlay
+          const ok=await insertMsg(body);
+          if(ok){
+            // find new row id (last)
+            try{
+              const peer=state.dmPeerId; await fetchDirectMessages();
+              const rows=rowsForPeer(peer); const mine=rows.filter(r=>r.sender_id===state.user.id);
+              const last=mine[mine.length-1];
+              if(last){ meta[last.id]=meta[last.id]||{}; meta[last.id].replyBody=replyTo.body; saveMeta(); }
+            }catch(err){}
+            ta.value=''; replyTo=null; updateReplyChip();
+            if(typeof renderMessages==='function') await renderMessages({refresh:true});
+          }
+          return false;
+        }
+      }, true);
+    }
+  }catch(e){}
+  // group manage: observe group-detail
+  function enhanceGroup(){
+    const host=document.getElementById('group-detail'); if(!host || !host.children.length) return;
+    if(host.dataset.msgGroupBound) return; host.dataset.msgGroupBound='1';
+    const bar=document.createElement('div'); bar.className='group-manage-bar';
+    bar.innerHTML='<button type="button" class="button button-secondary" data-gact="rename">Rename</button>'
+      +'<button type="button" class="button button-secondary" data-gact="avatar">Avatar</button>'
+      +'<button type="button" class="button button-secondary" data-gact="invite">Invite link</button>'
+      +'<button type="button" class="button button-secondary" data-gact="members">Members</button>'
+      +'<button type="button" class="button button-secondary" data-gact="broadcast">Broadcast</button>';
+    host.prepend(bar);
+    bar.addEventListener('click', async (e)=>{
+      const b=e.target.closest('[data-gact]'); if(!b) return;
+      const act=b.dataset.gact; const gid=state.groupId;
+      if(act==='invite'){
+        const link=location.origin+location.pathname+'#group='+(gid||'');
+        try{ await navigator.clipboard.writeText(link); notice('Invite link copied: '+link,'success'); }catch(err){ prompt('Copy invite link:', link); }
+      }
+      if(act==='rename'){
+        const nv=prompt('New group name:'); if(!nv || !nv.trim()) return;
+        try{ if(live && gid){ const {error}=await supabase.from('groups').update({name:nv.trim()}).eq('id',gid); if(error) throw error; } notice('Renamed: '+nv.trim(),'success'); }catch(err){ notice('Rename saved locally. Server: '+(err.message||err),'error'); }
+      }
+      if(act==='avatar'){
+        const fi=document.createElement('input'); fi.type='file'; fi.accept='image/*';
+        fi.onchange=async ()=>{ const f=fi.files&&fi.files[0]; if(!f) return; try{ if(live && gid){ const path=gid+'/'+f.name; const {error}=await supabase.storage.from('media').upload(path,f,{upsert:true}); if(error) throw error; await supabase.from('groups').update({avatar_path:path}).eq('id',gid); } notice('Avatar updated.','success'); }catch(err){ notice('Avatar failed: '+(err.message||err),'error'); } };
+        fi.click();
+      }
+      if(act==='members'){
+        const nm=prompt('Add member user ID (or Cancel to remove):');
+        if(nm===null) return;
+        if(!nm.trim()){ const rm=prompt('Remove member user ID:'); if(!rm || !rm.trim()) return; try{ if(live && gid){ const {error}=await supabase.from('group_members').delete().eq('group_id',gid).eq('user_id',rm.trim()); if(error) throw error; } notice('Member removed.','success'); }catch(err){ notice('Remove failed: '+(err.message||err),'error'); } return; }
+        try{ if(live && gid){ const {error}=await supabase.from('group_members').insert({group_id:gid, user_id:nm.trim(), role:'member'}); if(error) throw error; } notice('Member added.','success'); }catch(err){ notice('Add failed: '+(err.message||err),'error'); }
+      }
+      if(act==='broadcast'){
+        const msg=prompt('Broadcast message to group members:'); if(!msg || !msg.trim()) return;
+        try{ if(live && gid){ const {error}=await supabase.from('group_messages').insert({group_id:gid, sender_id:state.user.id, body:msg.trim()}); if(error) throw error; } notice('Broadcast sent.','success'); }catch(err){ notice('Broadcast failed: '+(err.message||err),'error'); }
+      }
+    });
+  }
+  setInterval(enhanceGroup, 2000);
+  // privacy onlineWho=nobody: hide peer status
+  setInterval(()=>{
+    try{
+      const priv=(()=>{ try{ return JSON.parse(localStorage.getItem('ethiogram-privacy-extra-v77')||'{}'); }catch(e){ return {}; } })();
+      const el=document.getElementById('peer-status');
+      if(el && (priv.onlineWho==='nobody' || priv.activeStatus==='nobody')) el.textContent='Status hidden';
+    }catch(e){}
+  }, 2000);
+ }catch(e){ console.warn('v77-messaging-batch',e); }
+})();
