@@ -50,27 +50,39 @@
         <button type="submit" aria-label="Search"><span aria-hidden="true">↵</span></button>
       </form>
       <span id="connection-pill" class="pill">Checking connection…</span>
-      <button id="menu-button" class="icon-button mobile-menu" aria-label="Open more navigation" aria-expanded="false">☰</button>
+      <button id="menu-button" class="icon-button mobile-menu" aria-label="Open menu" aria-expanded="false"><svg aria-hidden="true" viewBox="0 0 24 24" focusable="false"><path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
     </header>
     <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
     <div id="voice-call-panel" class="voice-call-panel" role="dialog" aria-modal="true" aria-live="polite" aria-atomic="true" hidden><video id="voice-call-remote-video" class="voice-call-video voice-call-video-remote" autoplay playsinline hidden></video><video id="voice-call-local-video" class="voice-call-video voice-call-video-local" autoplay playsinline muted hidden data-action="swap-call-view" role="button" tabindex="0" title="Tap to swap views" aria-label="Swap video view"></video><div class="voice-call-avatar" aria-hidden="true"><span id="voice-call-initials">☎</span><img id="voice-call-avatar-img" alt="" hidden></div><div class="voice-call-copy"><strong id="voice-call-person">Private audio call</strong><span id="voice-call-state">Call status</span><span id="voice-call-detail"></span><span id="voice-call-diag" class="voice-call-diag" hidden></span><span id="voice-call-timer" class="voice-call-timer" hidden></span><span id="voice-call-quality" class="voice-call-quality" hidden></span></div><div class="voice-call-zoom" id="voice-call-zoom" hidden><span id="voice-call-zoom-val" class="voice-call-zoom-val" role="status" aria-label="Zoom level">1.0×</span></div><div class="voice-call-actions"><button type="button" class="call-control call-control-accept call-icon" data-action="accept-call" hidden aria-label="Accept call"><span class="call-ic" aria-hidden="true"></span><span class="call-lbl">Accept</span></button><button type="button" class="call-control call-control-decline call-icon" data-action="decline-call" hidden aria-label="Decline call"><span class="call-ic" aria-hidden="true"></span><span class="call-lbl">Decline</span></button><button type="button" class="call-control call-icon" data-action="toggle-call-mute" hidden aria-pressed="false" aria-label="Mute microphone"><span class="call-ic" aria-hidden="true"></span><span class="call-lbl">Mute</span></button><button type="button" class="call-control call-icon" data-action="toggle-call-speaker" hidden aria-pressed="false" aria-label="Toggle speaker"><span class="call-ic" aria-hidden="true"></span><span class="call-lbl">Speaker</span></button><button type="button" class="call-control call-icon" data-action="toggle-call-video" hidden aria-pressed="false" aria-label="Toggle video"><span class="call-ic" aria-hidden="true"></span><span class="call-lbl">Video</span></button><button type="button" class="call-control call-icon" data-action="switch-call-camera" hidden aria-pressed="false" aria-label="Switch camera"><span class="call-ic" aria-hidden="true"></span><span class="call-lbl">Switch</span></button><button type="button" class="call-control call-icon" data-action="swap-call-view" hidden aria-pressed="false" aria-label="Swap video view"><span class="call-ic" aria-hidden="true"></span><span class="call-lbl">Swap</span></button><button type="button" class="call-control call-control-end call-icon" data-action="end-call" hidden aria-label="End call"><span class="call-ic" aria-hidden="true"></span><span class="call-lbl">End call</span></button></div><button type="button" class="call-control call-icon voice-call-retry" id="voice-call-retry" data-action="retry-call-connecting" hidden aria-label="Retry connection"><span class="call-ic" aria-hidden="true"></span><span class="call-lbl">Retry</span></button><span id="voice-call-prox" class="voice-call-prox" hidden>Screen will turn off at your ear</span><audio id="voice-call-remote" autoplay playsinline></audio></div>
+    <div id="menu-backdrop" class="menu-backdrop" hidden></div>
     <div class="layout">
-      <aside id="sidebar" class="sidebar" aria-label="Main navigation">
-        <nav class="nav-list">
-          <button class="nav-item active" data-view="feed"><span>⌂</span> Home feed</button>
-          <button class="nav-item" data-view="discover"><span>◎</span> Discover</button>
-          <button class="nav-item" data-view="profile"><span>◉</span> My profile</button>
-          <button class="nav-item" data-view="notifications" aria-label="Notifications"><svg class="nav-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span>Notifications</span><span class="notification-badge" aria-hidden="true" hidden></span></button>
-          <button class="nav-item" data-view="messages" aria-label="Messages"><svg class="nav-icon message-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M4 4h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-9l-5 3v-3H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm1.2 4 6.8 5 6.8-5H5.2Zm13.8 2-7 5.1L5 10v7h14v-7Z"/></svg><span>Messages</span><span class="message-badge" aria-hidden="true" hidden></span></button>
-          <button class="nav-item" data-view="safety"><span>♧</span> Safety & reports</button>
-          <button id="moderation-nav" class="nav-item" data-view="moderation" hidden><span>⚑</span> Moderation</button>
-          <button id="owner-hub-nav" class="nav-item" data-view="ownerhub" hidden><span>◈</span> Owner Hub</button>
+      <aside id="sidebar" class="sidebar" aria-label="Menu">
+        <div class="menu-header">
+          <div class="menu-profile-row">
+            <span id="menu-avatar" class="menu-avatar" aria-hidden="true"><img src="icon-192.png" alt=""></span>
+            <div class="menu-profile-copy"><strong id="menu-name">Ethiogram</strong><span id="menu-handle">@member</span></div>
+            <button type="button" class="menu-close" data-menu-close aria-label="Close menu">×</button>
+          </div>
+          <button type="button" class="menu-view-profile" data-view="profile" data-menu-close-after>View profile</button>
+        </div>
+        <nav class="nav-list menu-nav">
+          <button class="nav-item active" data-view="feed"><span class="menu-ic"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span><span>Home</span></button>
+          <button class="nav-item" data-view="messages"><span class="menu-ic"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-9l-5 3v-3H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span><span>Messages</span><span class="message-badge menu-badge" aria-hidden="true" hidden></span></button>
+          <button class="nav-item" data-view="calls"><span class="menu-ic"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6.6 3.5 9 3c.6-.1 1.2.2 1.4.8l1.2 3c.2.5 0 1.1-.4 1.5l-1.5 1.2a14.6 14.6 0 0 0 5.8 5.8l1.2-1.5c.4-.4 1-.6 1.5-.4l3 1.2c.6.2.9.8.8 1.4l-.5 2.4c-.1.7-.8 1.2-1.5 1.2C10.6 19.6 4.4 13.4 4.4 5c0-.7.5-1.4 1.2-1.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></span><span>Calls</span><span class="missed-call-badge menu-badge" aria-hidden="true" hidden></span></button>
+          <button class="nav-item" data-view="notifications"><span class="menu-ic"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><span>Notifications</span><span class="notification-badge menu-badge" aria-hidden="true" hidden></span></button>
+          <button class="nav-item" data-view="feed" data-action="menu-stories-shortcut"><span class="menu-ic">◎</span><span>Stories</span></button>
+          <button class="nav-item" data-view="discover"><span class="menu-ic">◎</span><span>Discover</span></button>
+          <button class="nav-item" data-view="profile"><span class="menu-ic"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 21c.8-4.1 3.4-6.2 8-6.2s7.2 2.1 8 6.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><span>My profile</span></button>
+          <button class="nav-item" data-view="safety"><span class="menu-ic"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3.2 8.3-7 10-3.8-1.7-7-5-7-10V6l7-3Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span><span>Safety &amp; reports</span></button>
+          <button class="nav-item menu-settings-link" data-view="settings"><span class="menu-ic">⚙</span><span>Settings &amp; privacy</span></button>
+          <button id="moderation-nav" class="nav-item" data-view="moderation" hidden><span class="menu-ic"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 21V4m0 1h12l-2.5 4L17 13H5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>Moderation</span></button>
+          <button id="owner-hub-nav" class="nav-item" data-view="ownerhub" hidden><span class="menu-ic">◈</span><span>Owner Hub</span></button>
         </nav>
         <div class="account-box">
           <div id="account-label" class="muted small">Not signed in</div>
-          
           <button id="auth-open" class="button button-secondary full">Sign in / Create account</button>
           <button id="signout-button" class="text-button full" hidden>Sign out</button>
+          <p class="menu-version muted small">Ethiogram v77</p>
         </div>
       </aside>
 
@@ -179,6 +191,146 @@
         <section class="view" data-screen="ownerhub" hidden>
           <div class="page-heading"><div><p class="eyebrow">SITE MANAGEMENT</p><h1>Owner Hub</h1><p class="muted">A private overview of Ethiogram and its community-safety queue.</p></div></div>
           <div id="owner-hub-content" class="owner-hub-content"><div class="empty-state">Your site overview will appear here.</div></div>
+        </section>
+
+        <section class="view settings-view" data-screen="settings" hidden>
+          <div class="settings-topbar"><button type="button" class="settings-back" data-action="settings-back" aria-label="Back">‹</button><h1>Settings</h1></div>
+          <div class="settings-profile-card card">
+            <span id="settings-avatar" class="settings-avatar" aria-hidden="true"><img src="icon-192.png" alt=""></span>
+            <div class="settings-profile-copy"><strong id="settings-name">Ethiogram</strong><span id="settings-handle">@member</span></div>
+            <button type="button" class="button button-secondary settings-edit-btn" data-action="settings-edit-profile">Edit profile</button>
+          </div>
+          <div class="settings-group">
+            <h2>Account</h2>
+            <button type="button" class="settings-row" data-action="open-settings" data-id="settings-account"><span class="settings-ic"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 21c.8-4.1 3.4-6.2 8-6.2s7.2 2.1 8 6.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><span class="settings-row-copy"><strong>Email &amp; phone</strong><span>Contact details</span></span><span class="settings-chevron">›</span></button>
+            <button type="button" class="settings-row" data-action="settings-change-password"><span class="settings-ic"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><span class="settings-row-copy"><strong>Change password</strong><span>By email link or phone code</span></span><span class="settings-chevron">›</span></button>
+            <button type="button" class="settings-row" data-action="open-settings" data-id="settings-account"><span class="settings-ic"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 3 3 10.5l7 2.5 2.5 7L21 3Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span><span class="settings-row-copy"><strong>Telegram codes</strong><span id="settings-telegram-summary">Free codes via Telegram</span></span><span class="settings-chevron">›</span></button>
+          </div>
+          <div class="settings-group">
+            <h2>Privacy</h2>
+            <button type="button" class="settings-row" data-action="open-settings" data-id="settings-privacy"><span class="settings-ic"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3.2 8.3-7 10-3.8-1.7-7-5-7-10V6l7-3Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span><span class="settings-row-copy"><strong>Privacy</strong><span>Who sees your posts &amp; stories</span></span><span class="settings-chevron">›</span></button>
+            <button type="button" class="settings-row" data-action="open-settings" data-id="settings-privacy"><span class="settings-ic"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 5.5l13 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><span class="settings-row-copy"><strong>Blocked users</strong><span>Manage blocked accounts</span></span><span class="settings-chevron">›</span></button>
+          </div>
+          <div class="settings-group">
+            <h2>Notifications</h2>
+            <button type="button" class="settings-row" data-action="open-settings" data-id="settings-notifications"><span class="settings-ic"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><span class="settings-row-copy"><strong>Notifications</strong><span>Push, calls, messages</span></span><span class="settings-chevron">›</span></button>
+          </div>
+          <div class="settings-group">
+            <h2>Appearance</h2>
+            <button type="button" class="settings-row" data-action="open-settings" data-id="settings-appearance"><span class="settings-ic"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="8.5" cy="10" r="1.4" fill="currentColor"/><circle cx="12" cy="7.5" r="1.4" fill="currentColor"/><circle cx="15.5" cy="10" r="1.4" fill="currentColor"/><path d="M12 21c-1 0-1.5-.8-1.2-1.7.2-.7.8-1.3 1.7-1.3H15a3 3 0 0 0 3-3" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span><span class="settings-row-copy"><strong>Appearance</strong><span>Light blue, dark mode, text size</span></span><span class="settings-chevron">›</span></button>
+            <button type="button" class="settings-row" data-action="open-settings" data-id="settings-language"><span class="settings-ic"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3Z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span><span class="settings-row-copy"><strong>Language</strong><span id="settings-lang-summary">English</span></span><span class="settings-chevron">›</span></button>
+          </div>
+          <div class="settings-group">
+            <h2>Help</h2>
+            <button type="button" class="settings-row" data-action="open-settings" data-id="settings-help"><span class="settings-ic"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1.8-1.1 1.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="17" r="1.2" fill="currentColor"/></svg></span><span class="settings-row-copy"><strong>Help &amp; support</strong><span>FAQ, report a problem</span></span><span class="settings-chevron">›</span></button>
+            <button type="button" class="settings-row" data-action="settings-report-problem"><span class="settings-ic"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 21V4m0 1h12l-2.5 4L17 13H5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="settings-row-copy"><strong>Report a problem</strong><span>Safety &amp; reports</span></span><span class="settings-chevron">›</span></button>
+          </div>
+          <div class="settings-group">
+            <h2>Legal</h2>
+            <button type="button" class="settings-row" data-action="open-settings" data-id="settings-legal"><span class="settings-ic"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6V3Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 12h6M9 16h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><span class="settings-row-copy"><strong>About, privacy &amp; terms</strong><span>About Ethiogram</span></span><span class="settings-chevron">›</span></button>
+          </div>
+          <button type="button" class="settings-logout" data-action="settings-logout">Log out</button>
+          <p class="settings-foot muted small">Ethiogram v77 · Light blue theme</p>
+        </section>
+
+        <section class="view settings-view" data-screen="settings-account" hidden>
+          <div class="settings-topbar"><button type="button" class="settings-back" data-action="settings-back" aria-label="Back to Settings">‹</button><h1>Account</h1></div>
+          <div class="settings-group">
+            <button type="button" class="settings-row" data-action="settings-edit-profile"><span class="settings-ic"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 21c.8-4.1 3.4-6.2 8-6.2s7.2 2.1 8 6.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><span class="settings-row-copy"><strong>Edit profile</strong><span>Name, username, bio, photo</span></span><span class="settings-chevron">›</span></button>
+            <div class="settings-field"><span>Email</span><strong id="settings-email">—</strong></div>
+            <div class="settings-field"><span>Phone</span><strong id="settings-phone">—</strong></div>
+            <button type="button" class="settings-row" data-action="settings-change-password"><span class="settings-ic"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><span class="settings-row-copy"><strong>Change password</strong><span>Reset by email link or phone code</span></span><span class="settings-chevron">›</span></button>
+          </div>
+          <div class="settings-group"><h2>Telegram codes</h2>
+            <div class="settings-field"><span>Status</span><strong id="settings-telegram-status">Not checked yet</strong></div>
+            <p class="muted small settings-note">Get free sign-in codes in Telegram instead of SMS. Tap below, press Start with @ethiogram_verification_bot, then tap Send code via Telegram again on the sign-in panel.</p>
+            <button type="button" class="button button-secondary full" data-action="settings-telegram-reconnect">Connect Telegram</button>
+          </div>
+        </section>
+
+        <section class="view settings-view" data-screen="settings-privacy" hidden>
+          <div class="settings-topbar"><button type="button" class="settings-back" data-action="settings-back" aria-label="Back to Settings">‹</button><h1>Privacy</h1></div>
+          <div class="settings-group"><h2>Posts</h2>
+            <label class="settings-select-row"><span>Who can see my posts</span><select id="privacy-post-visibility"><option value="public">Everyone (public)</option><option value="followers">People I follow</option></select></label>
+            <p class="muted small settings-note">Applies to new posts. Ethiogram posts are public by default.</p>
+          </div>
+          <div class="settings-group"><h2>Stories</h2>
+            <label class="settings-select-row"><span>Who can see my stories</span><select id="privacy-story-viewers"><option value="everyone">Everyone</option><option value="followers">People I follow</option></select></label>
+          </div>
+          <div class="settings-group"><h2>Messages</h2>
+            <label class="settings-select-row"><span>Who can message me</span><select id="privacy-message-who"><option value="everyone">Everyone</option><option value="followers">People I follow</option></select></label>
+          </div>
+          <div class="settings-group"><h2>Blocked users</h2>
+            <div id="settings-blocked-list" class="stack-list"></div>
+            <button type="button" class="button button-secondary full" data-action="settings-open-safety">Open Safety &amp; reports</button>
+          </div>
+          <div class="settings-group"><h2>Your data</h2>
+            <button type="button" class="button button-secondary full" data-action="settings-download-data">Download my data</button>
+            <p class="muted small settings-note">Downloads a JSON file with your profile, your posts, follows and blocks.</p>
+          </div>
+        </section>
+
+        <section class="view settings-view" data-screen="settings-notifications" hidden>
+          <div class="settings-topbar"><button type="button" class="settings-back" data-action="settings-back" aria-label="Back to Settings">‹</button><h1>Notifications</h1></div>
+          <div class="settings-group"><h2>Push on this device</h2>
+            <div class="push-row"><button id="settings-push-toggle" type="button" class="button button-secondary">Enable push</button><button id="settings-push-test" type="button" class="button button-secondary" hidden>Send test</button><span id="settings-push-status" class="muted small" role="status" aria-live="polite"></span></div>
+          </div>
+          <div class="settings-group"><h2>What I get notified about</h2>
+            <label class="settings-switch-row"><span>Calls</span><input id="notify-calls" type="checkbox" checked></label>
+            <label class="settings-switch-row"><span>Messages</span><input id="notify-messages" type="checkbox" checked></label>
+            <label class="settings-switch-row"><span>Stories</span><input id="notify-stories" type="checkbox" checked></label>
+            <label class="settings-switch-row"><span>Likes &amp; comments</span><input id="notify-social" type="checkbox" checked></label>
+            <p class="muted small settings-note">Saved on this device. Push must be enabled above to receive them.</p>
+          </div>
+        </section>
+
+        <section class="view settings-view" data-screen="settings-appearance" hidden>
+          <div class="settings-topbar"><button type="button" class="settings-back" data-action="settings-back" aria-label="Back to Settings">‹</button><h1>Appearance</h1></div>
+          <div class="settings-group"><h2>Theme</h2>
+            <div class="settings-field"><span>Current theme</span><strong>Light blue</strong></div>
+            <label class="settings-switch-row"><span>Dark mode</span><input id="appearance-dark" type="checkbox"></label>
+            <p class="muted small settings-note">Dark mode is saved on this device.</p>
+          </div>
+          <div class="settings-group"><h2>Text size</h2>
+            <div class="settings-segmented" role="group" aria-label="Text size">
+              <button type="button" id="font-small" class="settings-seg" aria-pressed="false">Small</button>
+              <button type="button" id="font-normal" class="settings-seg active" aria-pressed="true">Normal</button>
+              <button type="button" id="font-large" class="settings-seg" aria-pressed="false">Large</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="view settings-view" data-screen="settings-language" hidden>
+          <div class="settings-topbar"><button type="button" class="settings-back" data-action="settings-back" aria-label="Back to Settings">‹</button><h1>Language</h1></div>
+          <div class="settings-group"><h2>App language</h2>
+            <div class="settings-segmented" role="group" aria-label="Language">
+              <button type="button" id="settings-lang-en" class="settings-seg active" aria-pressed="true">English</button>
+              <button type="button" id="settings-lang-am" class="settings-seg" aria-pressed="false">አማርኛ</button>
+            </div>
+            <p class="muted small settings-note">Saved on this device: <span id="settings-lang-status">English</span></p>
+          </div>
+        </section>
+
+        <section class="view settings-view" data-screen="settings-help" hidden>
+          <div class="settings-topbar"><button type="button" class="settings-back" data-action="settings-back" aria-label="Back to Settings">‹</button><h1>Help &amp; support</h1></div>
+          <div class="settings-group"><h2>FAQ</h2>
+            <details class="settings-faq"><summary>Why did my call stay on Connecting?</summary><p class="muted">Both phones need the latest Ethiogram installed, Notifications allowed, and the app open. If it stays past 15 seconds it shows the exact reason and Retry.</p></details>
+            <details class="settings-faq"><summary>How do I get a free sign-in code?</summary><p class="muted">On the sign-in panel choose Phone, tap Send code via Telegram (free), press Start with the bot, then tap Send again and enter the 6 digits quickly — codes expire in 5 minutes.</p></details>
+            <details class="settings-faq"><summary>Why is there no push?</summary><p class="muted">Open Settings &gt; Notifications, tap Enable push, allow Notifications in Android Settings, wait 10 seconds, then tap Send test.</p></details>
+            <details class="settings-faq"><summary>How do stories work?</summary><p class="muted">Tap + on your circle to add a photo or video. It stays in your circle for 24 hours. Tap the circle to view it; friends with active stories appear in the row.</p></details>
+          </div>
+          <div class="settings-group"><h2>Support</h2>
+            <button type="button" class="button button-secondary full" data-action="settings-report-problem">Report a problem</button>
+            <button type="button" class="button button-secondary full" data-action="settings-contact-support">Contact support</button>
+          </div>
+        </section>
+
+        <section class="view settings-view" data-screen="settings-legal" hidden>
+          <div class="settings-topbar"><button type="button" class="settings-back" data-action="settings-back" aria-label="Back to Settings">‹</button><h1>About &amp; legal</h1></div>
+          <div class="settings-group"><h2>About Ethiogram</h2><p class="settings-note">Ethiogram is a community social app for sharing ideas, photos, stories, messages and calls. Version v77, light-blue theme.</p></div>
+          <div class="settings-group"><h2>Privacy</h2><p class="settings-note">Posts and uploaded media are public. Messages are only accessible to participants and are not end-to-end encrypted — do not send passwords or sensitive information. Blocking stops messaging. Your settings on this page are saved on this device unless they change server data (profile, blocks, reports).</p></div>
+          <div class="settings-group"><h2>Terms</h2><p class="settings-note">Use Ethiogram respectfully. Do not harass, spam or post harmful content. Reports are reviewed by moderators; reporting does not guarantee removal. Accounts may be restricted for abusive behaviour.</p></div>
+          <p class="settings-foot muted small">Ethiogram v77</p>
         </section>
       </main>
     </div>

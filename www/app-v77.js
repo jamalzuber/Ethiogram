@@ -404,7 +404,7 @@ const VOICE_MAX=10*1024*1024, VOICE_MAX_SECONDS=180;
 const VOICE_MIME_EXT={'audio/webm':'webm','audio/ogg':'ogg','audio/mp4':'m4a'};
 const IMAGE_MAX=20*1024*1024, VIDEO_MAX=50*1024*1024;
 const MEDIA_EXT={ 'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif','video/mp4':'mp4','video/webm':'webm' };
-const state = { user:null, profile:null, feedMode:'public', screen:'feed', profiles:new Map(), following:new Set(), blocked:new Set(), posts:[], demo:loadDemo(), reportPost:null, reportType:'post', authMode:'signin', authMethod:'email', authStep:'form', phoneResetArmed:false, phoneBusy:false, avatarPreviewUrl:null, postPreviewUrl:null, dmPeerId:null, dmQuery:'', dmRows:[], blockedBy:new Set(), recoverySessionReady:false, phoneOtp:{phone:null,purpose:null,expiresAt:0,resendAt:0,attempts:0,resendCount:0,codeSentAt:0}, otpTimer:null, photoZoom:1, photoPanX:0, photoPanY:0, photoReturnFocus:null, profileTargetId:null, profileReturnScreen:'discover', voiceRecorder:null, voiceStream:null, voiceChunks:[], voiceBlob:null, voicePreviewUrl:null, voiceTimer:null, voicePeerId:null, voiceUserId:null, voiceDiscarding:false, voiceObjectUrls:new Map(), notifications:[], notificationCount:null, unreadDmCount:null, missedCallCount:null, missedCallSeenAt:null, missedCallSeenLoaded:false, dmReadAt:new Map(), badgeTimer:null, badgeRefreshBusy:false, observedMediaViews:new Set(), viewObserver:null, dmChannel:null, dmChannelKey:null, dmStatusTimer:null, dmRefreshTimer:null, dmInboxRefreshTimer:null, dmPresenceOnline:false, dmTyping:false, peerReadAt:null, peerLastSeen:null, dmScrollByPeer:new Map(), dmRenderBusy:false, dmRenderQueued:false, dmRenderToken:0, dmLastTypingSent:0, dmTypingTimer:null, callState:"idle", callId:null, callPeerId:null, callRole:null, callPc:null, callLocalStream:null, callRemoteStream:null, callMuted:false, callCandidates:[], callChannels:new Map(), callChannelReady:new Set(), callRows:[], callInviteTimer:null, callDurationTimer:null, callDisconnectTimer:null, callRingTimer:null, callRingCtx:null, callRingMode:null, callRingOsc:null, callRingMaster:null, callWakeLock:null, callProxNative:false, callVideoTrack:null, callVideoOn:false, callVideoSender:null, callCamFacing:"user", callVideoSwapped:false,callZoomUser:1,callZoomEnv:1,callZoomCur:1,callZoomMin:1,callZoomMax:4,callZoomStep:0.5,callZoomCaps:null,__zoomBusy:false,pinchDist:0,callVideoRawTrack:null,callZoomCanvas:null,callZoomCanvasTrack:null,callZoomVidEl:null,callZoomRAF:0,callZoomEffective:1,callQualityAuto:true,callQualityTier:"720p",callQualityTimerAuto:null,callAudioEnhancer:null,callAudioCtx:null,callAudioEnhancedTrack:null,callAudioEnhanced:false, callRemoteVideoOn:false, callQualityTimer:null, callRenegBusy:false, callRenegTimer:null, __callSignalsPollTimer:null, __callResendTimer:null, __callSignalsSeen:null, __callSignalsSince:0, __callSignalsTableMissing:false, __callSignalProcessed:null, messagesReturnScreen:'feed' };
+const state = { user:null, profile:null, feedMode:'public', screen:'feed', profiles:new Map(), following:new Set(), blocked:new Set(), posts:[], demo:loadDemo(), reportPost:null, reportType:'post', authMode:'signin', authMethod:'email', authStep:'form', phoneResetArmed:false, phoneBusy:false, avatarPreviewUrl:null, postPreviewUrl:null, dmPeerId:null, dmQuery:'', dmRows:[], blockedBy:new Set(), recoverySessionReady:false, phoneOtp:{phone:null,purpose:null,expiresAt:0,resendAt:0,attempts:0,resendCount:0,codeSentAt:0}, otpTimer:null, photoZoom:1, photoPanX:0, photoPanY:0, photoReturnFocus:null, profileTargetId:null, profileReturnScreen:'discover', voiceRecorder:null, voiceStream:null, voiceChunks:[], voiceBlob:null, voicePreviewUrl:null, voiceTimer:null, voicePeerId:null, voiceUserId:null, voiceDiscarding:false, voiceObjectUrls:new Map(), notifications:[], notificationCount:null, unreadDmCount:null, missedCallCount:null, missedCallSeenAt:null, missedCallSeenLoaded:false, dmReadAt:new Map(), badgeTimer:null, badgeRefreshBusy:false, observedMediaViews:new Set(), viewObserver:null, dmChannel:null, dmChannelKey:null, dmStatusTimer:null, dmRefreshTimer:null, dmInboxRefreshTimer:null, dmPresenceOnline:false, dmTyping:false, peerReadAt:null, peerLastSeen:null, dmScrollByPeer:new Map(), dmRenderBusy:false, dmRenderQueued:false, dmRenderToken:0, dmLastTypingSent:0, dmTypingTimer:null, callState:"idle", callId:null, callPeerId:null, callRole:null, callPc:null, callLocalStream:null, callRemoteStream:null, callMuted:false, callCandidates:[], callChannels:new Map(), callChannelReady:new Set(), callRows:[], callInviteTimer:null, callDurationTimer:null, callDisconnectTimer:null, callRingTimer:null, callRingCtx:null, callRingMode:null, callRingOsc:null, callRingMaster:null, callWakeLock:null, callProxNative:false, callVideoTrack:null, callVideoOn:false, callVideoSender:null, callCamFacing:"user", callVideoSwapped:false,callZoomUser:1,callZoomEnv:1,callZoomCur:1,callZoomMin:1,callZoomMax:4,callZoomStep:0.5,callZoomCaps:null,__zoomBusy:false,pinchDist:0,callVideoRawTrack:null,callZoomCanvas:null,callZoomCanvasTrack:null,callZoomVidEl:null,callZoomRAF:0,callZoomEffective:1,callQualityAuto:true,callQualityTier:"720p",callQualityTimerAuto:null,callAudioEnhancer:null,callAudioCtx:null,callAudioEnhancedTrack:null,callAudioEnhanced:false, callRemoteVideoOn:false, callQualityTimer:null, callRenegBusy:false, callRenegTimer:null, __callSignalsPollTimer:null, __callResendTimer:null, __callSignalsSeen:null, __callSignalsSince:0, __callSignalsTableMissing:false, __callSignalProcessed:null, messagesReturnScreen:'feed', settingsReturnScreen:'feed' };
 let adminView='overview', adminDrawerOpen=false, adminSearch='', adminUserFilter='all', adminRange=7, adminProfiles=[], adminPosts=[], adminReports=[], adminCounts={members:null,posts:null,reports:null,newToday:null}, adminLoading=false, adminBound=false;
 let adminSnap=null, adminAudit=[], adminBroadcasts=[], adminApiKeys=[], adminLegal=[], adminHashtags=[], adminFlags=[], adminAlerts=[];
 let smsUsageRows=null, smsUsageError=null, adminGlobalQuery='', adminSheetContext=null, publicFlags={pause_signups:false,maintenance_mode:false}, activityTimer=null;
@@ -423,10 +423,11 @@ function mediaMarkup(post){ if(!post?.media_path||!live)return ''; const url=pub
 function clampPhotoPan(){const stage=$('#photo-stage'),img=$('#photo-viewer-image');if(!stage||!img)return;const maxX=Math.max(0,(img.offsetWidth*state.photoZoom-stage.clientWidth)/2),maxY=Math.max(0,(img.offsetHeight*state.photoZoom-stage.clientHeight)/2);state.photoPanX=Math.max(-maxX,Math.min(maxX,state.photoPanX));state.photoPanY=Math.max(-maxY,Math.min(maxY,state.photoPanY));if(state.photoZoom<=1){state.photoPanX=0;state.photoPanY=0;}}
 function applyPhotoTransform(){const img=$('#photo-viewer-image');if(!img)return;clampPhotoPan();img.style.transform=`translate3d(${state.photoPanX}px,${state.photoPanY}px,0) scale(${state.photoZoom})`;}
 function setPhotoZoom(value){state.photoZoom=Math.max(1,Math.min(4,Math.round(value*100)/100));applyPhotoTransform();}
-function routeSnapshot(extra={}){return {ethiogramAppRoute:true,screen:state.screen,profileTargetId:state.profileTargetId,profileReturnScreen:state.profileReturnScreen,dmPeerId:state.screen==='messages'?state.dmPeerId:null,messagesReturnScreen:state.messagesReturnScreen||'feed',...extra};}
+function routeSnapshot(extra={}){return {ethiogramAppRoute:true,screen:state.screen,profileTargetId:state.profileTargetId,profileReturnScreen:state.profileReturnScreen,dmPeerId:state.screen==='messages'?state.dmPeerId:null,messagesReturnScreen:state.messagesReturnScreen||'feed',settingsReturnScreen:state.settingsReturnScreen||'feed',...extra};}
 function pushRouteSnapshot(extra={}){try{history.pushState(routeSnapshot(extra),'',location.href);}catch(error){console.warn('Could not save in-app navigation state:',error);}}
 function closePhotoViewer(){const dialog=$('#photo-viewer');if(!dialog?.open)return;if(history.state?.ethiogramPhotoViewer){history.back();return;}dialog.close();}
 function syncRouteFromHistory(event){
+  try{ if(document.body.classList.contains('menu-open')){ closeMenu(); return; } }catch(e){}
   const route = event.state;
   if(route?.ethiogramAppRoute){
     const nextPeer = route.dmPeerId||null;
@@ -435,6 +436,7 @@ function syncRouteFromHistory(event){
     state.profileTargetId = route.profileTargetId||null;
     state.profileReturnScreen = route.profileReturnScreen||'discover';
     state.messagesReturnScreen = route.messagesReturnScreen||state.messagesReturnScreen||'feed';
+    state.settingsReturnScreen = route.settingsReturnScreen||state.settingsReturnScreen||'feed';
     state.dmPeerId = nextPeer;
     nav(state.screen,{fromHistory:true});
     const dialog = $('#photo-viewer');
@@ -470,7 +472,7 @@ async function init(){
   // v53 STUCK FIX: paint the shell and the sign-in panel FIRST so a slow/hung
   // Supabase restore can never leave the app on a blank loader. Session restore
   // below runs in the background with hard timeouts.
-  try{ bind(); renderAuth(); renderAll(); startBadgeRefresh(); hideAppLoader(); }catch(e){ console.error('Ethiogram early paint failed:',e); }
+  try{ bind(); applyAppearance(); renderAuth(); renderAll(); startBadgeRefresh(); hideAppLoader(); }catch(e){ console.error('Ethiogram early paint failed:',e); }
   if(!recoveryRoute){ try{ const d=$('#auth-dialog'); if(d&&!state.user&&!d.open) d.showModal(); }catch(e){} }
   if(live){
     // Subscribe before awaiting getSession(): Supabase can emit PASSWORD_RECOVERY while it
@@ -557,10 +559,10 @@ function renderAuth(){
   $('#auth-open').hidden=signed();$('#signout-button').hidden=!signed();try{syncComposeAvatar();}catch(e){}
   const moderationNav=$('#moderation-nav');if(moderationNav)moderationNav.hidden=!currentModerator();
   const ownerNav=$('#owner-hub-nav');if(ownerNav)ownerNav.hidden=!currentOwner();
-  if(state.profile){$('#profile-name').value=state.profile.display_name||'';$('#profile-handle').value=state.profile.username||'';$('#profile-bio').value=state.profile.bio||'';$('#profile-avatar-preview').outerHTML=avatarMarkup(state.profile,true);}
+  if(state.profile){$('#profile-name').value=state.profile.display_name||'';$('#profile-handle').value=state.profile.username||'';$('#profile-bio').value=state.profile.bio||'';$('#profile-avatar-preview').outerHTML=avatarMarkup(state.profile,true);} try{renderSettingsHeader();}catch(e){}
 }
-function nav(screen,{fromHistory=false}={}){showAppLoader();const fromScreen=state.screen;if(screen==='messages'&&fromScreen!=='messages'&&!fromHistory)state.messagesReturnScreen=fromScreen;if(screen!=='messages')document.body.classList.remove('chat-thread-open');if(screen!=='messages'&&screen!=='calls'&&callIsActive())endVoiceCall('ended','Call ended because you left the chat.',true);if(screen!=='messages'&&(state.voiceRecorder||state.voiceBlob))discardVoiceRecording();if(screen!=='messages'&&state.dmPeerId)stopConversationLive(true);if(screen==='ownerhub'&&!currentOwner()){notice('Owner access is restricted.','error');return;}if(screen==='moderation'&&!currentModerator()){notice('Moderator access is restricted.','error');return;}const previous=history.state;const activeScreen=screen==='member-profile'?(state.profileReturnScreen||'discover'):screen==='edit-profile'?'profile':screen;state.screen=screen;if(!fromHistory&&(!previous?.ethiogramAppRoute||previous.screen!==screen||previous.profileTargetId!==state.profileTargetId||previous.dmPeerId!==state.dmPeerId))pushRouteSnapshot();$$('.view').forEach(v=>v.hidden=v.dataset.screen!==screen);if(screen==='messages')requestAnimationFrame(syncMessageLayoutHeight);else state.dmRenderToken++;$$('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.view===activeScreen));$('#sidebar').classList.remove('open');$('#menu-button').setAttribute('aria-expanded','false');if(screen==='safety')renderSafety();if(screen==='messages')renderMessages();if(screen==='calls'){renderCalls();if(state.user)clearMissedCallCount();}if(screen==='notifications')renderNotifications();if(screen==='moderation')renderModeration();refreshBadgeCounts();if(screen==='ownerhub')renderOwnerHub();if(screen==='profile')renderProfilePosts();if(screen==='edit-profile'&&state.profile)renderAuth();if(screen==='member-profile')renderMemberProfile();$('#main-content').focus({preventScroll:true});hideAppLoader();}
-async function renderAll(){ renderAuth(); renderStories(); await renderFeed(); renderPeople();renderSafety(); if(state.screen==='messages')renderMessages(); if(state.screen==='calls')renderCalls(); if(state.screen==='notifications')renderNotifications(); if(state.screen==='profile')renderProfilePosts(); if(state.screen==='member-profile')renderMemberProfile(); if(currentModerator()&&state.screen==='moderation')renderModeration(); if(currentOwner()&&state.screen==='ownerhub')renderOwnerHub(); }
+function nav(screen,{fromHistory=false}={}){showAppLoader();const fromScreen=state.screen;const isSettingsScreen=(typeof screen==='string'&&screen.indexOf('settings')===0);if(screen==='messages'&&fromScreen!=='messages'&&!fromHistory)state.messagesReturnScreen=fromScreen;if(isSettingsScreen&&fromScreen.indexOf('settings')!==0&&!fromHistory)state.settingsReturnScreen=fromScreen;if(screen!=='messages')document.body.classList.remove('chat-thread-open');if(screen!=='messages'&&screen!=='calls'&&callIsActive())endVoiceCall('ended','Call ended because you left the chat.',true);if(screen!=='messages'&&(state.voiceRecorder||state.voiceBlob))discardVoiceRecording();if(screen!=='messages'&&state.dmPeerId)stopConversationLive(true);if(screen==='ownerhub'&&!currentOwner()){notice('Owner access is restricted.','error');return;}if(screen==='moderation'&&!currentModerator()){notice('Moderator access is restricted.','error');return;}const previous=history.state;const activeScreen=screen==='member-profile'?(state.profileReturnScreen||'discover'):screen==='edit-profile'?'profile':screen;state.screen=screen;if(!fromHistory&&(!previous?.ethiogramAppRoute||previous.screen!==screen||previous.profileTargetId!==state.profileTargetId||previous.dmPeerId!==state.dmPeerId))pushRouteSnapshot();$$('.view').forEach(v=>v.hidden=v.dataset.screen!==screen);if(screen==='messages')requestAnimationFrame(syncMessageLayoutHeight);else state.dmRenderToken++;$$('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.view===activeScreen));try{closeMenu();}catch(e){$('#sidebar').classList.remove('open');$('#menu-button').setAttribute('aria-expanded','false');}if(screen==='safety')renderSafety();if(screen==='messages')renderMessages();if(screen==='calls'){renderCalls();if(state.user)clearMissedCallCount();}if(screen==='notifications')renderNotifications();if(screen==='moderation')renderModeration();refreshBadgeCounts();if(screen==='ownerhub')renderOwnerHub();if(screen==='profile')renderProfilePosts();if(screen==='edit-profile'&&state.profile)renderAuth();if(screen==='member-profile')renderMemberProfile();if(isSettingsScreen)try{renderSettings();}catch(e){}$('#main-content').focus({preventScroll:true});hideAppLoader();}
+async function renderAll(){ renderAuth(); renderStories(); await renderFeed(); renderPeople();renderSafety(); if(state.screen==='messages')renderMessages(); if(state.screen==='calls')renderCalls(); if(state.screen==='notifications')renderNotifications(); if(state.screen==='profile')renderProfilePosts(); if(state.screen==='member-profile')renderMemberProfile(); if(currentModerator()&&state.screen==='moderation')renderModeration(); if(currentOwner()&&state.screen==='ownerhub')renderOwnerHub(); if((state.screen||'').indexOf('settings')===0)try{renderSettings();}catch(e){} }
 function commentReactionControls(comment){
  const summary=comment._reactions||{};
  const labels={like:'👍',love:'❤️',laugh:'😂',wow:'😮',sad:'😢',angry:'😡',care:'🤗'};
@@ -1062,9 +1064,139 @@ function ensureComposerVisible(field){
   if(delta)window.scrollBy({top:delta,behavior:'instant'});
  }));
 }
+
+/* v77: FB-standard menu + Settings engine (owner 18:18) — all functional, localStorage/Supabase effective */
+function isMenuOpen(){ try{ return document.body.classList.contains('menu-open'); }catch(e){ return false; } }
+function openMenu(){ const s=$('#sidebar'), b=$('#menu-button'), bd=$('#menu-backdrop'); if(s) s.classList.add('open'); document.body.classList.add('menu-open'); if(b) b.setAttribute('aria-expanded','true'); if(bd) bd.hidden=false; try{renderSettingsHeader();}catch(e){} }
+function closeMenu(){ const s=$('#sidebar'), b=$('#menu-button'), bd=$('#menu-backdrop'); if(s) s.classList.remove('open'); document.body.classList.remove('menu-open'); if(b) b.setAttribute('aria-expanded','false'); if(bd) bd.hidden=true; }
+function toggleMenu(){ if(isMenuOpen()) closeMenu(); else openMenu(); }
+function lsGet(k, d){ try{ const v=localStorage.getItem(k); return v==null?d:v; }catch(e){ return d; } }
+function lsSet(k, v){ try{ localStorage.setItem(k, v); }catch(e){} }
+function applyAppearance(){
+  try{ const dark = lsGet('ethiogram_dark_mode','0')==='1'; document.body.classList.toggle('dark', dark); const t=$('#appearance-dark'); if(t) t.checked=dark; }catch(e){}
+  try{ const fs = lsGet('ethiogram_font_size','normal'); document.body.classList.toggle('font-small', fs==='small'); document.body.classList.toggle('font-large', fs==='large');
+    for(const [id,val] of [['#font-small','small'],['#font-normal','normal'],['#font-large','large']]){ const b=$(id); if(b){ b.classList.toggle('active', fs===val); b.setAttribute('aria-pressed', String(fs===val)); } }
+  }catch(e){}
+}
+function setFontSize(v){ lsSet('ethiogram_font_size', v); applyAppearance(); notice(v==='normal'?'Text size: Normal':'Text size: '+(v==='small'?'Small':'Large')+'.','success'); }
+function renderSettingsHeader(){
+  const name = state.profile?.display_name || (state.user?'Ethiogram member':'Ethiogram');
+  const handle = state.profile?.username ? '@'+state.profile.username : '@member';
+  const setText = (sel, txt)=>{ try{ const el=$(sel); if(el) el.textContent=txt; }catch(e){} };
+  setText('#menu-name', name); setText('#menu-handle', handle);
+  setText('#settings-name', name); setText('#settings-handle', handle);
+  setText('#settings-lang-summary', appLang==='am'?'አማርኛ':'English');
+  setText('#settings-lang-status', appLang==='am'?'አማርኛ':'English');
+  try{
+    const av = state.profile?.avatar_path && live ? publicMediaUrl(state.profile.avatar_path) : 'icon-192.png';
+    for(const sel of ['#menu-avatar','#settings-avatar']){ const el=$(sel); if(el) el.innerHTML='<img src="'+escapeHtml(av)+'" alt="">'; }
+  }catch(e){}
+  try{ const acc=$('#account-label'); if(acc) acc.textContent = state.profile ? ('@'+state.profile.username+' · '+roleLabel(state.profile.role)) : (signed()?'Signed in':'Not signed in'); }catch(e){}
+}
+async function renderSettings(){
+  renderSettingsHeader();
+  try{ const eEl=$('#settings-email'); if(eEl) eEl.textContent = state.user?.email || '—'; }catch(e){}
+  try{ const pEl=$('#settings-phone'); if(pEl) pEl.textContent = state.user?.phone || (state.user?.user_metadata?.phone) || '—'; }catch(e){}
+  try{
+    const pv=$('#privacy-post-visibility'); if(pv) pv.value = lsGet('ethiogram_post_visibility','public');
+    const sv=$('#privacy-story-viewers'); if(sv) sv.value = lsGet('ethiogram_story_viewers','everyone');
+    const mw=$('#privacy-message-who'); if(mw) mw.value = lsGet('ethiogram_message_who','everyone');
+  }catch(e){}
+  try{
+    const map={'#notify-calls':'ethiogram_notify_calls','#notify-messages':'ethiogram_notify_messages','#notify-stories':'ethiogram_notify_stories','#notify-social':'ethiogram_notify_social'};
+    for(const [sel,key] of Object.entries(map)){ const el=$(sel); if(el) el.checked = lsGet(key,'1')==='1'; }
+  }catch(e){}
+  try{
+    const en=$('#settings-lang-en'), am=$('#settings-lang-am');
+    if(en){ en.classList.toggle('active', appLang!=='am'); en.setAttribute('aria-pressed', String(appLang!=='am')); }
+    if(am){ am.classList.toggle('active', appLang==='am'); am.setAttribute('aria-pressed', String(appLang==='am')); }
+  }catch(e){}
+  applyAppearance();
+  try{ renderSettingsBlocked(); }catch(e){}
+  try{ await checkTelegramStatus(); }catch(e){}
+  try{ await pushStatusUpdate(); }catch(e){}
+  try{ const st=$('#settings-push-status'); if(st&&!st.textContent) st.textContent=''; }catch(e){}
+}
+function renderSettingsBlocked(){
+  const el=$('#settings-blocked-list'); if(!el) return;
+  if(!signed()){ el.innerHTML='<div class="empty-state">Sign in to see blocked users.</div>'; return; }
+  if(!state.blocked || state.blocked.size===0){ el.innerHTML='<div class="empty-state"><strong>No blocked users</strong>You have not blocked anyone.</div>'; return; }
+  el.innerHTML=[...state.blocked].map(id=>{ const p=profileOf(id); return '<div class="stack-row"><span class="avatar">'+escapeHtml(initials(p))+'</span><div class="row-main"><strong>'+escapeHtml(p.display_name||p.username||'Member')+'</strong><p>@'+escapeHtml(p.username||'member')+'</p></div><button type="button" class="text-button" data-action="unblock" data-id="'+escapeHtml(id)+'">Unblock</button></div>'; }).join('');
+}
+async function checkTelegramStatus(){
+  const el=$('#settings-telegram-status'); const sum=$('#settings-telegram-summary'); if(!el) return;
+  const flagged = lsGet('ethiogram_telegram_linked','')==='1';
+  let linked = flagged;
+  if(live && state.user){
+    try{
+      const {error} = await supabase.from('telegram_links').select('phone').eq('user_id', state.user.id).limit(1);
+      if(!error) linked = true;
+    }catch(e){}
+    try{
+      const {data} = await supabase.from('profiles').select('phone').eq('id', state.user.id).maybeSingle();
+      if(data && data.phone) linked = linked || flagged;
+    }catch(e){}
+  }
+  el.textContent = linked ? 'Linked — free codes go to Telegram' : 'Not linked yet — tap Connect Telegram';
+  if(sum) sum.textContent = linked ? 'Linked' : 'Free codes via Telegram';
+}
+function downloadMyData(){
+  try{
+    const mine = state.posts ? state.posts.filter(p=>p.author_id===state.user?.id) : [];
+    const payload = { exported_at: new Date().toISOString(), profile: state.profile||null, my_posts: mine, following: [...(state.following||[])], blocked: [...(state.blocked||[])] };
+    const blob = new Blob([JSON.stringify(payload,null,2)], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href=url; a.download='ethiogram-my-data.json'; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url), 1000);
+    notice('Your data download started.','success');
+  }catch(e){ notice('Could not prepare your data download.','error'); }
+}
+async function settingsChangePassword(){
+  if(!signed()){ notice('Sign in first.','error'); try{ $('#auth-dialog')?.showModal(); }catch(e){} return; }
+  notice('Check your email for a password-reset link. If you use phone sign-in, use the phone reset code instead.','success');
+  try{
+    const email = state.user?.email || '';
+    if(live && email){
+      const redirectTo = new URL('/?reset-password=1', location.origin).toString();
+      await supabase.auth.resetPasswordForEmail(email, {redirectTo});
+    }
+  }catch(e){ console.warn('settings reset email', e); }
+}
+async function settingsTelegramReconnect(){
+  closeMenu();
+  try{ const d=$('#auth-dialog'); if(d && !d.open) d.showModal(); }catch(e){}
+  try{ setAuthMethod('phone'); }catch(e){}
+  try{ const ph=$('#auth-phone'); if(ph){ ph.focus({preventScroll:true}); ph.scrollIntoView({block:'nearest'}); } }catch(e){}
+}
+function settingsBack(){
+  if(state.screen!=='settings'){ nav('settings'); return; }
+  try{ if(history.state && history.state.ethiogramAppRoute && history.length>1){ history.back(); return; } }catch(e){}
+  nav(state.settingsReturnScreen||'feed');
+}
+function bindSettings(){
+  const bind = (sel, ev, fn)=>{ try{ const el=$(sel); if(el) el.addEventListener(ev, fn); }catch(e){} };
+  bind('#privacy-post-visibility','change',e=>{ lsSet('ethiogram_post_visibility', e.target.value); notice('Post visibility saved. Applies to new posts.','success'); });
+  bind('#privacy-story-viewers','change',e=>{ lsSet('ethiogram_story_viewers', e.target.value); notice('Story viewers saved.','success'); });
+  bind('#privacy-message-who','change',e=>{ lsSet('ethiogram_message_who', e.target.value); notice('Who can message you saved.','success'); });
+  const notifyMap={'#notify-calls':'ethiogram_notify_calls','#notify-messages':'ethiogram_notify_messages','#notify-stories':'ethiogram_notify_stories','#notify-social':'ethiogram_notify_social'};
+  for(const [sel,key] of Object.entries(notifyMap)){ bind(sel,'change',e=>{ lsSet(key, e.target.checked?'1':'0'); notice('Notification preference saved.','success'); }); }
+  bind('#appearance-dark','change',e=>{ lsSet('ethiogram_dark_mode', e.target.checked?'1':'0'); applyAppearance(); notice(e.target.checked?'Dark mode on.':'Dark mode off.','success'); });
+  bind('#font-small','click',()=>setFontSize('small'));
+  bind('#font-normal','click',()=>setFontSize('normal'));
+  bind('#font-large','click',()=>setFontSize('large'));
+  bind('#settings-lang-en','click',()=>setAppLang('en'));
+  bind('#settings-lang-am','click',()=>setAppLang('am'));
+  bind('#settings-push-toggle','click',async()=>{ const sub=await getPushSubscription().catch(()=>null); if(sub) await disablePush(); else await enablePush(); await pushStatusUpdate(); });
+  bind('#settings-push-test','click',async()=>{ await testPush(); });
+}
+
 function bind(){
  $$('.nav-item').forEach(b=>b.addEventListener('click',()=>{const view=b.dataset.view;if(view==='messages'){if(state.dmPeerId)stopConversationLive(true);state.dmPeerId=null;}nav(view);}));
- on('#menu-button','click',()=>{const open=$('#sidebar').classList.toggle('open');$('#menu-button').setAttribute('aria-expanded',String(open));});
+ on('#menu-button','click',()=>{try{toggleMenu();}catch(e){}});
+ $$('[data-menu-close]').forEach(b=>b.addEventListener('click',()=>{try{closeMenu();}catch(e){}}));
+ try{const bd=$('#menu-backdrop'); if(bd) bd.addEventListener('click',()=>{try{closeMenu();}catch(e){}});}catch(e){}
+ try{document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('menu-open')){try{closeMenu();}catch(err){}}});}catch(e){}
+ bindSettings();
  on('#header-search-form','submit',e=>{e.preventDefault();const q=$('#header-search-input').value.trim();nav('discover');$('#people-search').value=q;renderPeople();$('#people-search').focus({preventScroll:true});});
  on('#auth-open','click',()=>$('#auth-dialog').showModal());
  on('#auth-forgot','click',requestPasswordReset);
@@ -1372,6 +1504,7 @@ async function sendPhoneOtp(purposeOverride, channelOverride){
       if(purpose==='reset') state.phoneResetArmed = true;
       state.authStep = 'otp';
       setAuthMethod('phone');
+      try{ localStorage.setItem('ethiogram_telegram_linked','1'); }catch(e){}
       authFeedback('Code sent to your Telegram — enter 6 digits here.', 'success');
       startOtpTimer();
       state.phoneBusy=false; submit.disabled=false; if(toggle) toggle.disabled=false; form.removeAttribute('aria-busy'); syncPhoneSubmitLabel();
@@ -3512,7 +3645,7 @@ function syncComposeAvatar(){
 document.addEventListener('keydown', (e)=>{ if(e.key!=='Escape')return; if(state.commentsPanelOpen){closeCommentsPanel();return;} if(state.screen==='messages'){goMessagesBack();} });
 function clearPostMedia(){const input=$('#post-media');input.value='';$('#post-media-preview').hidden=true;$('#post-preview-frame').replaceChildren();$('#post-media-label').setAttribute('aria-label','Add photo or video');$('#post-media-label').title='Add photo or video';$('#post-media-name').textContent='';if(state.postPreviewUrl){URL.revokeObjectURL(state.postPreviewUrl);state.postPreviewUrl=null;}}
 function clearAvatarMedia(){const input=$('#profile-avatar-file');input.value='';$('#avatar-file-label').textContent='Choose profile photo';const box=$('#profile-avatar-preview');box.outerHTML=avatarMarkup(state.profile,true);$('#remove-avatar-photo').hidden=true;if(state.avatarPreviewUrl){URL.revokeObjectURL(state.avatarPreviewUrl);state.avatarPreviewUrl=null;}}
-async function handleClick(e){const btn=e.target.closest('[data-action]');if(!btn)return;const {action,id}=btn.dataset;if(action==='admin-post'){openAdminPost(id);return;}if(action==='admin-profile'){openAdminUser(id);return;}if(action==='open-photo'){openPhotoViewer(btn.querySelector('img'),btn);return;}if(action==='open-profile'){if(btn.closest('#likers-dialog'))$('#likers-dialog').close();openPublicProfile(id);return;}if(action==='profile-back'){if(history.state?.ethiogramAppRoute&&history.state.screen==='member-profile')history.back();else nav(state.profileReturnScreen||'discover');return;}if(action==='edit-profile'){nav('edit-profile');return;}if(action==='profile-settings-back'){nav('profile');return;}if(action==='bottom-create'){ nav('feed');$('#post-text').focus();return;}if(action==='close-photo'){closePhotoViewer();return;}if(action==='message'){openDirectMessage(id);return;}if(action==='start-audio-call'){startVoiceCall();return;}if(action==='accept-call'){acceptVoiceCall();return;}if(action==='decline-call'){declineVoiceCall();return;}if(action==='toggle-call-mute'){toggleVoiceCallMute();return;}if(action==='toggle-call-speaker'){toggleVoiceCallSpeaker();return;}if(action==='toggle-call-video'){toggleCallVideo();return;}if(action==='switch-call-camera'){switchCallCamera();return;}if(action==='swap-call-view'){if(e.target&&e.target.tagName==='VIDEO'&&e.target.id==='voice-call-local-video'){swapCallView();return;}swapCallView();return;}if(action==='end-call'){endVoiceCall('ended','Call ended.',true,true);return;}if(action==='retry-call-connecting'){retryCallConnecting();return;}if(action==='open-message'){await openDirectMessage(id);return;}if(action==='call-peer'){if(!id){notice('Could not start the call.','error');return;}if(callIsActive()||state.__callStarting){notice('A call is already in progress.','error');return;}startVoiceCall(id);return;}if(action==='open-notification'){openNotification(id);return;}if(action==='messages-back'){goMessagesBack();return;}if(action==='report-account'){reportPost(id,'profile');return;}if(action==='remove-post-media'){clearPostMedia();return;}if(action==='remove-avatar-photo'){clearAvatarMedia();return;}if(action==='like')return toggleLike(id);if(action==='follow')return toggleFollow(id);if(action==='block')return toggleBlock(id);if(action==='unblock')return toggleBlock(id);if(action==='delete-post')return deletePost(id);if(action==='delete-comment')return deleteComment(id);if(action==='view-likers')return showPostLikers(id);if(action==='comment-react')return toggleCommentReaction(id,btn.dataset.reaction);if(action==='reply-comment'){if(btn.closest('#comments-panel-list')){state.commentsPanelParentId=id||'';state.commentsPanelReplyName=btn.closest('.comment')?.querySelector('.comment-profile-link')?.textContent||'comment';updateCommentsPanelReplyChip();const inp=$('#comments-panel-input');if(inp){inp.focus({preventScroll:true});inp.scrollIntoView({behavior:'smooth',block:'nearest'});}}else{const box=btn.closest('.comment').querySelector('.reply-composer');if(box){box.hidden=false;box.querySelector('input')?.focus();}}return;}if(action==='edit-comment'){const card=btn.closest('.comment'),area=card.querySelector('.comment-edit-area');area.hidden=false;card.querySelector('.comment-body').hidden=true;area.querySelector('textarea')?.focus();return;}if(action==='cancel-edit'){const card=btn.closest('.comment');card.querySelector('.comment-edit-area').hidden=true;card.querySelector('.comment-body').hidden=false;return;}if(action==='report')return reportPost(id);if(action==='comments'){openCommentsPanel(id);return;}if(action==='comments-panel-close'){closeCommentsPanel();return;}if(action==='hide-post'||action==='resolve-report')return moderate(action,id);}
+async function handleClick(e){const btn=e.target.closest('[data-action]');if(!btn)return;const {action,id}=btn.dataset;if(action==='admin-post'){openAdminPost(id);return;}if(action==='admin-profile'){openAdminUser(id);return;}if(action==='open-photo'){openPhotoViewer(btn.querySelector('img'),btn);return;}if(action==='open-profile'){if(btn.closest('#likers-dialog'))$('#likers-dialog').close();openPublicProfile(id);return;}if(action==='profile-back'){if(history.state?.ethiogramAppRoute&&history.state.screen==='member-profile')history.back();else nav(state.profileReturnScreen||'discover');return;}if(action==='edit-profile'){nav('edit-profile');return;}if(action==='profile-settings-back'){nav('profile');return;}if(action==='bottom-create'){ nav('feed');$('#post-text').focus();return;}if(action==='close-photo'){closePhotoViewer();return;}if(action==='message'){openDirectMessage(id);return;}if(action==='start-audio-call'){startVoiceCall();return;}if(action==='accept-call'){acceptVoiceCall();return;}if(action==='decline-call'){declineVoiceCall();return;}if(action==='toggle-call-mute'){toggleVoiceCallMute();return;}if(action==='toggle-call-speaker'){toggleVoiceCallSpeaker();return;}if(action==='toggle-call-video'){toggleCallVideo();return;}if(action==='switch-call-camera'){switchCallCamera();return;}if(action==='swap-call-view'){if(e.target&&e.target.tagName==='VIDEO'&&e.target.id==='voice-call-local-video'){swapCallView();return;}swapCallView();return;}if(action==='end-call'){endVoiceCall('ended','Call ended.',true,true);return;}if(action==='retry-call-connecting'){retryCallConnecting();return;}if(action==='open-message'){await openDirectMessage(id);return;}if(action==='call-peer'){if(!id){notice('Could not start the call.','error');return;}if(callIsActive()||state.__callStarting){notice('A call is already in progress.','error');return;}startVoiceCall(id);return;}if(action==='open-notification'){openNotification(id);return;}if(action==='messages-back'){goMessagesBack();return;}if(action==='open-settings'){closeMenu();nav(id);return;}if(action==='settings-back'){settingsBack();return;}if(action==='settings-edit-profile'){closeMenu();nav('edit-profile');return;}if(action==='settings-change-password'){settingsChangePassword();return;}if(action==='settings-logout'){try{$('#signout-button')?.click();}catch(e){}return;}if(action==='settings-report-problem'){nav('safety');notice('Use Safety & reports to report a post or account.','success');return;}if(action==='settings-contact-support'){nav('safety');notice('Support: use Safety & reports — your report reaches moderators.','success');return;}if(action==='settings-open-safety'){nav('safety');return;}if(action==='settings-download-data'){downloadMyData();return;}if(action==='settings-telegram-reconnect'){settingsTelegramReconnect();return;}if(action==='menu-stories-shortcut'){setTimeout(()=>{try{const r=$('#stories-row'); if(r) r.scrollIntoView({behavior:'smooth',block:'start'});}catch(e){}},120);return;}if(action==='report-account'){reportPost(id,'profile');return;}if(action==='remove-post-media'){clearPostMedia();return;}if(action==='remove-avatar-photo'){clearAvatarMedia();return;}if(action==='like')return toggleLike(id);if(action==='follow')return toggleFollow(id);if(action==='block')return toggleBlock(id);if(action==='unblock')return toggleBlock(id);if(action==='delete-post')return deletePost(id);if(action==='delete-comment')return deleteComment(id);if(action==='view-likers')return showPostLikers(id);if(action==='comment-react')return toggleCommentReaction(id,btn.dataset.reaction);if(action==='reply-comment'){if(btn.closest('#comments-panel-list')){state.commentsPanelParentId=id||'';state.commentsPanelReplyName=btn.closest('.comment')?.querySelector('.comment-profile-link')?.textContent||'comment';updateCommentsPanelReplyChip();const inp=$('#comments-panel-input');if(inp){inp.focus({preventScroll:true});inp.scrollIntoView({behavior:'smooth',block:'nearest'});}}else{const box=btn.closest('.comment').querySelector('.reply-composer');if(box){box.hidden=false;box.querySelector('input')?.focus();}}return;}if(action==='edit-comment'){const card=btn.closest('.comment'),area=card.querySelector('.comment-edit-area');area.hidden=false;card.querySelector('.comment-body').hidden=true;area.querySelector('textarea')?.focus();return;}if(action==='cancel-edit'){const card=btn.closest('.comment');card.querySelector('.comment-edit-area').hidden=true;card.querySelector('.comment-body').hidden=false;return;}if(action==='report')return reportPost(id);if(action==='comments'){openCommentsPanel(id);return;}if(action==='comments-panel-close'){closeCommentsPanel();return;}if(action==='hide-post'||action==='resolve-report')return moderate(action,id);}
 
 /* Stories wiring v61 — tap zones, hold to pause, swipe, mute, reply, viewers */
 let storyPressX = 0, storyPressY = 0, storyPressT = 0, storyPressMoved = false, storySwipeDir = 0;
@@ -3602,7 +3735,7 @@ function urlBase64ToUint8Array(b){
   const s=atob(raw); const out=new Uint8Array(s.length); for(let i=0;i<s.length;i++) out[i]=s.charCodeAt(i); return out;
 }
 function nativePushBridge(){ const b=window.EthiogramPush; return (b&&typeof b.getFcmToken==="function"&&typeof b.isPushEnabled==="function")?b:null; }
-async function pushStatusUpdate(txt){ const el=$("#push-status"); if(el) el.textContent=txt; const tg=$("#push-toggle"); if(tg){ const b=nativePushBridge(); let en; if(b){ en=!!b.isPushEnabled(); } else { const sub=await getPushSubscription().catch(()=>null); en=!!sub; } tg.textContent=en?"Disable push":"Enable push"; const tt=$("#push-test"); if(tt) tt.hidden=!en; } }
+async function pushStatusUpdate(txt){ const el=$("#push-status"); if(el) el.textContent=txt; const tg=$("#push-toggle"); let _en=false; if(tg){ const b=nativePushBridge(); if(b){ _en=!!b.isPushEnabled(); } else { const sub=await getPushSubscription().catch(()=>null); _en=!!sub; } tg.textContent=_en?"Disable push":"Enable push"; const tt=$("#push-test"); if(tt) tt.hidden=!_en; } const st=$("#settings-push-status"); if(st&&txt) st.textContent=txt; const stg=$("#settings-push-toggle"); if(stg){ stg.textContent=_en?"Disable push":"Enable push"; const stt=$("#settings-push-test"); if(stt) stt.hidden=!_en; } }
 async function getPushSubscription(){ const b=nativePushBridge(); if(b){ return b.isPushEnabled() ? {native:true} : null; } if(!("serviceWorker" in navigator)||!("PushManager" in window)) return null; const reg=await navigator.serviceWorker.ready; return reg.pushManager.getSubscription(); }
 function pollNativePermission(b){ return new Promise((resolve,reject)=>{ let tries=0; const iv=setInterval(()=>{ tries++; try{ if(b.isNotificationPermissionGranted()==="granted"){ clearInterval(iv); resolve(); } else if(tries>40){ clearInterval(iv); reject(new Error("Notifications blocked. You can allow them in Android Settings; in-app notifications still work.")); } }catch(e){ clearInterval(iv); reject(e); } },500); }); }
 async function waitNativeToken(b){ try{ if(typeof b.refreshFcmToken==="function") b.refreshFcmToken(); else if(typeof b.setPushEnabled==="function") b.setPushEnabled(true); }catch(e){} for(let i=0;i<40;i++){ const t=b.getFcmToken(); if(t) return t; if(i%4===3){ try{ if(typeof b.refreshFcmToken==="function") b.refreshFcmToken(); }catch(e){} } await new Promise(r=>setTimeout(r,250)); } return b.getFcmToken()||""; }
