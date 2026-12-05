@@ -2889,12 +2889,15 @@ function createHomeShortcut(){
   if(navigator.share){navigator.share({title:'Ethiogram - '+name,url}).then(()=>notice('Home shortcut shared - add to Home screen.','success')).catch(()=>{try{navigator.clipboard.writeText(url);notice('Link copied - long-press Home, add shortcut.','success');}catch(e){notice('Link: '+url,'error');}});}
   else {try{navigator.clipboard.writeText(url);notice('Link copied - add it to Home as a shortcut.','success');}catch(e){notice(url,'error');}}
 }
-function bulkDeleteSelected(){
+async function bulkDeleteSelected(){
   if(!chatSelected.size){notice('Select messages first: tap-select or swipe.','error');return;}
   const peer=state.dmPeerId; if(!peer){notice('Open chat first.','error');return;}
   const rows=[...chatSelected];
   try{ for(const id of rows){ const i=state.dmRows.findIndex(r=>r.id===id); if(i>=0) state.dmRows.splice(i,1);} }catch(e){}
-  chatSelected.clear(); updateSelectionBar(); notice('Deleted '+rows.length+' message(s).','success'); renderMessages();
+  chatSelected.clear(); updateSelectionBar();
+  let serverOk=0;
+  if(live){ try{ const {error}=await supabase.from('direct_messages').delete().in('id',rows); if(error) throw error; serverOk=rows.length; }catch(e){ notice('Deleted on this device only — server delete failed: '+(e.message||'network'),'error'); renderMessages(); return; } }
+  notice('Deleted '+rows.length+' message(s).','success'); renderMessages();
 }
 function clearSelection(){chatSelected.clear();updateSelectionBar();}
 function updateSelectionBar(){const bar=document.getElementById('chat-selection-bar'); const cnt=document.getElementById('chat-selection-count'); if(bar){bar.hidden=chatSelected.size===0;} if(cnt)cnt.textContent=chatSelected.size+' selected';}
