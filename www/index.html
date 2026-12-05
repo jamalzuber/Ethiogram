@@ -17,14 +17,14 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="dns-prefetch" href="https://esm.sh">
   <link rel="dns-prefetch" href="https://fonts.gstatic.com">
-  <link rel="preload" href="styles.css?v=ethiogram-v78" as="style">
+  <link rel="preload" href="styles.css?v=ethiogram-v79" as="style">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
-  <link rel="stylesheet" href="styles.css?v=ethiogram-v78">
+  <link rel="stylesheet" href="styles.css?v=ethiogram-v79">
   <title>Ethiogram — community, in your own words</title>
   <script src="config.js"></script>
-  <script type="module" src="app-v78.js?v=ethiogram-v78"></script>
+  <script type="module" src="app-v79.js?v=ethiogram-v79"></script>
 </head>
 <body>
   <div id="boot-guard-banner" class="boot-banner" hidden><span id="boot-banner-text">Update ready.</span><button id="boot-reload" type="button">Reload</button></div>
@@ -172,7 +172,7 @@
             <div><p class="eyebrow">MESSAGES</p><h1>Messages</h1><details class="message-privacy"><summary>Privacy and safety</summary><p>Only conversation participants have app access. Messages are not end-to-end encrypted, so don’t send passwords or sensitive information. Blocking either way stops messaging.</p></details></div>
             <button id="refresh-messages" class="message-refresh" type="button" aria-label="Refresh conversations" title="Refresh conversations"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.8-3L3 11m0-5v5h5M4 13a8 8 0 0 0 14.8 3L21 13m0 5v-5h-5"/></svg></button>
           </div>
-          <div class="messages-layout card"><div id="chat-lock-bar" class="chat-lock-bar" hidden><span>🔒 Chat locked</span><button type="button" class="button button-secondary" id="chat-unlock">Unlock</button></div><div class="chat-tools-row"><button type="button" class="button button-secondary" data-action="chat-lock">Lock chat</button><button type="button" class="button button-secondary" data-action="chat-export">Export chat</button><button type="button" class="button button-secondary" data-action="chat-wallpaper">Wallpaper</button><button type="button" class="button button-secondary" data-action="chat-font">Font size</button><button type="button" class="button button-secondary" data-action="chat-gif">GIF picker</button><button type="button" class="button button-secondary" data-action="chat-translate">Translate: EN</button><button type="button" class="button button-secondary" data-action="chat-home-shortcut">Home shortcut</button></div><div id="chat-selection-bar" class="chat-selection-bar" hidden><span id="chat-selection-count">0 selected</span><button type="button" class="button button-secondary" data-action="chat-bulk-delete">Delete selected</button><button type="button" class="text-button" data-action="chat-selection-clear">Clear</button></div><div id="chat-translate-bar" class="chat-translate-bar" hidden></div>
+          <div class="messages-layout card"><div id="chat-lock-bar" class="chat-lock-bar" hidden><span>🔒 Chat locked</span><button type="button" class="button button-secondary" id="chat-unlock">Unlock</button></div><div id="chat-selection-bar" class="chat-selection-bar" hidden><span id="chat-selection-count">0 selected</span><button type="button" class="button button-secondary" data-action="chat-bulk-delete">Delete selected</button><button type="button" class="text-button" data-action="chat-selection-clear">Clear</button></div>
             <aside class="message-inbox" aria-label="Your conversations">
               <div class="inbox-heading"><h2>Chats</h2><span class="muted small">Recent</span></div>
               <label class="message-search-box"><span aria-hidden="true">⌕</span><span class="visually-hidden">Search chats</span><input id="message-search" type="search" autocomplete="off" placeholder="Search chats"></label>
@@ -187,20 +187,9 @@
             </aside>
             <section class="message-thread" aria-label="Conversation">
               <div id="message-thread-heading" class="thread-heading" aria-live="polite"><div class="thread-empty"><strong>Your messages</strong></div></div>
-              <p class="voice-call-disclosure">Audio isn’t recorded. Direct calls may reveal your network address to the other person.</p>
+              
               <div id="message-list" class="message-list" role="log" aria-live="polite" aria-relevant="additions text"><div class="empty-state"><strong>Your chats, all in one place</strong>Select a conversation or message someone from Discover.</div></div>
-              <div class="chat-tools-row" id="chat-tools-row" hidden>
-                <button type="button" class="chat-tool" data-mact="gallery" title="Media in this chat">Gallery</button>
-                <button type="button" class="chat-tool" data-mact="search" title="Search in this chat">Search</button>
-                <button type="button" class="chat-tool" data-mact="poll" title="Send a poll">Poll</button>
-                <button type="button" class="chat-tool" data-mact="location" title="Share location">Location</button>
-                <button type="button" class="chat-tool" data-mact="file" title="Share file">File</button>
-                <button type="button" class="chat-tool" data-mact="contact" title="Share contact">Contact</button>
-                <button type="button" class="chat-tool" data-mact="schedule" title="Schedule send">Schedule</button>
-                <button type="button" class="chat-tool" data-mact="disappear" title="Disappearing messages">Disappear</button>
-                <button type="button" class="chat-tool" data-mact="theme" title="Chat theme">Theme</button>
-                <button type="button" class="chat-tool" data-mact="encrypt" title="Encryption status">Encryption</button>
-              </div>
+              
               <div class="chat-search-row" id="chat-search-row" hidden>
                 <input id="chat-search-input" type="search" placeholder="Search in this chat" autocomplete="off">
                 <button type="button" class="text-button" data-mact="search-close">Close</button>
@@ -217,11 +206,11 @@
                 <button type="button" class="theme-swatch" data-theme="#FEF3B4" style="background:#FEF3B4" aria-label="Butter"></button>
                 <button type="button" class="text-button" data-mact="theme-close">Close</button>
               </div>
-              <input type="file" id="chat-file-input" hidden>
+              <input type="file" id="chat-file-input" hidden><input type="file" id="chat-attach-camera" accept="image/*" capture="environment" hidden><input type="file" id="chat-attach-gallery" accept="image/*" hidden><input type="file" id="chat-attach-video" accept="video/*" hidden><input type="file" id="chat-attach-file" accept="*/*" hidden>
               <form id="message-form" class="message-form" hidden>
                 <label class="visually-hidden" for="message-text">Write a private message</label>
                 <textarea id="message-text" maxlength="2000" rows="1" placeholder="Message…" required></textarea>
-                <button id="record-voice" class="voice-record" type="button" aria-label="Record voice message" title="Record voice message"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg></button>
+                <button id="attach-btn" class="attach-btn" type="button" aria-label="Attach file, photo or video" title="Attach"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m21.4 11.1-8.2 8.2a5.4 5.4 0 0 1-7.6-7.6l9.1-9.1a3.6 3.6 0 0 1 5.1 5.1l-8.8 8.8a1.8 1.8 0 0 1-2.5-2.5l8-8"/></svg></button><button id="record-voice" class="voice-record" type="button" aria-label="Record voice message" title="Record voice message"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg></button>
                 <button class="send-message" type="submit" aria-label="Send message" title="Send message"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12 20 4l-5 16-3-7-8-1Zm8 1 8-9"/></svg></button>
                 <span id="voice-status" class="voice-status" role="status" aria-live="polite"></span>
                 <div id="voice-preview" class="voice-preview" hidden><audio id="voice-preview-audio" controls></audio><button id="send-voice" class="button button-primary" type="button" disabled>Send voice message</button><button id="discard-voice" class="text-button" type="button">Discard</button></div>
@@ -748,5 +737,104 @@
   <h2>Group</h2>
   <div id="chat-group-body"></div>
 </dialog>
-<dialog id="share-dialog" class="dialog"><div class="dialog-card share-card"><h2>Share profile</h2><img id="ux-qr-img" width="180" height="180" alt="Scan to open profile" style="border:1px solid #cfe8f7;border-radius:16px"><canvas id="ux-qr-canvas" width="180" height="180" aria-label="Profile QR code" hidden></canvas><p class="muted small" id="share-link-text"></p><div class="share-actions"><button type="button" class="button button-primary" id="share-copy-link">Copy link</button><button type="button" class="button button-secondary" id="share-native">Share…</button><button type="button" class="button button-secondary" id="share-close">Close</button></div></div></dialog><dialog id="feedback-dialog" class="dialog"><div class="dialog-card"><h2>Report a bug / Feedback</h2><form id="feedback-form" class="form-card"><label>Kind<select id="feedback-kind"><option value="bug">Bug</option><option value="feedback">Feedback</option><option value="report">Report</option></select></label><label>Details<textarea id="feedback-text" required maxlength="1000" rows="4" placeholder="What happened? Screen?"></textarea></label><button class="button button-primary full" type="submit">Send</button></form></div></dialog></body>
+<dialog id="share-dialog" class="dialog"><div class="dialog-card share-card"><h2>Share profile</h2><img id="ux-qr-img" width="180" height="180" alt="Scan to open profile" style="border:1px solid #cfe8f7;border-radius:16px"><canvas id="ux-qr-canvas" width="180" height="180" aria-label="Profile QR code" hidden></canvas><p class="muted small" id="share-link-text"></p><div class="share-actions"><button type="button" class="button button-primary" id="share-copy-link">Copy link</button><button type="button" class="button button-secondary" id="share-native">Share…</button><button type="button" class="button button-secondary" id="share-close">Close</button></div></div></dialog><dialog id="feedback-dialog" class="dialog"><div class="dialog-card"><h2>Report a bug / Feedback</h2><form id="feedback-form" class="form-card"><label>Kind<select id="feedback-kind"><option value="bug">Bug</option><option value="feedback">Feedback</option><option value="report">Report</option></select></label><label>Details<textarea id="feedback-text" required maxlength="1000" rows="4" placeholder="What happened? Screen?"></textarea></label><button class="button button-primary full" type="submit">Send</button></form></div></dialog>
+<div id="chat-drawer-backdrop" class="chat-drawer-backdrop" hidden></div>
+<aside id="chat-drawer" class="chat-drawer" hidden aria-label="Chat options">
+  <div class="chat-drawer-head"><strong>Chat options</strong><button type="button" class="icon-button" id="chat-drawer-close" aria-label="Close chat options">×</button></div>
+  <div class="chat-drawer-list">
+    <button type="button" class="chat-drawer-item" data-mact="search">Search in this chat</button>
+    <button type="button" class="chat-drawer-item" data-action="chat-lock">Lock chat</button>
+    <button type="button" class="chat-drawer-item" data-action="chat-export">Export chat</button>
+    <button type="button" class="chat-drawer-item" data-action="chat-wallpaper">Wallpaper</button>
+    <button type="button" class="chat-drawer-item" data-action="chat-font">Font size</button>
+    <button type="button" class="chat-drawer-item" data-action="chat-gif" disabled aria-disabled="true">GIF picker — needs GIF API key</button>
+    <button type="button" class="chat-drawer-item" data-action="chat-translate">Translate <small>on-device dictionary only</small></button>
+    <button type="button" class="chat-drawer-item" data-action="chat-home-shortcut">Home shortcut <small>share link to add</small></button>
+    <button type="button" class="chat-drawer-item" id="drawer-attach">Attach photo, video or file</button>
+    <button type="button" class="chat-drawer-item" data-mact="poll">Send poll</button>
+    <button type="button" class="chat-drawer-item" data-mact="location">Share location</button>
+    <button type="button" class="chat-drawer-item" data-mact="contact">Share contact</button>
+    <button type="button" class="chat-drawer-item" data-mact="schedule">Schedule message</button>
+    <button type="button" class="chat-drawer-item" data-mact="disappear">Disappearing messages</button>
+    <button type="button" class="chat-drawer-item" data-mact="theme">Chat theme</button>
+    <div class="chat-drawer-themes" id="chat-drawer-themes">
+      <button type="button" class="theme-swatch" data-theme="#62B5F0" style="background:#62B5F0" aria-label="Light blue"></button>
+      <button type="button" class="theme-swatch" data-theme="#7ED8A9" style="background:#7ED8A9" aria-label="Mint"></button>
+      <button type="button" class="theme-swatch" data-theme="#FFB3C7" style="background:#FFB3C7" aria-label="Pink"></button>
+      <button type="button" class="theme-swatch" data-theme="#C6ACEE" style="background:#C6ACEE" aria-label="Lavender"></button>
+      <button type="button" class="theme-swatch" data-theme="#FEF3B4" style="background:#FEF3B4" aria-label="Butter"></button>
+    </div>
+    <button type="button" class="chat-drawer-item" data-mact="encrypt">Encryption status</button>
+    <button type="button" class="chat-drawer-item" data-mact="gallery">Media in this chat</button>
+    <button type="button" class="chat-drawer-item" id="drawer-share">Share chat</button>
+    <button type="button" class="chat-drawer-item" id="drawer-mute">Mute notifications</button>
+    <button type="button" class="chat-drawer-item" id="drawer-pin">Pin chat</button>
+    <button type="button" class="chat-drawer-item" id="drawer-archive">Archive chat</button>
+    <button type="button" class="chat-drawer-item" data-action="block" id="drawer-block">Block account</button>
+    <button type="button" class="chat-drawer-item" data-action="report-account" id="drawer-report">Report account</button>
+  </div>
+</aside>
+<div id="attach-sheet-backdrop" class="sheet-backdrop" hidden></div>
+<div id="attach-sheet" class="bottom-sheet" hidden aria-label="Attach">
+  <div class="sheet-head"><strong>Attach</strong><button type="button" class="icon-button" id="attach-sheet-close" aria-label="Close attach">×</button></div>
+  <button type="button" class="sheet-item" id="attach-camera">Camera</button>
+  <button type="button" class="sheet-item" id="attach-gallery">Photo gallery</button>
+  <button type="button" class="sheet-item" id="attach-video">Video</button>
+  <button type="button" class="sheet-item" id="attach-file">File</button>
+  <button type="button" class="sheet-item" data-mact="poll">Poll</button>
+  <button type="button" class="sheet-item" data-mact="location">Location</button>
+  <button type="button" class="sheet-item" data-mact="contact">Contact</button>
+  <button type="button" class="sheet-item" id="attach-cancel">Cancel</button>
+</div>
+<div id="msg-sheet-backdrop" class="sheet-backdrop" hidden></div>
+<div id="msg-action-sheet" class="bottom-sheet" hidden aria-label="Message options">
+  <div class="sheet-head"><strong id="msg-sheet-text">Message</strong><button type="button" class="icon-button" id="msg-sheet-close" aria-label="Close message options">×</button></div>
+  <button type="button" class="sheet-item" data-sheet="reply">Reply</button>
+  <div class="sheet-reactions" role="group" aria-label="React">
+    <button type="button" data-sheet="react" data-emoji="❤">❤</button>
+    <button type="button" data-sheet="react" data-emoji="👍">👍</button>
+    <button type="button" data-sheet="react" data-emoji="😂">😂</button>
+    <button type="button" data-sheet="react" data-emoji="😮">😮</button>
+    <button type="button" data-sheet="react" data-emoji="😢">😢</button>
+    <button type="button" data-sheet="react" data-emoji="🔥">🔥</button>
+  </div>
+  <button type="button" class="sheet-item" data-sheet="forward">Forward</button>
+  <button type="button" class="sheet-item" data-sheet="copy">Copy</button>
+  <button type="button" class="sheet-item" data-sheet="edit">Edit</button>
+  <button type="button" class="sheet-item" data-sheet="pin">Pin</button>
+  <button type="button" class="sheet-item" data-sheet="select">Select</button>
+  <button type="button" class="sheet-item" data-sheet="delete">Delete for everyone</button>
+  <button type="button" class="sheet-item" data-sheet="speed" data-rate="1">Playback speed 1x</button>
+  <button type="button" class="sheet-item" data-sheet="speed" data-rate="1.5">Playback speed 1.5x</button>
+  <button type="button" class="sheet-item" data-sheet="speed" data-rate="2">Playback speed 2x</button>
+  <button type="button" class="sheet-item" data-sheet="transcript">Transcript</button>
+  <button type="button" class="sheet-item" data-sheet="translate">Translate</button>
+  <button type="button" class="sheet-item" data-sheet="save">Save / Download</button>
+  <button type="button" class="sheet-item" data-sheet="details">Details</button>
+  <button type="button" class="sheet-item" data-sheet="close">Cancel</button>
+</div>
+<dialog id="chat-media-preview" class="dialog">
+  <form method="dialog" class="dialog-close-row"><button class="icon-button" aria-label="Close preview">×</button></form>
+  <h2>Send this file?</h2>
+  <div id="chat-preview-host" class="chat-preview-host"></div>
+  <p class="muted small" id="chat-preview-name"></p>
+  <div class="dialog-actions"><button type="button" class="button button-primary" id="chat-preview-send">Send</button><button type="button" class="button button-secondary" id="chat-preview-cancel">Cancel</button></div>
+</dialog>
+<dialog id="chat-media-viewer" class="dialog chat-media-viewer">
+  <form method="dialog" class="dialog-close-row"><button class="icon-button" aria-label="Close viewer">×</button></form>
+  <div class="chat-viewer-host"><img id="viewer-img" alt="Shared photo" hidden><video id="viewer-video" controls playsinline hidden></video></div>
+  <div class="dialog-actions"><a class="button button-primary" id="viewer-download" download>Download</a><button type="button" class="button button-secondary" id="viewer-close">Close</button></div>
+</dialog>
+<dialog id="chat-file-detail" class="dialog">
+  <form method="dialog" class="dialog-close-row"><button class="icon-button" aria-label="Close file details">×</button></form>
+  <h2 id="file-detail-name">File</h2>
+  <p class="muted small" id="file-detail-size"></p>
+  <div class="dialog-actions"><button type="button" class="button button-primary" id="file-open">Open</button><a class="button button-secondary" id="file-download" download>Download</a><button type="button" class="button button-secondary" id="file-close">Close</button></div>
+</dialog>
+<dialog id="chat-info-dialog" class="dialog">
+  <form method="dialog" class="dialog-close-row"><button class="icon-button" aria-label="Close">×</button></form>
+  <h2 id="chat-info-title">Info</h2>
+  <p class="muted" id="chat-info-body"></p>
+</dialog>
+</body>
 </html>
