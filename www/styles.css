@@ -1335,7 +1335,7 @@ body.dark .live-badge{background:#e5484d;color:#fff}
 .live-preview{position:relative;border-radius:18px;overflow:hidden;background:#0b2d44;min-height:220px;margin-bottom:12px}
 .live-preview video{width:100%;height:260px;object-fit:cover;display:block}
 .live-badge{position:absolute;top:12px;left:12px;background:#e5484d;color:#fff;font-weight:800;padding:5px 10px;border-radius:999px;font-size:12px}
-.live-viewers{position:absolute;top:12px;right:12px;background:rgba(0,0,0,.55);color:#fff;padding:5px 10px;border-radius:999px;font-size:12px}
+.live-viewers{position:static;flex:none;background:rgba(0,0,0,.55);color:#fff;padding:5px 10px;border-radius:999px;font-size:12px}
 .live-actions{display:flex;gap:8px;margin-top:10px}
 .market-card{margin-top:14px;padding:18px}
 .market-head{display:flex;align-items:center;gap:10px}
@@ -1580,7 +1580,7 @@ body.dark .chat-tool, body.dark .chat-folder, body.dark .msg-actions button, bod
 .chat-drawer-backdrop{position:fixed;inset:0;background:rgba(11,74,115,.35);z-index:119}
 .chat-drawer-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:#62B5F0;color:#fff}
 .chat-drawer-list{overflow-y:auto;padding:8px}
-.chat-drawer-item{display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px;text-align:left;padding:13px 12px;border:0;border-bottom:1px solid #e9f4fd;background:#fff;color:#123;font-size:15px;cursor:pointer;border-radius:10px}
+.chat-drawer-item{display:flex;width:100%;align-items:center;justify-content:flex-start;gap:12px;text-align:left;padding:13px 12px;border:0;border-bottom:1px solid #e9f4fd;background:#fff;color:#123;font-size:15px;cursor:pointer;border-radius:10px}
 .chat-drawer-item:active{background:#e9f4fd}
 .chat-drawer-item small{color:#5a7d95;font-size:12px}
 .chat-drawer-item[disabled]{color:#8aa0b0;background:#f4f8fb;cursor:not-allowed}
@@ -1633,3 +1633,66 @@ body.dark .chat-tool, body.dark .chat-folder, body.dark .msg-actions button, bod
 .call-more-list button span{width:28px;text-align:center;font-size:18px}
 .call-more-detail{margin:10px 2px 2px;font-size:12px;color:#5b6b7a;line-height:1.5}
 .voice-call-panel .voice-call-actions{max-width:412px}
+
+/* v79 Live room: fullscreen host + guests (9), audience comments, host panel */
+.live-room{position:fixed;inset:0;z-index:120;background:#0b2d44;color:#fff;display:flex;flex-direction:column;height:100dvh;max-height:100dvh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.live-room[hidden]{display:none}
+.live-room-top{display:flex;align-items:center;gap:8px;padding:10px 12px 8px;flex:none}
+.live-room-back{width:40px;height:40px;border:0;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;font-size:26px;line-height:1}
+.live-room-title{display:flex;flex-direction:column;min-width:0;flex:1}
+.live-room-title strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.live-room-title span{opacity:.85;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.live-room-end{flex:none;padding:8px 12px}
+.live-room-stage{position:relative;flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.live-room-main{position:relative;flex:1 1 auto;min-height:0;background:#071c2c;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.live-room-main video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.live-room-avatar{width:96px;height:96px;border-radius:50%;background:#62B5F0;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:800}
+.live-room-main-name{position:absolute;left:12px;bottom:12px;background:rgba(0,0,0,.55);padding:6px 10px;border-radius:999px;font-size:13px}
+.live-room-main-note{position:absolute;left:12px;bottom:48px;background:rgba(0,0,0,.55);padding:6px 10px;border-radius:12px;font-size:12px;max-width:80%}
+.live-room-main video[hidden]+.live-room-avatar{display:flex}
+.live-room-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:6px;flex:none;max-height:38%}
+.live-room-grid[hidden]{display:none}
+.live-tile{position:relative;background:rgba(255,255,255,.08);border:2px solid transparent;border-radius:10px;overflow:hidden;min-height:84px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.live-tile.pinned{border-color:#62B5F0}
+.live-tile video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.live-tile .live-tile-name{position:absolute;left:6px;bottom:6px;background:rgba(0,0,0,.6);border-radius:999px;padding:3px 8px;font-size:11px;z-index:2}
+.live-tile .live-tile-avatar{width:40px;height:40px;border-radius:50%;background:#62B5F0;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px}
+.live-room-comments{flex:none;max-height:22dvh;overflow-y:auto;padding:8px 12px;display:flex;flex-direction:column;gap:6px}
+.live-room-comment{background:rgba(255,255,255,.10);border-radius:12px;padding:6px 10px;font-size:13px;word-break:break-word}
+.live-room-comment b{color:#bfe3ff}
+.live-room-composer{display:flex;gap:8px;padding:8px 12px;flex:none}
+.live-room-composer input{flex:1;border-radius:999px;border:0;padding:10px 14px;font-size:15px}
+.live-room-heart-btn{width:44px;height:44px;border-radius:50%;border:0;background:#e5484d;color:#fff;font-size:20px;flex:none}
+.live-room-controls{display:flex;gap:8px;justify-content:center;padding:4px 12px 10px;flex:none}
+.live-room-controls .call-control{min-width:64px}
+.live-room-hearts{position:absolute;right:16px;bottom:170px;pointer-events:none;z-index:5}
+.live-room-hearts span{position:absolute;font-size:26px;animation:liveheart 1.6s ease-out forwards;color:#e5484d}
+@keyframes liveheart{0%{transform:translateY(0);opacity:1}100%{transform:translateY(-180px);opacity:0}}
+.live-room-invite,.live-room-apply{display:flex;gap:8px;align-items:center;padding:10px 12px;background:rgba(98,181,240,.22);flex:none;flex-wrap:wrap}
+.live-room-panel{position:absolute;inset:0;z-index:6}
+.live-room-panel[hidden]{display:none}
+.live-room-backdrop{position:absolute;inset:0;background:rgba(0,0,0,.5);border:0}
+.live-room-card{position:absolute;left:0;right:0;bottom:0;max-height:82dvh;overflow-y:auto;background:#f4faff;color:#0f3a5c;border-radius:18px 18px 0 0;padding:10px 14px calc(14px + env(safe-area-inset-bottom))}
+.live-room-head{display:flex;align-items:center;justify-content:space-between;padding:6px 0 10px}
+.live-room-panel-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.live-room-panel-actions button{border:0;border-radius:12px;background:#eef6ff;padding:12px;font-size:14px;text-align:left}
+.live-room-pending,.live-room-guests{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+.live-room-guest-row{display:flex;align-items:center;gap:8px;background:#fff;border-radius:12px;padding:8px;flex-wrap:wrap}
+.live-room-guest-row .live-room-guest-info{flex:1;min-width:120px}
+.live-room-guest-row button{border:0;border-radius:999px;padding:7px 10px;background:#62B5F0;color:#fff;font-size:12px}
+.live-room-guest-row button.danger{background:#e5484d}
+.live-room-guest-row button.ghost{background:#eef6ff;color:#0f3a5c}
+.live-room-invite-list{display:flex;flex-direction:column;gap:8px}
+.live-room-invite-list button{border:0;border-radius:12px;background:#fff;padding:12px;text-align:left;font-size:14px}
+.live-room-note{margin-top:10px}
+
+/* v79 standard icons: inline SVG sizing + alignment (no glyph fonts) */
+.call-ic svg,.live-room-back svg{width:24px;height:24px;stroke:currentColor}
+.live-room-heart-btn svg{width:20px;height:20px;stroke:currentColor}
+.sheet-item{display:flex;align-items:center;gap:12px;text-align:left;padding:13px 10px}
+.sheet-item svg{width:20px;height:20px;flex:none;stroke:#1565a0;color:#1565a0}
+.chat-drawer-item{gap:12px}
+.chat-drawer-item svg{width:20px;height:20px;flex:none;stroke:#1565a0;color:#1565a0}
+.call-more-list svg{width:20px;height:20px;flex:none;stroke:#1565a0;color:#1565a0}
+#call-more-open-btn svg{width:22px;height:22px;stroke:currentColor}
+.chat-composer-controls button svg{width:16px;height:16px;stroke:#1565a0;color:#1565a0;vertical-align:-3px}
