@@ -1696,3 +1696,8 @@ body.dark .chat-tool, body.dark .chat-folder, body.dark .msg-actions button, bod
 .call-more-list svg{width:20px;height:20px;flex:none;stroke:#1565a0;color:#1565a0}
 #call-more-open-btn svg{width:22px;height:22px;stroke:currentColor}
 .chat-composer-controls button svg{width:16px;height:16px;stroke:#1565a0;color:#1565a0;vertical-align:-3px}
+
+.sheet-item small{color:#5a7d95;font-size:12px;margin-left:auto}
+.sheet-hint{color:#5a7d95;font-size:12px;padding:6px 10px 2px}
+.forward-pick{font:inherit}
+.forward-picker{max-width:min(440px,calc(100% - 28px))}

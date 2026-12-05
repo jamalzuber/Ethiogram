@@ -5572,8 +5572,57 @@ const _msgMarker='v77-messaging-batch';
     // count SMS? no — Telegram free, ignore
     return true;
   }
+  let __forwardBody=null;
+  function recentChatPeers(){
+    const peers=[]; const seen=new Set();
+    try{
+      for(const r of (state.dmRows||[])){
+        const p=(r.sender_id===state.user.id)?r.recipient_id:(r.sender_id===state.user.id?r.sender_id:r.sender_id);
+        // directPeer logic: peer is the non-self side
+        const peer=(r.sender_id===state.user.id)?r.recipient_id:r.sender_id;
+        if(peer && peer!==state.user.id && !seen.has(peer) && !(state.blocked && state.blocked.has(peer))){ seen.add(peer); peers.push(peer); }
+      }
+    }catch(e){}
+    return peers;
+  }
+  function copyForwardBody(){ return __forwardBody; }
+  function renderForwardPicker(){
+    const list=document.getElementById('forward-picker-list'); if(!list) return;
+    const q=((document.getElementById('forward-picker-search')||{}).value||'').toLowerCase();
+    const empty=document.getElementById('forward-picker-empty');
+    const peers=recentChatPeers();
+    let filtered=peers;
+    if(q){ filtered=peers.filter(id=>{ const p=(typeof profileOf==='function'?profileOf(id):{id})||{id}; const s=((p.display_name||'')+' '+(p.username||'')+' '+id).toLowerCase(); return s.includes(q); }); }
+    if(!peers.length){ list.innerHTML=''; if(empty) empty.hidden=false; return; }
+    if(empty) empty.hidden=true;
+    if(!filtered.length){ list.innerHTML='<p class="muted small">No match.</p>'; return; }
+    list.innerHTML=filtered.map(id=>{ const p=(typeof profileOf==='function'?profileOf(id):{id})||{id}; const nm=(p.display_name||p.username||'Member'); const un=p.username?('@'+p.username):''; return '<button type="button" class="forward-pick" data-forward-id="'+escapeHtml(id)+'" style="display:flex;justify-content:space-between;align-items:center;padding:12px;border:1px solid #d7e6f5;border-radius:12px;background:#f2f8ff;cursor:pointer"><span><strong>'+escapeHtml(nm)+'</strong> <span style="color:#5a7d95;font-size:13px">'+escapeHtml(un)+'</span></span><span style="color:#1565a0;font-weight:700">Send</span></button>'; }).join('');
+  }
+  function openForwardPicker(body){
+    __forwardBody=body;
+    const dlg=document.getElementById('forward-picker-dialog'); if(!dlg){ return; }
+    const s=document.getElementById('forward-picker-search'); if(s){ s.value=''; }
+    renderForwardPicker();
+    if(!dlg.dataset.fwdBound){ dlg.dataset.fwdBound='1';
+      dlg.addEventListener('click', async (e)=>{
+        const pick=e.target.closest && e.target.closest('[data-forward-id]'); if(!pick) return;
+        const target=pick.dataset.forwardId; const bodyToSend=__forwardBody; try{ dlg.close(); }catch(_){} __forwardBody=null;
+        try{ if(live){ const {error}=await supabase.from('direct_messages').insert({sender_id:state.user.id, recipient_id:target, body:'Fwd: '+bodyToSend}); if(error) throw error; notice('Forwarded.','success'); } }catch(err){ notice('Forward failed: '+(err.message||err),'error'); }
+      });
+      const s2=document.getElementById('forward-picker-search'); s2 && s2.addEventListener('input', renderForwardPicker);
+      const c=document.getElementById('forward-picker-close'); c && c.addEventListener('click', ()=>{ try{ dlg.close(); }catch(e){} __forwardBody=null; });
+    }
+    try{ if(!dlg.open) dlg.showModal(); }catch(e){ dlg.setAttribute('open',''); }
+    const s3=document.getElementById('forward-picker-search'); s3 && s3.focus();
+  }
+  function withReplyPrefix(body){
+    if(!replyTo || typeof body!=='string' || !body.trim()) return body;
+    if(/^(img|vid|file|voice|poll|location|contact):/.test(body)) return body;
+    const q=(bodyPreview(replyTo.body||replyTo.text||'message')||'message').slice(0,80);
+    return '↩️ '+q+'\n'+body;
+  }
   async function sendBody(body){
-    const ok=await insertMsg(body);
+    const ok=await insertMsg(withReplyPrefix(body));
     if(ok){ $('#message-text').value=''; replyTo=null; updateReplyChip(); if(typeof renderMessages==='function') await renderMessages({refresh:true}); }
   }
   function updateReplyChip(){
@@ -5886,18 +5935,7 @@ const _msgMarker='v77-messaging-batch';
       }
       if(act==='forward'){
         const body=effectiveBody(row);
-        const target=prompt('Forward to user ID or username? (This demo forwards to peer if blank — paste a user ID).');
-        if(target===null) return;
-        if(!target.trim()){ // forward = resend to peer (copy) — honest: same chat duplicate
-          await sendBody(body); notice('Forwarded.','success'); return;
-        }
-        try{
-          if(live){
-            const peerId=target.trim();
-            const {error}=await supabase.from('direct_messages').insert({sender_id:state.user.id, recipient_id:peerId, body:'Fwd: '+body});
-            if(error) throw error; notice('Forwarded.','success');
-          }
-        }catch(err){ notice('Forward failed: '+(err.message||err),'error'); }
+        openForwardPicker(body);
         return;
       }
       if(act==='copy'){ const body=effectiveBody(row); try{ await navigator.clipboard.writeText(body); notice('Copied.','success'); }catch(e){ prompt('Copy message:', body); } return; }
@@ -5918,23 +5956,23 @@ const _msgMarker='v77-messaging-batch';
       return;
     }
   });
-  // file input
+  // file input — unified with paperclip path (ethiogram-media bucket, preview before send)
   try{
     const fi=document.getElementById('chat-file-input');
     fi && fi.addEventListener('change', async ()=>{
       const f=fi.files && fi.files[0]; if(!f) return;
+      if(!live || !state.user || !state.dmPeerId){ notice('Sign in and open a chat to send files.','error'); fi.value=''; return; }
       const size = f.size<1024 ? f.size+' B' : (f.size/1024).toFixed(1)+' KB';
-      // best-effort upload to storage bucket 'media'
+      const safeName=f.name.replace(/[^A-Za-z0-9_.-]/g,'_').replace(/\|/g,'_');
+      const path=state.user.id+'/chat/'+Date.now()+'_'+safeName;
       try{
-        if(live){
-          const path=state.user.id+'/'+Date.now()+'_'+f.name.replace(/[^A-Za-z0-9_.-]/g,'_');
-          const {error}=await supabase.storage.from('media').upload(path, f, {upsert:false});
-          if(!error){ await sendBody('file:'+f.name+'|'+size+'|'+path); notice('File shared.','success'); fi.value=''; return; }
-        }
-      }catch(e){}
-      // fallback: send file name/size info (honest)
-      await sendBody('file:'+f.name+'|'+size);
-      notice('File noted (storage unavailable — shown as file chip).','success');
+        const {error}=await supabase.storage.from('ethiogram-media').upload(path, f, {contentType:f.type, upsert:false, cacheControl:'3600'});
+        if(error) throw error;
+        await sendBody('file:'+path+'|'+f.name.replace(/\|/g,'_')+'|'+size);
+        notice('File shared.','success');
+      }catch(err){
+        notice('Upload failed: '+(err.message||err)+'. File was not sent — check the ethiogram-media storage bucket/policies in Supabase.','error');
+      }
       fi.value='';
     });
   }catch(e){}
@@ -5990,8 +6028,8 @@ const _msgMarker='v77-messaging-batch';
         if(ta && replyTo){
           e.preventDefault(); e.stopPropagation();
           const body=ta.value.trim(); if(!body) return;
-          // send with quote prefix, store overlay
-          const ok=await insertMsg(body);
+          // send with quote prefix visible to peer, store overlay for this phone
+          const ok=await insertMsg(withReplyPrefix(body));
           if(ok){
             // find new row id (last)
             try{
@@ -6254,11 +6292,7 @@ const _msgMarker='v77-messaging-batch';
     if(act==='reply'){ replyTo={id:mid, body, text:body}; updateReplyChip(); const ta=document.getElementById('message-text'); ta&&ta.focus(); return; }
     if(act==='react'){ const e0=btn.dataset.emoji||'❤'; m.react=m.react||{}; if(m.myReact===e0){ delete m.react[e0]; m.myReact=null; } else { if(m.myReact && m.react[m.myReact]) m.react[m.myReact]=Math.max(0,(m.react[m.myReact]||1)-1); m.react[e0]=(m.react[e0]||0)+1; m.myReact=e0; } saveMeta(); reopen(); return; }
     if(act==='forward'){
-      const target=prompt('Forward to user ID (paste a user ID). Cancel to stop.');
-      if(target===null||!target.trim()) return;
-      try{
-        if(live){ const {error}=await supabase.from('direct_messages').insert({sender_id:state.user.id, recipient_id:target.trim(), body:'Fwd: '+body}); if(error) throw error; notice('Forwarded.','success'); }
-      }catch(err){ notice('Forward failed: '+(err.message||err),'error'); }
+      openForwardPicker(body);
       return;
     }
     if(act==='copy'){ try{ await navigator.clipboard.writeText(body); notice('Copied.','success'); }catch(_e){ prompt('Copy message:', body); } return; }
