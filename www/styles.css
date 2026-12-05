@@ -1613,3 +1613,23 @@ body.dark .chat-tool, body.dark .chat-folder, body.dark .msg-actions button, bod
 .pinned-bar{display:flex;gap:8px;align-items:center;background:#e9f4fd;border:1px solid #bfe0f7;border-radius:10px;padding:8px 10px;margin-bottom:8px;font-size:13px;color:#0b4a73;overflow-x:auto;white-space:nowrap}
 .pinned-bar button{border:0;background:none;color:#0b4a73;font-weight:600;cursor:pointer;text-decoration:underline}
 .messages-layout.has-active-thread{height:100dvh}
+
+/* v79 call simplify — only 5 main keys + More sheet (owner screenshot 5 Dec 11:22) */
+#voice-call-diag{display:none!important}
+.call-more-fab{position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.16);color:#fff;font-size:22px;line-height:1;display:grid;place-items:center;z-index:9;backdrop-filter:blur(8px)}
+.call-more-fab[hidden]{display:none!important}
+.call-more-sheet{position:absolute;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.call-more-sheet[hidden]{display:none!important}
+.call-more-backdrop{position:absolute;inset:0;background:rgba(6,24,40,.55);border:0}
+.call-more-card{position:relative;width:min(480px,100%);max-height:min(72dvh,620px);overflow:auto;background:#fff;color:#123;border-radius:20px 20px 0 0;padding:10px 14px calc(16px + env(safe-area-inset-bottom));animation:callMoreUp .22s ease}
+@keyframes callMoreUp{from{transform:translateY(18px);opacity:.6}to{transform:none;opacity:1}}
+.call-more-handle{width:38px;height:4px;border-radius:999px;background:#cbd5e1;margin:2px auto 10px}
+.call-more-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.call-more-head strong{font-size:15px}
+.call-more-x{width:36px;height:36px;border-radius:50%;border:0;background:#eef2f7;font-size:20px}
+.call-more-list{display:grid;gap:2px}
+.call-more-list button{display:flex;align-items:center;gap:12px;min-height:48px;padding:10px 10px;border:0;border-radius:12px;background:transparent;color:#0f3a5c;font-size:15px;text-align:left;cursor:pointer}
+.call-more-list button:active{background:#eef6ff}
+.call-more-list button span{width:28px;text-align:center;font-size:18px}
+.call-more-detail{margin:10px 2px 2px;font-size:12px;color:#5b6b7a;line-height:1.5}
+.voice-call-panel .voice-call-actions{max-width:412px}
